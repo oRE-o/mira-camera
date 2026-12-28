@@ -1,0 +1,848 @@
+/* Launch pad and local photo picker */
+#libraryApp {
+  --berry: #ed3873;
+  --pink: var(--berry);
+  --text: #221c2b;
+  --sub: #787181;
+  --gutter: clamp(17px, 5vw, 28px);
+  --safe: env(safe-area-inset-top, 0px);
+  --dock: calc(70px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  height: 100%;
+  color-scheme: light;
+  background:
+    radial-gradient(ellipse 86% 47% at 97% 0%, #efe9ff, transparent),
+    linear-gradient(155deg, #ffeaf3, transparent 33%), #fff;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+#libraryApp button:focus-visible {
+  outline: 3px solid #ef5896;
+}
+#libraryApp button:not([aria-pressed="true"]):hover {
+  color: inherit;
+}
+#libraryApp button:active {
+  transform: scale(0.95);
+}
+.libTop,
+.libTitle,
+.libTop > div,
+.libTitle button,
+.shortcuts,
+.galleryActions,
+.libTabs,
+.photoPage h3,
+.intent {
+  display: flex;
+  align-items: center;
+}
+.libTop {
+  padding: var(--safe) calc(var(--gutter) - 8px) 0 var(--gutter);
+  min-height: calc(70px + var(--safe));
+  gap: 4px;
+  flex: none;
+}
+.libTop h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 815;
+  letter-spacing: -0.05em;
+}
+.libTop > div {
+  margin-left: auto;
+  gap: 1px;
+}
+.libTop button {
+  width: 41px;
+  height: 42px;
+}
+.libTop > button {
+  margin-left: -12px;
+}
+.libTop svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.85;
+}
+#libraryApp .signature {
+  font-weight: 945;
+  font-size: 37px;
+  letter-spacing: -2.25px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
+  transform: skew(-9deg);
+  padding-left: 1px;
+}
+.signature i {
+  background: linear-gradient(145deg, #fd2d75 25%, #f48fb9 85%);
+  display: block;
+  width: 33px;
+  height: 36px;
+  mask: url(assets/mira.svg) center / contain no-repeat;
+  transform: skew(3deg);
+}
+.libContent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  padding: 2px var(--gutter) calc(var(--dock) + 28px);
+}
+.homeGrid,
+.photoPage {
+  max-width: 680px;
+  margin: 0 auto;
+}
+.launchPads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 13px;
+}
+.launchPads button {
+  border-radius: 25px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-height: 120px;
+  height: clamp(122px, 34vw, 175px);
+  background:
+    radial-gradient(ellipse 100% 100% at 20% 116%, #ffdae9 20%, transparent 90%),
+    linear-gradient(124deg, #ffebf2 0, #ffcee1 69%, #ffabc7);
+  box-shadow: inset 0 1px 2px #ffffff8c;
+  align-items: end;
+  justify-content: space-between;
+  padding: 0 15px 15px 17px;
+  color: #402031;
+}
+.launchPads button + button {
+  background:
+    radial-gradient(ellipse 110% 95% at 20% 115%, #e5ddff 18%, transparent 100%),
+    linear-gradient(124deg, #f0eaff, #dbcdff 68%, #c3a5ff);
+  color: #2d2048;
+}
+.launchPads img {
+  position: absolute;
+  width: 66%;
+  height: 78%;
+  top: 1%;
+  right: 7%;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 7px #be407432);
+  transform: rotate(4deg);
+  z-index: -1;
+}
+.launchPads button + button img {
+  filter: drop-shadow(0 8px 8px #67379642);
+  width: 65%;
+  transform: rotate(-2deg);
+}
+.launchPads strong {
+  font-size: clamp(17px, 4.55vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.launchPads i {
+  width: 23px;
+  height: 23px;
+  background: #fff9;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.launchPads i svg {
+  width: 15px;
+  stroke-width: 2.3;
+}
+.shortcuts {
+  justify-content: space-between;
+  padding: 21px 0 8px;
+}
+.shortcuts button {
+  flex-direction: column;
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+}
+.shortcuts i {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+}
+.shortcuts i:before {
+  content: "";
+  position: absolute;
+  width: 19px;
+  height: 19px;
+  left: -3px;
+  bottom: 1px;
+  border-radius: 55% 45% 38% 62%;
+  transform: rotate(26deg);
+  background: #ffc5d9;
+  z-index: -1;
+}
+.shortcuts button:nth-child(2) i:before {
+  background: #d7caff;
+  left: auto;
+  right: -2px;
+}
+.shortcuts button:nth-child(3) i:before {
+  background: #ffe09b;
+}
+.shortcuts button:nth-child(4) i:before {
+  background: #b7eee8;
+}
+.shortcuts button:nth-child(5) i:before {
+  background: #ffc6ba;
+  bottom: 0;
+  left: 6px;
+}
+.shortcuts svg {
+  width: 31px;
+  height: 31px;
+  stroke-width: 1.55;
+}
+.libTitle {
+  justify-content: space-between;
+  margin: 16px 0 10px;
+}
+.libTitle h2 {
+  font-size: 20px;
+  letter-spacing: -0.045em;
+  font-weight: 790;
+}
+.libTitle button {
+  color: var(--sub);
+  font-size: 13px;
+  gap: 2px;
+  min-height: 34px;
+}
+.libTitle button svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+.carousel,
+.recentRow {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.carousel {
+  border-radius: 23px;
+}
+.heroArt {
+  flex: none;
+  scroll-snap-align: center;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 2.02;
+  display: block;
+  color: white !important;
+  container-type: inline-size;
+  background: #c34276;
+  border-radius: 22px;
+}
+.heroArt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-position: 63% 49%;
+  z-index: -2;
+}
+.heroArt:not(:first-child) img {
+  left: auto;
+  width: 74%;
+  mask-image: linear-gradient(to right, transparent, #000 32%);
+  object-position: 50% 41%;
+}
+.heroArt:nth-child(2) {
+  background: #222457;
+}
+.heroArt:nth-child(3) {
+  background: #905832;
+}
+.heroArt:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #32162a44, transparent 63%);
+  z-index: -1;
+}
+.lettering {
+  font:
+    italic 600 11.7cqw / 0.77 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.07em;
+  position: absolute;
+  top: 16%;
+  left: 7%;
+  text-shadow: 0 2px 12px #6f224a60;
+  text-align: left;
+  transform: rotate(-7deg);
+}
+.lettering em {
+  display: block;
+  padding-left: 9cqw;
+}
+.lettering:after,
+.lettering:before {
+  content: "";
+  width: 8cqw;
+  height: 8cqw;
+  background: white;
+  position: absolute;
+  mask: url(assets/mira.svg) center / contain no-repeat;
+  top: 0;
+  left: 102%;
+}
+.lettering:before {
+  top: 59%;
+  left: 0;
+  width: 5.5cqw;
+}
+.try {
+  position: absolute;
+  left: 8%;
+  bottom: 11%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #fffdfef2;
+  color: #5c2740;
+  font-size: clamp(11px, 3.45cqw, 16px);
+  font-weight: 760;
+  padding: 0 3.8cqw;
+  height: 8.4cqw;
+  border-radius: 99px;
+}
+.try svg {
+  width: 4cqw;
+  stroke-width: 2.3;
+}
+.slideDots {
+  display: flex;
+  justify-content: center;
+  height: 24px;
+}
+.slideDots button {
+  padding: 0 4px;
+  height: 100%;
+}
+.slideDots button:after {
+  content: "";
+  background: #dad6df;
+  width: 6px;
+  height: 6px;
+  border-radius: 8px;
+  transition: width 0.2s;
+}
+.slideDots [aria-pressed="true"]:after {
+  background: var(--berry);
+  width: 17px;
+}
+.quickOpen .libTitle {
+  margin-top: 5px;
+}
+.recentRow {
+  gap: 9px;
+  margin-right: calc(-1 * var(--gutter));
+  padding-right: var(--gutter);
+  scroll-snap-type: x proximity;
+}
+.recentRow button,
+.libPhoto,
+.resume {
+  position: relative;
+  display: block;
+  background: #f1edf4;
+  overflow: hidden;
+  aspect-ratio: 0.83;
+  flex: 0 0 25%;
+  scroll-snap-align: start;
+  border-radius: 15px;
+}
+.recentRow img,
+.photoGrid img,
+.resume canvas,
+.presetTile :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.resume span {
+  position: absolute;
+  inset: auto 0 0;
+  color: white;
+  font-size: 11px;
+  font-weight: 690;
+  padding: 24px 0 8px;
+  background: linear-gradient(transparent, #141221ac);
+}
+.libPhoto i {
+  position: absolute;
+  right: 6px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #241a3473;
+  padding: 4px;
+  border-radius: 12px;
+}
+.libPhoto i svg {
+  width: 14px;
+  height: 14px;
+}
+.libPhoto img[src$="royal.webp"] {
+  object-position: top;
+}
+#dock {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  padding: 0 6px env(safe-area-inset-bottom);
+  height: var(--dock);
+  align-items: center;
+  justify-content: space-around;
+  background: #ffffffef;
+  backdrop-filter: blur(28px);
+  border-top: 1px solid #e4dbe87a;
+  box-shadow: 0 -4px 22px #39214508;
+}
+#dock button {
+  color: #817987;
+  font-size: 11px;
+  font-weight: 580;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  height: 100%;
+}
+#dock i {
+  display: grid;
+  place-items: center;
+}
+#dock svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.7;
+}
+#dock [aria-pressed="true"] {
+  color: var(--berry);
+  font-weight: 770;
+}
+#dock [aria-pressed="true"] svg {
+  fill: #ffdce8;
+  stroke-width: 1.9;
+}
+#dock button[data-go="camera"] i {
+  height: 51px;
+  width: 51px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff94b7, #fe417a 75%);
+  color: white;
+  box-shadow:
+    0 4px 14px #ff4d8150,
+    inset 0 2px #ffffff5c;
+}
+#dock button[data-go="camera"] svg {
+  width: 27px;
+  height: 27px;
+}
+#dock button[data-go="camera"] span {
+  display: none;
+}
+.galleryActions {
+  gap: 10px;
+  margin: 10px 0 16px;
+}
+.galleryActions button {
+  font-size: 14px;
+  font-weight: 670;
+  gap: 6px;
+  background: #231d2e;
+  color: white !important;
+  flex: 1.6;
+  height: 50px;
+  border-radius: 17px;
+}
+.galleryActions button + button {
+  color: #782347 !important;
+  background: #ffe0ef;
+  flex: 1;
+}
+.libTabs {
+  gap: 7px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.libTabs button {
+  background: #f4f1f7;
+  color: #635b70;
+  font-size: 13px;
+  height: 37px;
+  border-radius: 25px;
+  padding: 0 16px;
+  font-weight: 670;
+}
+.libTabs button[aria-pressed="true"] {
+  color: white;
+  background: #eb4078;
+}
+.libTabs button[data-go="clear"] {
+  margin-left: auto;
+  padding: 0;
+  background: none;
+  color: #676170;
+}
+.photoPage h3 {
+  font-size: 16px;
+  font-weight: 730;
+  margin: 21px 0 12px;
+  gap: 10px;
+}
+.photoPage h3 small,
+.libNote {
+  font-size: 12px;
+  font-weight: 470;
+  color: #7f7684;
+}
+.libNote {
+  margin: 16px 0;
+  line-height: 1.6;
+  text-align: center;
+}
+.photoGrid,
+.presetGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.photoGrid .libPhoto {
+  aspect-ratio: 0.78;
+  width: 100%;
+  border-radius: 10px;
+}
+.presetGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 10px 0 20px;
+}
+.presetTile {
+  position: relative;
+  isolation: isolate;
+}
+.presetTile button:first-child {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.79;
+  display: block;
+  background: #f5edff;
+  border-radius: 19px;
+  overflow: hidden;
+}
+.presetTile span {
+  background: linear-gradient(transparent, #130921b5);
+  padding: 36px 42px 16px 13px;
+  color: white;
+  position: absolute;
+  inset: auto 0 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  font-weight: 730;
+}
+.presetTile button + button {
+  position: absolute;
+  bottom: 9px;
+  right: 8px;
+  background: white;
+  color: #292031;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.intent {
+  font-size: 14px;
+  gap: 7px;
+  color: #c7245d;
+  font-weight: 720;
+}
+.intent button {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+}
+.nothing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 165px;
+  width: 100%;
+  border: 1px dashed #d6cddd;
+  color: #76667c;
+  border-radius: 20px;
+}
+.nothing svg {
+  width: 32px;
+  height: 32px;
+}
+.menuList {
+  margin: 10px 0;
+}
+.menuList button,
+.menuList a {
+  display: flex;
+  width: 100%;
+  justify-content: start;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 640;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.menuList span {
+  margin-right: auto;
+}
+.menuList small {
+  opacity: 0.65;
+}
+.menuList a svg:last-child,
+.menuList [data-do] svg:last-child {
+  width: 16px;
+  opacity: 0.65;
+}
+body:not([data-page="studio"]) dialog {
+  color-scheme: light;
+  background: #fff;
+  color: #231a2a;
+  --pink: #ed3978;
+  border-color: #fff;
+}
+body:not([data-page="studio"]) dialog .pink {
+  color: white;
+}
+@media (max-width: 370px) {
+  #libraryApp {
+    --gutter: 14px;
+    --dock: calc(59px + env(safe-area-inset-bottom));
+  }
+  .libTop {
+    min-height: calc(58px + var(--safe));
+  }
+  #libraryApp .signature {
+    font-size: 32px;
+  }
+  .launchPads button {
+    height: 108px;
+    min-height: 0;
+    padding: 0 12px 11px;
+  }
+  .launchPads strong {
+    font-size: 16px;
+  }
+  .shortcuts button {
+    font-size: 11px;
+  }
+  .shortcuts svg {
+    width: 26px;
+    height: 26px;
+  }
+  .shortcuts {
+    padding: 15px 0 6px;
+  }
+  .libTitle {
+    margin: 10px 0 6px;
+  }
+  .libTitle h2 {
+    font-size: 18px;
+  }
+  #dock button[data-go="camera"] i {
+    width: 44px;
+    height: 44px;
+  }
+  .libTabs button {
+    padding: 0 11px;
+  }
+}
+@media (min-width: 700px) {
+  .photoGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .presetGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+  }
+}
+@media (min-width: 960px) and (orientation: landscape) {
+  #libraryApp {
+    --edge: clamp(28px, 4.6vw, 90px);
+    --rail: 96px;
+    --gutter: 0px;
+    --dock: 0px;
+    padding-left: var(--rail);
+  }
+  #dock {
+    width: var(--rail);
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    right: auto;
+    border-right: 1px solid #eee8f0;
+    box-shadow: none;
+    background: #ffffffb0;
+  }
+  #dock button {
+    max-height: 75px;
+    flex: none;
+    width: 100%;
+    font-size: 13px;
+    gap: 8px;
+  }
+  .libTop,
+  .libContent {
+    padding-inline: var(--edge);
+  }
+  .libTop {
+    height: clamp(80px, 11dvh, 112px);
+  }
+  .libTop,
+  .homeGrid,
+  .photoPage {
+    width: 100%;
+    max-width: 1380px;
+    margin-inline: auto;
+  }
+  .homeGrid {
+    display: grid;
+    grid-template-columns: 1fr 1.16fr;
+    align-items: stretch;
+    gap: 26px 34px;
+  }
+  .homeGrid section {
+    min-width: 0;
+  }
+  .launch {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+  .launchPads {
+    gap: 16px;
+  }
+  .launchPads button {
+    height: clamp(155px, 14vw, 220px);
+    padding: 0 21px 19px;
+  }
+  .launchPads strong {
+    font-size: clamp(19px, 1.6vw, 26px);
+  }
+  .shortcuts {
+    padding: 8px 0;
+  }
+  .shortcuts button {
+    font-size: 14px;
+  }
+  .shortcuts svg {
+    width: 36px;
+    height: 36px;
+  }
+  .feature {
+    display: flex;
+    flex-direction: column;
+  }
+  .feature .libTitle {
+    margin: 0 0 9px;
+  }
+  .heroArt {
+    aspect-ratio: 2.16;
+  }
+  .quickOpen {
+    grid-column: 1 / -1;
+  }
+  .recentRow {
+    gap: 15px;
+  }
+  .recentRow button {
+    flex-basis: calc((100% - 75px) / 6);
+  }
+  .photoGrid,
+  .presetGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .galleryActions {
+    max-width: 550px;
+  }
+  .libTitle h2 {
+    font-size: 23px;
+  }
+  .libTitle button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  :lang(ja) .shortcuts button {
+    font-size: 10.5px;
+  }
+  :lang(ja) #dock button {
+    font-size: 10px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #libraryApp {
+    --dock: 52px;
+  }
+  #dock button {
+    flex-direction: row;
+  }
+  #dock button[data-go="camera"] i {
+    width: 42px;
+    height: 42px;
+  }
+  .libTop {
+    min-height: 52px;
+  }
+}
+@media (min-height: 795px) and (max-width: 680px) {
+  .libTop {
+    min-height: calc(77px + var(--safe));
+  }
+  .shortcuts {
+    padding-top: 25px;
+  }
+  .recentRow button {
+    flex-basis: 27%;
+  }
+}

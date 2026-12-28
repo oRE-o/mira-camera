@@ -1,0 +1,278 @@
+// Korean source keys stay separate from the identifiers used by recipes and tools.
+export const languages = { ko: "한국어", en: "English", ja: "日本語" };
+const strings = `
+홈|Home|ホーム
+갤러리|Gallery|ギャラリー
+내 작업|My studio|マイページ
+설정|Settings|設定
+언어|Language|言語
+닫기|Close|閉じる
+뒤로|Back|戻る
+메뉴|Menu|メニュー
+사진 편집|Edit photo|写真編集
+카메라|Camera|カメラ
+얼굴 보정|Face|顔補正
+체형 보정|Body|体型補正
+인물 선택|People|人物選択
+단체 사진|Group|集合写真
+사진 추가|Add photos|写真を追加
+사진 열기|Open photos|写真を開く
+사진 선택|Select photo|写真を選択
+내 사진|My photos|マイフォト
+기기에서 가져오기|Import photos|端末から選ぶ
+앨범 열기|Open album|アルバムを開く
+전체 사진|All photos|すべての写真
+전체|All|すべて
+모두 보기|See all|すべて見る
+이어서 편집|Resume editing|編集を再開
+사진을 불러와 보세요|Import photos to start|写真を選んで始めましょう
+새로고침하거나 탭을 닫으면 가져온 사진이 사라져요.|Reloading or closing this tab clears imported photos.|再読み込みするかタブを閉じると、読み込んだ写真は消えます。
+이 탭에서만 보관|This session only|このタブのみ
+사진 비우기|Clear session photos|写真をクリア
+기기 원본은 유지됩니다.|The originals stay on your device.|端末の元の写真は残ります。
+선택한 사진을 모두 비울까요?|Clear all imported photos?|読み込んだ写真をすべて消しますか？
+현재 사진은 편집기에 남아요.|The current photo stays in the editor.|編集中の写真はエディターに残ります。
+기획서|Project guide|企画書
+한국어 문서|In Korean|韓国語
+개인정보|Privacy|プライバシー
+사진과 영상은 이 기기에서 처리합니다. 프리셋에는 사진이 들어가지 않습니다.|Photos and videos are processed on your device. Presets never include photos.|写真と動画は端末内で処理します。プリセットに写真は含まれません。
+카메라는 촬영을 시작할 때만 켜집니다.|The camera turns on only when you start it.|カメラは撮影を開始する時だけオンになります。
+샘플|Samples|サンプル
+샘플 사진|Sample photos|サンプル写真
+최근 사진|Recents|最近の写真
+빠른 편집|Quick edit|クイック編集
+추천 프리셋|Featured looks|おすすめプリセット
+체험하기|Try it|試す
+내 사진에 적용|Use my photo|写真に適用
+내 프리셋|My presets|マイプリセット
+내 필터|My filters|マイフィルター
+아직 저장한 프리셋이 없어요.|No saved presets yet.|保存済みのプリセットはありません。
+프리셋 만들기|Create preset|プリセットを作成
+새로 만들기|Create|新規作成
+공유|Share|共有
+다시 편집|Keep editing|編集を続ける
+완료|Done|完了
+더 보기|More|その他
+원본|Original|元の写真
+보정|Retouch|補正
+얼굴·체형|Reshape|顔・体型
+얼굴|Face|顔
+눈|Eyes|目
+턱선|Jaw|輪郭
+코|Nose|鼻
+입술|Lips|唇
+어깨|Shoulders|肩
+가슴|Bust|バスト
+허리|Waist|ウエスト
+골반|Hips|ヒップ
+팔|Arms|腕
+허벅지|Thighs|太もも
+종아리|Calves|ふくらはぎ
+자유|Free|自由
+폭|Width|幅
+길이|Length|長さ
+범위|Area|範囲
+부위 보정|Reshape|部分補正
+체형|Body|体型
+강도|Intensity|強さ
+뷰티|Beauty|美肌
+효과|Effects|エフェクト
+필터|Filters|フィルター
+프리셋|Presets|プリセット
+조정|Adjust|調整
+저장|Save|保存
+초기화|Reset|リセット
+부드러움|Smooth|なめらか
+광채|Glow|ツヤ
+블러셔|Blush|チーク
+눈밑 펄|Glitter|ラメ
+밝기|Brightness|明るさ
+대비|Contrast|コントラスト
+채도|Saturation|彩度
+색온도|Warmth|色温度
+색조|Tint|色合い
+페이드|Fade|フェード
+없음|None|なし
+별빛|Stars|星
+버블|Bubbles|バブル
+빛샘|Light leak|光漏れ
+비네트|Vignette|周辺減光
+추천|For you|おすすめ
+셀피|Selfie|自撮り
+코스튬|Cosplay|コスプレ
+필름|Film|フィルム
+필터 랩|Filter Lab|ラボ
+체리 스타|Cherry Star|チェリースター
+블루 아워|Blue Hour|ブルーアワー
+허니 빔|Honey Beam|ハニービーム
+버블 팝|Bubble Pop|バブルポップ
+밤의 기사|Night Knight|夜の騎士
+시네마|Cinema|シネマ
+로즈|Rose|ローズ
+데이지|Daisy|デイジー
+야경|Night|夜景
+전신|Full body|全身
+라일락|Lilac|ライラック
+두 사람|Duo|ふたり
+미리보기|Preview|プレビュー
+편집 중인 사진|Photo being edited|編集中の写真
+편집 도구|Editing tools|編集ツール
+작업 모드|Mode|モード
+보정할 인물|Select a person|補正する人物
+도구 설정|Tool settings|ツール設定
+사진 비율|Aspect ratio|縦横比
+격자|Grid|グリッド
+타이머|Timer|タイマー
+좌우 반전|Mirror|左右反転
+촬영|Take photo|撮影
+카메라 켜기|Start camera|カメラを起動
+카메라 끄기|Stop camera|カメラをオフ
+카메라 전환|Switch camera|カメラ切替
+카메라 연결|Camera access|カメラへのアクセス
+무음 녹화 시작|Record without audio|無音録画を開始
+무음 녹화|Silent video|無音録画
+녹화 종료|Stop recording|録画終了
+정지|Stop|停止
+무음|Silent|無音
+영상 저장|Save video|動画を保存
+영상 다운로드|Download video|動画をダウンロード
+실행 취소|Undo|元に戻す
+다시 실행|Redo|やり直す
+원본 비교|Compare original|元の写真と比較
+사진 크게 보기|Full screen|全画面表示
+색·효과 포함|Color & FX|色・効果も適用
+선택한 인물의 보정만 초기화|Reset this person|選択中の人物だけリセット
+인물 {n} 선택됨|Person {n} selected|人物{n}を選択中
+인물 {n} 보정|Person {n}|人物{n}
+{n}번 찾는 중|Finding {n}|{n}番を検索中
+인물 {n} 선택|Select person {n}|人物{n}を選択
+선택한 얼굴을 찾는 중…|Finding the selected face…|選んだ顔を検索中…
+얼굴 감지됨|Face detected|顔を検出
+얼굴 찾는 중…|Finding a face…|顔を検索中…
+얼굴을 찾지 못했어요.|No face detected.|顔が見つかりません。
+얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.|Tap a face or portrait to switch.|顔かサムネイルをタップして切り替えます。
+부위 모두 초기화|Reset all areas|すべての部位をリセット
+사진을 열 수 없어요. JPG 또는 PNG를 선택해 주세요.|Can't open this photo. Try JPG or PNG.|写真が開けません。JPGかPNGをお試しください。
+JPG, PNG 등 사진 파일을 선택해 주세요.|Choose an image such as JPG or PNG.|JPGやPNGなどの画像を選んでください。
+원본 비교를 끄고 보정이 준비된 뒤 녹화해 주세요.|Stop comparing and wait for tracking to start.|比較を終了し、補正の準備ができてから録画してください。
+녹화를 마친 뒤 사용할 수 있어요.|Finish recording first.|録画を終了してからお使いください。
+이 기기에서 녹화를 계속할 수 없어요.|Recording stopped on this device.|この端末では録画を続けられません。
+녹화된 영상이 없어요.|No video was recorded.|録画した動画がありません。
+이 브라우저에서는 녹화를 시작할 수 없어요.|Recording is unavailable in this browser.|このブラウザでは録画を開始できません。
+실시간 카메라는 HTTPS 주소에서 열어 주세요. 여기서는 사진을 선택해 편집할 수 있어요.|Open the HTTPS version to use the camera. You can edit photos here.|カメラはHTTPS版で使用できます。ここでは写真を選んで編集できます。
+HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
+카메라 권한과 연결을 확인해 주세요. 사진 열기도 가능해요.|Check camera access or open a photo.|カメラの権限と接続を確認するか、写真を選んでください。
+사진 편집에서 이어서 보정하세요.|Continue in the editor.|写真編集で続けられます。
+색상표는 역변환하지 않고 새 필터로 시작해요.|Starting a new filter without the LUT.|LUTを使わず、新しいフィルターで始めます。
+현재 사진으로 미리보기|Preview on this photo|この写真でプレビュー
+필터 가져오기|Import filter|フィルターを読み込む
+즐겨찾기|Favorites|お気に入り
+하트로 좋아하는 필터를 모아 보세요.|Tap a heart to save a favorite.|ハートを押してお気に入りに追加しましょう。
+＋ 필터 만들기|＋ Create filter|＋ フィルター作成
+이 필터 즐겨찾기|Favorite this filter|お気に入りに追加
+이 탭에서만 즐겨찾기를 유지합니다.|Favorites will stay in this tab only.|お気に入りはこのタブでのみ有効です。
+블러셔와 눈밑 펄은 얼굴을 따라가요.|Blush and glitter follow your face.|チークとラメが顔に追従します。
+효과를 겹쳐 보세요. 선택한 효과를 다시 누르면 꺼져요.|Tap an effect again to remove it.|もう一度タップすると効果を解除します。
+필터 위에 적용하는 색 조정이에요.|Fine-tune colors after filtering.|フィルターの色を微調整します。
+이 도구 초기화|Reset this tool|このツールをリセット
+전체 프리셋 저장|Save as preset|プリセットに保存
+색상표를 적용했어요. 이 탭에서만 유지돼요.|LUT applied for this tab.|このタブにLUTを適用しました。
+내 필터에 저장했어요.|Saved to My filters.|マイフィルターに保存しました。
+이 탭에서만 저장됩니다.|Saved only for this tab.|このタブでのみ保存されます。
+색 설정 초기화|Reset color|色をリセット
+필터 이름|Filter name|フィルター名
+보정과 함께 프리셋 만들기|Create with retouching|補正を含めて作成
+저장 후 적용|Save & apply|保存して適用
+미라 JSON 또는 3D CUBE를 선택해 주세요.|Select Mira JSON or a 3D CUBE file.|Mira JSONか3D CUBEを選んでください。
+12 MB 이하의 파일을 선택해 주세요.|Choose a file up to 12 MB.|12 MB以下のファイルを選んでください。
+직접 지정|Pinned|手動指定
+자유 조절|Free|自由
+추적 중|Tracking|追跡中
+자동 감지|Auto|自動検出
+위치 찾는 중|Locating|検索中
+수동 모드|Manual|手動モード
+위치 미감지|Not detected|未検出
+눌러서 이동 · 자동으로 돌아가려면 재탐색|Tap to move. Use the target to reset.|タップで移動。照準ボタンで自動に戻ります。
+보정할 위치를 사진에서 눌러 주세요.|Tap the area to adjust.|補正する場所をタップしてください。
+사진을 누르면 위치를 직접 정할 수 있어요.|Tap to position manually.|タップで位置を指定できます。
+자동 위치로 돌아가기|Return to auto|自動に戻す
+위치 다시 찾기|Find again|もう一度検出
+자동 위치 찾기|Auto position|位置を自動検出
+선택한 부위 초기화|Reset this area|この部位をリセット
+전체 초기화|Reset all|すべてリセット
+내 프리셋에 저장했어요.|Preset saved.|プリセットを保存しました。
+브라우저 저장 공간이 부족해요. 파일로 내려받아 주세요.|Storage full. Download a copy instead.|空き容量が足りません。ファイルで保存してください。
+색감|Color|色
+프리셋 가져오기|Import preset|プリセットを読み込む
+현재 보정 공유|Share edits|補正設定を共有
+이 프리셋을 삭제할까요?|Delete this preset?|プリセットを削除しますか？
+지금 편집 중인 사진은 유지됩니다.|Your current edit will stay.|編集中の写真は残ります。
+삭제|Delete|削除
+브라우저에 삭제를 반영할 수 없어요.|Could not remove this from browser storage.|ブラウザの保存領域から削除できませんでした。
+지금 보정을 첫 프리셋으로 저장해 보세요.|Save these edits as your first preset.|今の補正を最初のプリセットに保存しましょう。
+지금 보정 저장|Save preset|今の補正を保存
+받은 프리셋|Shared preset|受け取ったプリセット
+전체 프리셋|Save preset|プリセット設定
+프리셋 이름|Preset name|プリセット名
+이름 입력|Enter name|名前を入力
+얼굴·체형 보정 포함|Include reshaping|顔・体型補正を含む
+내 프리셋에 저장 후 적용|Save & apply|保存して適用
+내 프리셋에 저장|Save to My presets|マイプリセットに保存
+링크 복사|Copy link|リンクをコピー
+파일|File|ファイル
+선택한 인물의 뷰티와 부위 보정만 바꿔요.|Only the selected person's edits will change.|選択した人物の補正だけが変わります。
+선택한 인물과 사진 전체의 색·효과에 적용해요.|Applies to this person and the photo's color and effects.|選択した人物と写真全体の色・効果に適用します。
+인물 {n}의 보정과 사진 전체 색·효과만 담아요.|Includes person {n} and the photo’s color and effects.|人物{n}の補正と写真全体の色・効果を含みます。
+사진과 자동 추적 좌표는 공유되지 않아요.|Your photo and tracking points stay private.|写真と自動追跡の座標は共有されません。
+직접 지정한 위치는 포함돼요.|Manual pins are included.|手動で指定した位置は含まれます。
+CUBE가 포함되어 파일로만 공유할 수 있어요.|CUBE presets require file sharing.|CUBEを含む場合はファイルで共有します。
+프리셋 링크를 복사했어요.|Link copied.|リンクをコピーしました。
+링크를 길게 눌러 복사하세요.|Press and hold to copy the link.|長押しでリンクをコピーしてください。
+파일을 저장한 뒤 전송해 주세요.|Save the file to share it.|ファイルを保存して送ってください。
+유효한 미라 프리셋 링크인지 확인해 주세요.|Check the Mira preset link.|Miraのプリセットリンクを確認してください。
+보정 위치를 찾은 다음 저장해 주세요.|Wait for tracking before saving.|位置の検出後に保存してください。
+사본을 만들 수 없어요.|Unable to create a copy.|コピーを作成できません。
+사진 저장|Save photo|写真を保存
+편집 결과|Edited photo|編集結果
+휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.|On mobile, you can also press and hold the photo to save.|スマホでは写真を長押しして保存することもできます。
+사본 다운로드|Download copy|コピーを保存
+이름은 특수 기호 없이 1~32자로 입력해 주세요.|Use 1–32 characters without special symbols.|特殊記号を除く1〜32文字で入力してください。
+JSON 문법을 확인해 주세요.|Check the JSON syntax.|JSONの構文を確認してください。
+미라 v1 색 설정 파일인지 확인해 주세요.|Choose a Mira v1 color file.|Mira v1のカラーファイルを選んでください。
+CUBE 머리말이 중복되거나 순서가 다릅니다.|Duplicate or misplaced CUBE header.|CUBEヘッダーが重複しているか順序が不正です。
+2~65 크기의 3D LUT만 읽을 수 있어요.|Only 3D LUTs of size 2–65 are supported.|サイズ2〜65の3D LUTのみ対応しています。
+입력 범위 0~1만 지원합니다.|Only the 0–1 input range is supported.|入力範囲は0〜1のみ対応しています。
+3D CUBE의 형식과 행 수를 확인해 주세요.|Check the 3D CUBE format and row count.|3D CUBEの形式と行数を確認してください。
+색상표 값은 0~1 사이여야 합니다.|LUT values must be between 0 and 1.|LUTの値は0〜1にしてください。
+색상표의 행 수가 부족합니다.|Missing rows in the LUT.|LUTの行数が不足しています。
+미라 v2 프리셋의 구성이나 값이 올바르지 않아요.|Invalid Mira v2 preset.|Mira v2プリセットのデータが正しくありません。
+프리셋 링크를 확인해 주세요.|Check your preset link.|プリセットリンクを確認してください。
+`
+  .trim()
+  .split("\n")
+  .map((s) => s.split("|"));
+export const catalog = new Map(strings.map(([ko, en, ja]) => [ko, { ko, en, ja }]));
+function currentLanguage() {
+  let stored;
+  try {
+    stored = localStorage.getItem("mira.locale");
+  } catch {}
+  const code =
+    new URLSearchParams(location.search).get("lang") || stored || navigator.language.split("-")[0];
+  return Object.hasOwn(languages, code) ? code : "ko";
+}
+export let lang = typeof document === "undefined" ? "ko" : currentLanguage();
+export const t = (key, n) => (catalog.get(key)?.[lang] ?? key).replace("{n}", n ?? "");
+export function setLanguage(code) {
+  if (!Object.hasOwn(languages, code)) return;
+  lang = code;
+  document.documentElement.lang = code;
+  try {
+    localStorage.setItem("mira.locale", code);
+  } catch {}
+  const url = new URL(location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.set("lang", code);
+    history.replaceState(history.state, "", url);
+  }
+}

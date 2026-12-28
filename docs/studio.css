@@ -1,0 +1,745 @@
+/* The editor always keeps the preview, controls and mode bar in one viewport. */
+#studio {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  --pink: #ff90b7;
+  --bg: #101014;
+  --line: #27262d;
+}
+#editorBar {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-start;
+  height: calc(58px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+  background: var(--bg);
+  border: 0;
+}
+#editorBar #history {
+  position: static;
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+}
+#editorBar :is(#history button, #leave, #editorMenu),
+#modes button {
+  background: none;
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  padding: 0;
+  backdrop-filter: none;
+}
+#editorBar :is(#history, #modes, .links) svg {
+  width: 21px;
+  height: 21px;
+}
+#editorBar #leave svg {
+  width: 25px;
+  height: 25px;
+}
+#editorBar #modes {
+  flex: 1;
+  gap: 2px;
+  background: none;
+  padding: 0;
+  justify-content: center;
+}
+#editorBar #modes [aria-pressed="true"] {
+  color: var(--pink);
+  background: #ffffff0b;
+}
+#editorBar .links {
+  gap: 4px;
+}
+#editorBar #save {
+  min-width: 62px;
+  height: 34px;
+  background: #ff98ba;
+  color: #2f1122;
+  font-size: 14px;
+  font-weight: 770;
+  padding: 0 14px;
+}
+#editorBar #undo:disabled,
+#editorBar #redo:disabled {
+  opacity: 0.32;
+}
+#workspace #inspect {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  top: 10px;
+  right: 9px;
+}
+#workspace #inspect button {
+  width: 36px;
+  height: 36px;
+  background: #17131a80;
+  color: white;
+  backdrop-filter: blur(12px);
+}
+#workspace #inspect button[aria-pressed="true"] {
+  color: var(--pink);
+}
+#workspace #inspect svg {
+  width: 19px;
+  height: 19px;
+}
+body[data-mode="camera"] #pickAgain {
+  display: none;
+}
+#studio #capture #album {
+  position: relative;
+  isolation: isolate;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.6px solid #fff;
+  width: 42px;
+  height: 42px;
+}
+#album img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: brightness(0.78);
+}
+#studio #album svg {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 0 1px black);
+}
+#studio .onphoto {
+  border: 1px solid #ffffff2b;
+  background: #17151d60;
+}
+#studio .onphoto #ratio {
+  width: auto;
+  min-width: 44px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+#studio #tools {
+  background: #101014;
+}
+#studio #tools button {
+  position: relative;
+  letter-spacing: -0.015em;
+  font-weight: 550;
+  color: #d3ced9;
+  background: none;
+}
+#studio #tools button[aria-pressed="true"] {
+  color: var(--pink);
+  font-weight: 740;
+}
+#studio #tools button[aria-pressed="true"] svg {
+  filter: drop-shadow(0px 0px 10px #ff4070c0);
+}
+#studio #tools svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.6;
+}
+#studio #reset svg {
+  width: 21px;
+}
+#studio #panel {
+  background: #19191e;
+  scrollbar-width: thin;
+}
+#studio .panelTop {
+  flex: none;
+}
+#studio #panel .hint {
+  display: none;
+}
+#studio .dialChoices,
+#studio .partTabs {
+  display: flex;
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
+}
+#studio .dialChoices button,
+#studio .partTabs button,
+#studio .fx button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: none;
+  font-weight: 550;
+  gap: 7px;
+  font-size: 12px;
+  padding: 0;
+  color: #dedbe4;
+  min-width: 60px;
+  letter-spacing: -0.02em;
+  flex: none;
+  min-height: 72px;
+  justify-content: center;
+}
+#studio .dialChoices i,
+#studio .partTabs button > svg,
+#studio .fx button > svg {
+  background: #2a292f;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid transparent;
+}
+#studio .dialChoices i {
+  display: grid;
+  place-items: center;
+}
+#studio .dialChoices svg {
+  width: 25px;
+  height: 25px;
+}
+#studio .partTabs button > svg,
+#studio .fx button > svg {
+  padding: 9px;
+}
+#studio :is(.dialChoices, .partTabs, .fx) button[aria-pressed="true"] {
+  color: var(--pink);
+  font-weight: 730;
+  outline: 0;
+}
+#studio :is(.dialChoices, .partTabs, .fx) button[aria-pressed="true"] > :is(svg, i) {
+  border-color: var(--pink);
+  background: #402431;
+}
+#studio :is(.dialChoices button.changed, .partTabs button.modified):after {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  content: "";
+  border-radius: 50%;
+  background: var(--pink);
+  border: 2px solid #19191e;
+}
+#studio .fx {
+  justify-content: space-between;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 7px;
+}
+#studio .fx button {
+  outline: none;
+}
+#studio .dialChoices.body {
+  margin: 10px 0 0;
+  align-self: center;
+  justify-content: center;
+  gap: 4px;
+}
+#studio .dialChoices.body button {
+  min-height: 32px;
+  font-size: 12px;
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 20px;
+}
+#studio .dialChoices.body button[aria-pressed="true"] {
+  background: #3b2b34;
+}
+#studio .dialChoices.body i {
+  border: 0;
+  width: auto;
+  height: auto;
+  background: none;
+}
+#studio .dialChoices.body svg {
+  width: 15px;
+  height: 15px;
+}
+#studio .dialChoices.body button:after {
+  right: 1px;
+  top: 1px;
+}
+#studio .range {
+  gap: 5px;
+  align-items: center;
+  height: 58px;
+}
+#studio .range > span {
+  display: none;
+}
+#studio .range button {
+  width: 30px;
+  height: 38px;
+  flex: none;
+  font-size: 21px;
+  color: #dedae0;
+  font-weight: 400;
+}
+#studio .range output {
+  min-width: 41px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: center;
+  padding: 6px 0;
+  font-size: 13px;
+  background: #2f262e;
+  font-weight: 680;
+  color: var(--pink);
+}
+#studio .range input {
+  height: 44px;
+  cursor: ew-resize;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--zero) - 1px),
+      #fff9 calc(var(--zero) - 1px) calc(var(--zero) + 1px),
+      transparent calc(var(--zero) + 1px)
+    )
+    center / calc(100% - 20px) 11px no-repeat,
+    linear-gradient(
+      90deg,
+      #57545f min(var(--zero), var(--fill)),
+      var(--pink) min(var(--zero), var(--fill)) max(var(--zero), var(--fill)),
+      #57545f max(var(--zero), var(--fill))
+    )
+    center / calc(100% - 20px) 3px no-repeat;
+}
+#studio .range input::-webkit-slider-thumb {
+  width: 21px;
+  height: 21px;
+  background: white;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 6px #0a071061;
+  transition: box-shadow 0.15s;
+}
+#studio .range input:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 7px #ff77a842;
+}
+#studio .range input::-moz-range-thumb {
+  width: 21px;
+  height: 21px;
+  background: white;
+}
+#studio #faceStatus {
+  font-size: 12px;
+  text-align: center;
+  margin: 0;
+}
+#studio .partTabs {
+  gap: 6px;
+}
+#studio .controls {
+  flex-shrink: 0;
+}
+#studio .cover {
+  border-radius: 15px;
+}
+#studio #people {
+  background: var(--bg);
+  width: 100%;
+}
+#studio .shapeInfo {
+  font-size: 12px;
+}
+#studio #allFromLab {
+  font-size: 13px;
+  margin: 6px 0;
+}
+#studio #lookName {
+  margin-bottom: 16px;
+}
+#studio .partControls .shapeInfo {
+  margin-top: 4px;
+}
+@media (min-width: 761px) {
+  #studio #stage {
+    padding: 16px 24px 18px;
+  }
+  #studio .range {
+    margin-top: 12px;
+  }
+  #studio .strength .range {
+    margin: 0;
+  }
+  #studio #panel {
+    overflow-y: auto;
+  }
+  #studio .strength {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+}
+@media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
+  #studio {
+    --foot: calc(67px + env(safe-area-inset-bottom));
+  }
+  #editorBar {
+    height: calc(52px + env(safe-area-inset-top));
+    padding-inline: 6px 11px;
+    gap: 0;
+  }
+  #editorBar :is(#history button, #leave, #editorMenu, #modes button) {
+    width: 35px;
+    height: 38px;
+  }
+  #editorBar #modes {
+    gap: 0;
+  }
+  #editorBar #modes button {
+    width: 34px;
+    height: 34px;
+  }
+  #editorBar :is(#history, #modes, .links) svg {
+    width: 19px;
+    height: 19px;
+  }
+  #editorBar #save {
+    min-width: 54px;
+    font-size: 13px;
+    padding-inline: 12px;
+    height: 32px;
+  }
+  #editorBar .links {
+    gap: 0;
+  }
+  #studio #stage {
+    padding: 0;
+    background: #101014;
+  }
+  #studio #frame {
+    border-radius: 14px;
+  }
+  #studio #tools {
+    overflow: auto;
+  }
+  #studio #tools button {
+    font-size: 11px;
+    min-width: 49px;
+    flex: 1;
+    height: 54px;
+    gap: 6px;
+  }
+  #studio #tools button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    width: 19px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 8px;
+  }
+  #studio #tools button[data-tool="body"] {
+    min-width: 57px;
+  }
+  #studio #panel {
+    border-radius: 21px 21px 0 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #studio .panelTop h2 {
+    font-size: 15px;
+  }
+  #studio .panelTop {
+    height: 35px;
+  }
+  #studio .dialChoices,
+  #studio .partTabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  #studio .dialChoices {
+    justify-content: safe center;
+  }
+  #studio :is(.dialChoices, .partTabs, .fx) button {
+    font-size: 11.5px;
+    min-width: 60px;
+  }
+  #studio .dialChoices:not(.body) button {
+    padding: 0 2px;
+    min-width: 70px;
+  }
+  #studio .dialChoices.body {
+    margin: 0;
+    gap: 5px;
+  }
+  #studio .dialChoices.body button {
+    min-width: 64px;
+    padding: 0 8px;
+    min-height: 28px;
+  }
+  #studio .partTabs {
+    padding: 0 var(--pad) 4px;
+  }
+  #studio .controls {
+    padding: 0 var(--pad) 3px;
+    overflow: visible;
+  }
+  #studio .range {
+    margin: 0;
+    height: 48px;
+  }
+  #studio .partControls .shapeInfo {
+    margin-top: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  #studio #wipeBody {
+    font-size: 11px;
+  }
+  #studio .fx {
+    gap: 3px;
+    margin: 0;
+  }
+  #studio .strength {
+    padding: 0 13px;
+    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+  }
+  #studio .strength .range {
+    height: 42px;
+  }
+  #studio .strength .range button {
+    width: 22px;
+  }
+  #studio .strength .lookName {
+    min-width: 0;
+  }
+  #studio .categories {
+    justify-content: flex-start;
+    gap: 14px;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  #studio .categories button {
+    font-size: 12px;
+    flex: none;
+  }
+  body[data-tool="body"]:not([data-mode="lab"]) #studio main {
+    grid-template-rows: minmax(0, 1fr) 218px var(--foot);
+  }
+  body:is([data-tool="adjust"], [data-tool="stars"], [data-tool="beauty"]):not([data-mode="lab"])
+    #studio
+    main {
+    grid-template-rows: minmax(0, 1fr) 182px var(--foot);
+  }
+  body[data-mode="lab"] #studio main {
+    grid-template-rows: minmax(0, 1fr) min(306px, 49dvh) 0;
+  }
+  #studio #allFromLab {
+    height: 32px;
+    margin: 0;
+  }
+  #studio #lookName {
+    margin-bottom: 5px;
+  }
+  #studio .labBottom {
+    padding: 7px 12px max(10px, env(safe-area-inset-bottom));
+  }
+  #studio .labBottom button {
+    font-size: 13px;
+  }
+  #studio .setActions .wide {
+    font-size: 13px;
+  }
+  #studio #people {
+    height: 50px;
+  }
+  #studio #people #portraits button {
+    width: 34px;
+    height: 34px;
+  }
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    padding: 20px 21px calc(25px + env(safe-area-inset-bottom));
+    border-radius: 27px 27px 0 0;
+    border: 0;
+  }
+  dialog::before {
+    content: "";
+    position: absolute;
+    width: 38px;
+    height: 4px;
+    border-radius: 9px;
+    top: 9px;
+    left: calc(50% - 19px);
+    background: #a4a1ac80;
+  }
+  dialog[open] {
+    animation: rise 0.19s ease-out;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(28px);
+      opacity: 0.5;
+    }
+  }
+}
+@media (max-width: 370px) {
+  #editorBar :is(#history button, #leave, #editorMenu, #modes button) {
+    width: 30px;
+    height: 34px;
+  }
+  #studio #tools button {
+    min-width: 44px;
+    font-size: 10px;
+  }
+  #studio #tools button[data-tool="body"] {
+    min-width: 50px;
+  }
+  #studio #tools svg {
+    width: 21px;
+    height: 21px;
+  }
+  #studio .range {
+    gap: 2px;
+  }
+  #studio .shapeInfo #placeNote {
+    display: none;
+  }
+  #studio .shapeInfo {
+    justify-content: flex-end;
+  }
+  #studio #panel {
+    --pad: 10px;
+  }
+}
+@media (max-height: 630px) and (orientation: portrait) {
+  #studio #capture {
+    padding: 10px 0 8px;
+  }
+  #studio #capture #snap {
+    width: 48px;
+    height: 48px;
+  }
+  #studio #capture button:not(#snap) {
+    width: 32px;
+    height: 32px;
+  }
+  #studio #liveTools {
+    top: 53px;
+  }
+  body.groupEdit:not(.recording) #studio #liveTools {
+    top: auto;
+    bottom: 60px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #studio #stage {
+    padding: 4px;
+  }
+  #editorBar {
+    height: 42px;
+  }
+  #studio .dialChoices button {
+    min-width: 48px;
+  }
+  #studio .range {
+    margin: 0;
+  }
+  #studio .toSet {
+    display: none;
+  }
+}
+body.zoom #studio main {
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+body.zoom #pickAgain {
+  display: none;
+}
+@media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
+  #studio #panel .categories {
+    padding-right: 10px;
+  }
+  #studio #panel .categories button {
+    height: 37px;
+  }
+  #studio #panel .strength .range {
+    gap: 4px;
+  }
+  #studio .range input:focus-visible {
+    outline: 1px dashed var(--pink);
+    outline-offset: 0;
+  }
+  #studio .lookName strong {
+    max-width: 78px;
+  }
+  :lang(ja) #studio #tools button {
+    font-size: 10px;
+    letter-spacing: -0.045em;
+  }
+  :lang(ja) #studio #tools button[data-tool="stars"] {
+    min-width: 55px;
+  }
+  #studio #tools {
+    justify-content: safe space-evenly;
+  }
+}
+@media (max-width: 360px) {
+  #studio #tools {
+    justify-content: start;
+  }
+  #studio #tools button {
+    font-size: 10px;
+  }
+}
+#compare {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+@media (max-width: 370px) {
+  :lang(ja) #studio #tools button {
+    font-size: 9px;
+    letter-spacing: -0.04em;
+  }
+  :lang(ja) #studio #tools button[data-tool="stars"] {
+    min-width: 46px;
+  }
+  :lang(ja) #studio #tools button[data-tool="mix"] {
+    min-width: 48px;
+  }
+  #studio .categories {
+    gap: 12px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #studio #tools {
+    justify-content: start;
+    gap: 4px;
+  }
+  #studio #tools button {
+    height: 43px;
+    gap: 3px;
+    font-size: 10px;
+  }
+  #studio #tools svg {
+    width: 20px;
+    height: 20px;
+  }
+  #studio #tools {
+    padding: 5px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] {
+    animation: none;
+  }
+}

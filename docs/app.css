@@ -957,7 +957,7 @@ dialog p {
     padding: 0;
     justify-content: center;
   }
-  body[data-tool="filters"]:not([data-mode="lab"]) h2:not(dialog h2) {
+  body[data-tool="filters"]:not([data-mode="lab"]) #panel h2 {
     display: none;
   }
   .categories {

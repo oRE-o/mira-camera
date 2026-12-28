@@ -1,0 +1,568 @@
+import { icon } from "./icons.js?v=4";
+import { t, lang, languages, setLanguage } from "./locale.js";
+const $ = (id) => document.getElementById(id);
+const root = $("libraryApp");
+const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';
+const asset = (name, alt) => img("assets/" + name + ".webp", alt);
+const titles = { home: "홈", gallery: "갤러리", packs: "프리셋", mine: "내 작업", camera: "카메라" };
+const pages = [
+  ["home", "home"],
+  ["gallery", "gallery"],
+  ["camera", "camera"],
+  ["packs", "layers"],
+  ["mine", "user"],
+];
+const shortcuts = [
+  ["face", "face", "얼굴 보정"],
+  ["body", "waist", "체형 보정"],
+  ["beauty", "beauty", "뷰티"],
+  ["duo", "group", "단체 사진"],
+  ["lab", "lab", "필터 랩"],
+];
+const featureNames = [
+  ["Cherry", "Star"],
+  ["Blue", "Hour"],
+  ["Honey", "Beam"],
+];
+const go = (action, label, symbol, css = "") =>
+  '<button class="' +
+  css +
+  '" data-go="' +
+  action +
+  '" aria-label="' +
+  t(label) +
+  '">' +
+  icon(symbol) +
+  "</button>";
+const title = (label, to) =>
+  '<div class="libTitle"><h2>' +
+  t(label) +
+  '</h2><button data-go="' +
+  to +
+  '">' +
+  t("모두 보기") +
+  icon("next") +
+  "</button></div>";
+const safe = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+export function createLibrary(api) {
+  let page = "home",
+    settings = {},
+    album = "all",
+    slide = 0,
+    canResume = false;
+  const photos = [];
+  const samples = [0, 5, 2, 1, 4, 3];
+  const objectUrls = new Set();
+  function clear() {
+    for (const url of objectUrls) URL.revokeObjectURL(url);
+    objectUrls.clear();
+    photos.length = 0;
+  }
+  function addPhoto(src) {
+    photos.unshift(src);
+    objectUrls.add(src);
+  }
+  function keep(blob) {
+    if (blob) addPhoto(URL.createObjectURL(blob));
+  }
+  function photoGrid(items) {
+    return items
+      .map((key) => {
+        const own = typeof key === "string";
+        const label = own ? t("내 사진") : t(api.labels[key]);
+        const src = own ? key : "assets/" + api.samples[key] + ".webp";
+        return (
+          '<button class="libPhoto" ' +
+          (own ? 'data-local="' + photos.indexOf(key) + '"' : 'data-pick="' + key + '"') +
+          ' aria-label="' +
+          label +
+          '">' +
+          img(src, label) +
+          (key === 5 ? "<i>" + icon("group") + "</i>" : "") +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+  function nav() {
+    return (
+      '<nav id="dock" aria-label="Mira">' +
+      pages
+        .map(
+          ([name, symbol]) =>
+            '<button data-go="' +
+            name +
+            '" aria-label="' +
+            t(titles[name]) +
+            '" aria-pressed="' +
+            (name === page) +
+            '"><i>' +
+            icon(symbol) +
+            "</i><span>" +
+            t(titles[name]) +
+            "</span></button>",
+        )
+        .join("") +
+      "</nav>"
+    );
+  }
+  function top() {
+    const right = go("lang", "언어", "globe") + go("settings", "설정", "settings");
+    return (
+      '<div class="libTop">' +
+      (page === "home"
+        ? '<h1 class="signature"><i></i>Mira</h1>'
+        : go("back", "뒤로", "back") + "<h1>" + t(titles[page]) + "</h1>") +
+      "<div>" +
+      right +
+      "</div></div>"
+    );
+  }
+  function home() {
+    const mainButtons = [
+      ["gallery", "사진 편집", "album"],
+      ["camera", "카메라", "camera"],
+    ]
+      .map(
+        ([key, label, image]) =>
+          '<button data-go="' +
+          key +
+          '">' +
+          asset(image) +
+          "<strong>" +
+          t(label) +
+          "</strong><i>" +
+          icon("arrow") +
+          "</i></button>",
+      )
+      .join("");
+    const quick = shortcuts
+      .map(
+        ([key, symbol, label]) =>
+          '<button data-fast="' + key + '"><i>' + icon(symbol) + "</i>" + t(label) + "</button>",
+      )
+      .join("");
+    const art = featureNames
+      .map(
+        ([a, b], i) =>
+          '<button data-feature="' +
+          i +
+          '" class="heroArt">' +
+          asset(["cherry", "nocturne", "meadow"][i]) +
+          '<span class="lettering">' +
+          a +
+          "<em>" +
+          b +
+          '</em></span><span class="try">' +
+          t("체험하기") +
+          icon("arrow") +
+          "</span></button>",
+      )
+      .join("");
+    const dots = featureNames
+      .map(
+        ([a, b], i) =>
+          '<button data-slide="' +
+          i +
+          '" aria-label="' +
+          a +
+          " " +
+          b +
+          '" aria-pressed="' +
+          (i === slide) +
+          '"></button>',
+      )
+      .join("");
+    const recent = photos.length ? photos.slice(0, 8) : samples;
+    return (
+      '<div class="homeGrid"><section class="launch"><div class="launchPads">' +
+      mainButtons +
+      '</div><div class="shortcuts">' +
+      quick +
+      "</div></section>" +
+      '<section class="feature">' +
+      title("추천 프리셋", "packs") +
+      '<div class="carousel">' +
+      art +
+      '</div><div class="slideDots">' +
+      dots +
+      "</div></section>" +
+      '<section class="quickOpen">' +
+      title(photos.length ? "최근 사진" : "빠른 편집", "gallery") +
+      '<div class="recentRow">' +
+      (canResume
+        ? '<button data-go="resume" class="resume"><canvas></canvas><span>' +
+          t("이어서 편집") +
+          "</span></button>"
+        : "") +
+      photoGrid(recent) +
+      "</div></section></div>"
+    );
+  }
+  function gallery() {
+    const tabs = [
+      ["all", "전체"],
+      ["local", "내 사진"],
+      ["sample", "샘플"],
+    ];
+    const files = album === "sample" ? [] : photos;
+    const list = album === "local" ? [] : samples;
+    const picks = api.presets();
+    const hint = settings.preset ? picks.find((e) => e.id === settings.preset) : null;
+    const entry = hint
+      ? hint.id.startsWith("pack")
+        ? t(hint.name)
+        : safe(hint.name)
+      : settings.tool
+        ? t(shortcuts.find((s) => s[0] === settings.tool)?.[2] || "사진 선택")
+        : "";
+    return (
+      '<section class="photoPage">' +
+      (entry
+        ? '<div class="intent">' + icon("stars") + entry + go("clearIntent", "닫기", "close") + "</div>"
+        : "") +
+      '<div class="galleryActions"><button id="pickFile" data-go="import">' +
+      icon("plus") +
+      t("기기에서 가져오기") +
+      '</button><button data-go="camera">' +
+      icon("camera") +
+      t("카메라") +
+      "</button></div>" +
+      '<div class="libTabs">' +
+      tabs
+        .map(
+          ([key, name]) =>
+            '<button data-collection="' +
+            key +
+            '" aria-pressed="' +
+            (key === album) +
+            '">' +
+            t(name) +
+            "</button>",
+        )
+        .join("") +
+      (files.length ? go("clear", "사진 비우기", "trash") : "") +
+      "</div>" +
+      (files.length
+        ? "<h3>" +
+          t("내 사진") +
+          "<small>" +
+          t("이 탭에서만 보관") +
+          '</small></h3><div class="photoGrid">' +
+          photoGrid(files) +
+          "</div>"
+        : "") +
+      (list.length
+        ? "<h3>" + t("샘플 사진") + '</h3><div class="photoGrid">' + photoGrid(list) + "</div>"
+        : "") +
+      (!list.length && !files.length
+        ? '<button class="nothing" data-go="import">' +
+          icon("gallery") +
+          t("사진을 불러와 보세요") +
+          "</button>"
+        : "") +
+      '<p class="libNote">' +
+      t("새로고침하거나 탭을 닫으면 가져온 사진이 사라져요.") +
+      "</p></section>"
+    );
+  }
+  function collections() {
+    const mine = page === "mine";
+    const cards = api.presets().filter((entry) => entry.id.startsWith("pack") !== mine);
+    const row = cards
+      .map((entry, i) => {
+        const name = mine ? safe(entry.name) : t(entry.name);
+        return (
+          '<article class="presetTile"><button data-feature="' +
+          entry.id +
+          '">' +
+          (mine
+            ? '<canvas data-paint="' + i + '"></canvas>'
+            : asset(["rose", "nocturne", "meadow", "look6", "royal", "look5"][i])) +
+          "<span>" +
+          name +
+          "</span></button>" +
+          go("apply:" + entry.id, "내 사진에 적용", "plus") +
+          "</article>"
+        );
+      })
+      .join("");
+    return (
+      '<section class="photoPage">' +
+      (mine
+        ? '<div class="galleryActions"><button data-go="newPack">' +
+          icon("plus") +
+          t("프리셋 만들기") +
+          '</button><button data-fast="lab">' +
+          icon("lab") +
+          t("필터 랩") +
+          "</button></div>"
+        : "") +
+      (mine ? "<h3>" + t("내 프리셋") + "</h3>" : "") +
+      '<div class="presetGrid">' +
+      row +
+      "</div>" +
+      (!cards.length ? '<p class="libNote">' + t("아직 저장한 프리셋이 없어요.") + "</p>" : "") +
+      (mine
+        ? title("내 사진", "gallery") +
+          '<div class="photoGrid">' +
+          photoGrid(photos) +
+          "</div>" +
+          (photos.length
+            ? ""
+            : '<button class="nothing" data-go="import">' + icon("gallery") + t("사진 추가") + "</button>")
+        : "") +
+      "</section>"
+    );
+  }
+  function drawPage() {
+    const isEditor = page === "studio";
+    $("studio").hidden = !isEditor;
+    root.hidden = isEditor;
+    document.body.dataset.page = page;
+    document.querySelector('meta[name="theme-color"]').content = isEditor ? "#101013" : "#fff7fb";
+    if (isEditor) {
+      canResume = true;
+      api.update();
+      return;
+    }
+    root.innerHTML =
+      top() +
+      '<div class="libContent">' +
+      (page === "home" ? home() : page === "gallery" ? gallery() : collections()) +
+      "</div>" +
+      nav();
+    if (page === "home") {
+      const carousel = root.querySelector(".carousel");
+      const index = () => Math.round(carousel.scrollLeft / Math.max(1, carousel.clientWidth));
+      carousel.scrollLeft = slide * carousel.clientWidth;
+      carousel.onscroll = () => {
+        slide = Math.max(0, Math.min(2, index()));
+        for (const b of root.querySelectorAll("[data-slide]"))
+          b.setAttribute("aria-pressed", String(+b.dataset.slide === slide));
+      };
+      const cv = root.querySelector(".resume canvas");
+      if (cv) {
+        cv.width = $("preview").width;
+        cv.height = $("preview").height;
+        cv.getContext("2d").drawImage($("preview"), 0, 0);
+      }
+    }
+    if (page === "mine")
+      for (const cv of root.querySelectorAll("[data-paint]")) api.preview(cv, +cv.dataset.paint);
+  }
+  let depth = 0;
+  function visit(next, opts = {}, push = true) {
+    if (page !== next) $("message").classList.remove("show");
+    if (page === "studio" && next !== "studio") api.pause();
+    page = next;
+    settings = opts;
+    if (page === "gallery") album = "all";
+    if (push) {
+      const url = new URL(location.href);
+      url.searchParams.delete("try");
+      if (["gallery", "packs", "mine"].includes(page)) url.searchParams.set("page", page);
+      else url.searchParams.delete("page");
+      url.hash = "";
+      history.pushState({ page, settings, depth: ++depth }, "", url);
+    }
+    drawPage();
+  }
+  function back() {
+    if (document.body.classList.contains("zoom")) {
+      $("full").click();
+      return;
+    }
+    if (depth > 0) history.back();
+    else {
+      const url = new URL(location.href);
+      url.searchParams.delete("try");
+      url.searchParams.delete("page");
+      history.replaceState({ page: "home", depth: 0 }, "", url);
+      visit("home", {}, false);
+    }
+  }
+  function enter(opts = {}) {
+    visit("studio");
+    api.enter(opts);
+  }
+  function menu(action) {
+    const row = (id, sym, label, note = "") =>
+      '<button data-do="' +
+      id +
+      '">' +
+      icon(sym) +
+      "<span>" +
+      t(label) +
+      "</span><small>" +
+      note +
+      "</small>" +
+      icon("next") +
+      "</button>";
+    const language = action === "lang";
+    const edit = page === "studio";
+    const choices = language
+      ? Object.entries(languages)
+          .map(
+            ([code, label]) =>
+              '<button data-lang="' +
+              code +
+              '" lang="' +
+              code +
+              '" aria-pressed="' +
+              (lang === code) +
+              '"><span>' +
+              label +
+              "</span>" +
+              (lang === code ? icon("check") : "") +
+              "</button>",
+          )
+          .join("")
+      : (edit
+          ? row("home", "home", "홈") +
+            row("gallery", "gallery", "갤러리") +
+            row("make", "lab", "필터 랩") +
+            row("saveSet", "layers", "지금 보정 저장")
+          : "") +
+        row("lang", "globe", "언어", languages[lang]) +
+        row("privacy", "user", "개인정보") +
+        '<a href="plan.html" target="_blank" rel="noopener">' +
+        icon("book") +
+        "<span>" +
+        t("기획서") +
+        "</span><small>" +
+        t("한국어 문서") +
+        "</small>" +
+        icon("next") +
+        "</a>";
+    api.popup(language ? "언어" : edit ? "더 보기" : "설정", '<div class="menuList">' + choices + "</div>");
+    $("content").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const { lang: code, do: act } = b.dataset;
+      $("content").onclick = null;
+      if (act === "lang") {
+        menu("lang");
+        return;
+      }
+      if (act === "privacy") {
+        api.popup(
+          "개인정보",
+          "<p>" + t("사진과 영상은 이 기기에서 처리합니다. 프리셋에는 사진이 들어가지 않습니다.") + "</p>",
+        );
+        return;
+      }
+      if (act === "saveSet") {
+        api.saveSet();
+        return;
+      }
+      $("dialog").close();
+      if (code) {
+        setLanguage(code);
+        api.translate();
+        drawPage();
+        return;
+      }
+      if (act === "make") api.lab();
+      if (act === "gallery" || act === "home") visit(act);
+    };
+  }
+  root.onclick = (e) => {
+    const el = e.target.closest("button");
+    if (!el) return;
+    const { go: act, fast, slide: s, feature, pick, local, collection } = el.dataset;
+    if (fast) return visit("gallery", { tool: fast });
+    if (collection) {
+      album = collection;
+      drawPage();
+      return;
+    }
+    if (s !== undefined) {
+      const c = root.querySelector(".carousel");
+      c.scrollTo({
+        left: c.clientWidth * +s,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+      return;
+    }
+    if (feature !== undefined) {
+      const id = /^\d$/.test(feature) ? "pack" + feature : feature;
+      const sample = [0, 2, 1, 4, 3, 2][+id.slice(4)] ?? 0;
+      return enter({ sample, preset: id });
+    }
+    if (pick !== undefined || local !== undefined)
+      return enter({ ...settings, ...(local !== undefined ? { url: photos[+local] } : { sample: +pick }) });
+    if (act === "back") return back();
+    if (act === "clearIntent") {
+      settings = {};
+      history.replaceState({ ...history.state, settings }, "");
+      drawPage();
+      return;
+    }
+    if (act === "camera") return enter({ camera: true });
+    if (act === "resume") return visit("studio");
+    if (act === "newPack") return visit("gallery", { tool: "mix" });
+    if (act === "import") return $("photoFile").click();
+    if (act === "settings" || act === "lang") return menu(act);
+    if (act === "clear") {
+      api.popup(
+        "선택한 사진을 모두 비울까요?",
+        "<p>" +
+          t("기기 원본은 유지됩니다.") +
+          " " +
+          t("현재 사진은 편집기에 남아요.") +
+          '</p><button class="wide pink" id="clearFiles">' +
+          t("사진 비우기") +
+          "</button>",
+      );
+      $("clearFiles").onclick = () => {
+        clear();
+        $("dialog").close();
+        drawPage();
+      };
+      return;
+    }
+    if (act?.startsWith("apply:")) return visit("gallery", { preset: act.slice(6) });
+    if (act && Object.hasOwn(titles, act) && act !== page) visit(act);
+  };
+  window.addEventListener("popstate", (e) => {
+    if ($("dialog").open) $("dialog").close();
+    depth = e.state?.depth || 0;
+    visit(e.state?.page || "home", e.state?.settings || {}, false);
+  });
+  $("photoFile").onchange = (e) => {
+    const files = [...e.target.files].filter((f) =>
+      /^image\/(jpeg|jpg|png|webp|avif|gif|heic|heif|bmp)$/i.test(f.type),
+    );
+    e.target.value = "";
+    if (!files.length) return api.toast("JPG, PNG 등 사진 파일을 선택해 주세요.");
+    for (const f of files.reverse()) addPhoto(URL.createObjectURL(f));
+    if (page === "studio") api.enter({ url: photos[0], preserve: true });
+    else if (files.length === 1) enter({ ...settings, url: photos[0] });
+    else {
+      if (page !== "gallery") visit("gallery");
+      album = "local";
+      drawPage();
+    }
+  };
+  return {
+    keep,
+    latest: () => photos[0],
+    back,
+    menu,
+    open: () => visit("gallery"),
+    get active() {
+      return page === "studio";
+    },
+    start(which) {
+      document.documentElement.lang = lang;
+      history.replaceState({ depth: 0, page: which }, "");
+      visit(which, {}, false);
+    },
+  };
+}

@@ -1,3 +1,4 @@
+import { t } from "./locale.js";
 // The preview canvas contains the processed image only. It has no UI or microphone track.
 export function clipRecorder(canvas, button, done, notify) {
   let rec, clock;
@@ -18,8 +19,8 @@ export function clipRecorder(canvas, button, done, notify) {
       clearInterval(clock);
       for (const t of output.getTracks()) t.stop();
       document.body.classList.remove("recording");
-      button.textContent = "무음 녹화";
-      button.title = "무음 녹화 시작";
+      button.textContent = t("무음 녹화");
+      button.title = t("무음 녹화 시작");
       rec = null;
     };
     try {
@@ -37,10 +38,10 @@ export function clipRecorder(canvas, button, done, notify) {
       rec.start(1000);
       document.body.classList.add("recording");
       const now = performance.now();
-      button.title = "녹화 종료";
+      button.title = t("녹화 종료");
       const tick = () => {
         const n = Math.floor((performance.now() - now) / 1000);
-        button.textContent = "정지  " + Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+        button.textContent = t("정지") + "  " + Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
       };
       clock = setInterval(tick, 400);
       tick();

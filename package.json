@@ -1,6 +1,6 @@
 {
   "name": "mira-camera",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,7 +9,8 @@
     "demo": "python3 -m http.server 4173 --bind 127.0.0.1 --directory docs",
     "screens": "node scripts/screens.js",
     "check:presets": "node scripts/check-presets.js",
-    "check:people": "node scripts/check-people.js"
+    "check:people": "node scripts/check-people.js",
+    "check:ui": "node scripts/check-ui.js"
   },
   "devDependencies": {
     "marked": "18.4.4",

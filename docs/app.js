@@ -1,8 +1,10 @@
+import { t, lang } from "./locale.js";
+import { createLibrary } from "./library.js";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
 import { draw } from "./renderer.js?v=3";
-import { icon } from "./icons.js?v=2";
+import { icon } from "./icons.js?v=4";
 
-import { clipRecorder } from "./clip.js";
+import { clipRecorder } from "./clip.js?v=4";
 import { createTracker } from "./tracker.js?v=3";
 import { focus, personal } from "./people.js";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js";
@@ -43,9 +45,9 @@ const button = (id, name, label, cls = "") =>
   '" class="' +
   cls +
   '" title="' +
-  label +
+  t(label) +
   '" aria-label="' +
-  label +
+  t(label) +
   '">' +
   icon(name) +
   "</button>";
@@ -122,20 +124,44 @@ const current = () =>
   builtins[0];
 const active = () => (mode === "lab" ? { values: lab } : current());
 const $all = (selector) => [...document.querySelectorAll(selector)];
+// Store original UI labels once. User-entered filter names and file values never pass through the dictionary.
+const uiText = [];
+for (const el of $all("[title],[aria-label]")) {
+  for (const key of ["title", "aria-label"]) {
+    const text = el.getAttribute(key);
+    if (text) uiText.push(() => el.setAttribute(key, t(text)));
+  }
+}
 for (const el of $all("[data-icon]")) {
   const label = el.textContent;
+  const name = label || el.title;
   if (el.title) el.setAttribute("aria-label", el.title);
-  if (label) el.setAttribute("aria-label", label);
-  el.innerHTML = icon(el.dataset.icon) + (label ? "<span>" + label + "</span>" : "");
+  el.innerHTML = icon(el.dataset.icon) + (label ? "<span></span>" : "");
+  if (name)
+    uiText.push(() => {
+      el.setAttribute("aria-label", t(name));
+      if (label) el.querySelector("span").textContent = t(name);
+    });
 }
+function translate() {
+  document.documentElement.lang = lang;
+  document.title = "Mira · " + t("사진 편집");
+  for (const apply of uiText) apply();
+  for (const key of ["save", "original", "clip"]) {
+    $(key).textContent = t({ save: "저장", original: "원본", clip: "무음 녹화" }[key]);
+  }
+  $("applyColor").lastChild.nodeValue = " " + t("색·효과 포함");
+}
+const localName = (entry) => (entry.id?.startsWith("pack") ? t(entry.name) : entry.name);
 function toast(text) {
   clearTimeout(notice);
-  $("message").textContent = text;
+  $("message").textContent = t(text);
   $("message").classList.add("show");
   notice = setTimeout(() => $("message").classList.remove("show"), 2800);
 }
 function popup(title, html) {
-  $("dialogTitle").textContent = title;
+  $("dialogTitle").textContent = t(title);
+  $("content").onclick = null;
   $("content").innerHTML = html;
   if (!$("dialog").open) $("dialog").showModal();
 }
@@ -210,14 +236,14 @@ function render() {
     if (faceStatus)
       faceStatus.textContent = tracker.group
         ? tracker.map.face
-          ? "인물 " + state.target + " 선택됨"
-          : "선택한 얼굴을 찾는 중…"
+          ? t("인물 {n} 선택됨", state.target)
+          : t("선택한 얼굴을 찾는 중…")
         : state.blush || state.glitter
           ? tracker.map.face
-            ? "얼굴 감지됨"
+            ? t("얼굴 감지됨")
             : tracker.pending
-              ? "얼굴 찾는 중…"
-              : "얼굴을 찾지 못했어요."
+              ? t("얼굴 찾는 중…")
+              : t("얼굴을 찾지 못했어요.")
           : "";
 
     body.classList.toggle("comparing", comparing);
@@ -268,10 +294,10 @@ function refreshPeople() {
   $("clearPerson").hidden = tool === "mix";
   const id = state.target;
   const present = people.some((p) => p.id === id);
-  $("who").textContent = present ? "인물 " + id + " 보정" : id + "번 찾는 중";
+  $("who").textContent = present ? t("인물 {n} 보정", id) : t("{n}번 찾는 중", id);
   if (tool === "beauty")
-    document.querySelector("#panel .hint").textContent = "얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.";
-  if (tool === "body") $("wipeBody").textContent = "부위 모두 초기화";
+    document.querySelector("#panel .hint").textContent = t("얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.");
+  if (tool === "body") $("wipeBody").textContent = t("부위 모두 초기화");
   if (!visible) return;
   const wanted = people.map((person) => String(person.id));
   for (const list of [faces, portraits])
@@ -288,7 +314,7 @@ function refreshPeople() {
       pic = document.createElement("button");
       for (const el of [ring, pic]) {
         el.dataset.person = person.id;
-        el.setAttribute("aria-label", "인물 " + person.id + " 선택");
+        el.setAttribute("aria-label", t("인물 {n} 선택", person.id));
         el.onclick = () => choosePerson(person.id);
         const badge = document.createElement("b");
         badge.textContent = person.id;
@@ -340,31 +366,12 @@ function refreshPeople() {
 function labState() {
   return { ...state, strength: 100 };
 }
-function strip() {
-  $("strip").innerHTML =
-    button("add", "plus", "사진 추가") +
-    samples
-      .map(
-        (name, i) =>
-          '<button data-sample="' +
-          i +
-          '" aria-label="' +
-          sampleLabels[i] +
-          ' 샘플" aria-pressed="' +
-          (sample === i && !stream) +
-          '"><img alt="" src="assets/' +
-          name +
-          '.webp"></button>',
-      )
-      .join("");
-  $("add").onclick = openPhoto;
-  for (const b of $all("[data-sample]")) b.onclick = () => chooseSample(+b.dataset.sample);
-}
 let lastPhoto, lastIndex;
 function replaceSource(image, index) {
   $("withColor").checked = false;
   source = lastPhoto = image;
   sample = lastIndex = index;
+  body.dataset.sample = String(index);
   comparing = false;
   past = [];
   future = [];
@@ -380,60 +387,17 @@ async function loadImage(url, index) {
     img.src = url;
     await img.decode();
     if (id !== loadId) return;
-    stopVideo(false);
+    if (stream) stopVideo(false);
     replaceSource(img, index);
+    return true;
   } catch {
     toast("사진을 열 수 없어요. JPG 또는 PNG를 선택해 주세요.");
-  } finally {
-    if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    return false;
   }
 }
 function chooseSample(i) {
   return loadImage("assets/" + samples[i] + ".webp", i);
 }
-function openPhoto() {
-  $("photoFile").click();
-}
-$("photoFile").onchange = (e) => {
-  const file = e.target.files[0];
-  e.target.value = "";
-  if (!file) return;
-  if (!/^image\/(jpeg|jpg|png|webp|avif|gif|heic|heif|bmp)$/i.test(file.type))
-    return toast("JPG, PNG 등 사진 파일을 선택해 주세요.");
-  loadImage(URL.createObjectURL(file), -1);
-};
-$("album").onclick = () => {
-  popup(
-    "사진 열기",
-    '<div class="picker"><button id="pickFile" class="wide pink">' +
-      icon("plus") +
-      "내 사진</button>" +
-      samples
-        .map(
-          (name, i) =>
-            '<button data-pick="' +
-            i +
-            '"><img alt="' +
-            sampleLabels[i] +
-            '" src="assets/' +
-            name +
-            '.webp">' +
-            sampleLabels[i] +
-            "</button>",
-        )
-        .join("") +
-      "</div>",
-  );
-  $("pickFile").onclick = () => {
-    $("dialog").close();
-    openPhoto();
-  };
-  for (const el of $all("[data-pick]"))
-    el.onclick = () => {
-      $("dialog").close();
-      chooseSample(+el.dataset.pick);
-    };
-};
 const clip = clipRecorder(
   canvas,
   $("clip"),
@@ -443,7 +407,9 @@ const clip = clipRecorder(
       "영상 저장",
       '<video class="result" playsinline muted controls src="' +
         saveUrl +
-        '"></video><p>무음 · ' +
+        '"></video><p>' +
+        t("무음") +
+        " · " +
         ext.toUpperCase() +
         " · " +
         (blob.size / 1048576).toFixed(1) +
@@ -455,7 +421,9 @@ const clip = clipRecorder(
         ext +
         '">' +
         icon("save") +
-        " 영상 다운로드</a>",
+        " " +
+        t("영상 다운로드") +
+        "</a>",
     );
   },
   toast,
@@ -475,7 +443,7 @@ document.addEventListener(
     if (
       clip.active &&
       e.target.closest(
-        "#modes,.links,#capture,#strip,#history,#inspect,#reset,#ratio,#timer,#off,#import,#captureSet,#linkSet,#sendSet,#firstSet,#trash,#empty",
+        "#leave,#pickAgain,#modes,.links,#capture,#strip,#history,#inspect,#reset,#ratio,#timer,#off,#import,#captureSet,#linkSet,#sendSet,#firstSet,#trash,#empty",
       )
     ) {
       e.preventDefault();
@@ -511,11 +479,17 @@ async function camera() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     popup(
       "카메라 연결",
-      '<p>실시간 카메라는 HTTPS 주소에서 열어 주세요. 여기서는 사진을 선택해 편집할 수 있어요.</p><a class="pink wide" href="https://ore-o.github.io/mira-camera/" target="_blank" rel="noopener">HTTPS 데모 열기</a><button id="choose" class="wide">사진 열기</button>',
+      "<p>" +
+        t("실시간 카메라는 HTTPS 주소에서 열어 주세요. 여기서는 사진을 선택해 편집할 수 있어요.") +
+        '</p><a class="pink wide" href="https://ore-o.github.io/mira-camera/" target="_blank" rel="noopener">' +
+        t("HTTPS 데모 열기") +
+        '</a><button id="choose" class="wide">' +
+        t("사진 열기") +
+        "</button>",
     );
     $("choose").onclick = () => {
       $("dialog").close();
-      openPhoto();
+      shell.open();
     };
     return;
   }
@@ -538,6 +512,7 @@ async function camera() {
       });
       return;
     }
+    loadId++; // Ignore a sample still decoding when the camera takes over.
     stream = result;
     video.srcObject = stream;
     await video.play();
@@ -582,7 +557,10 @@ function cancelTimer() {
 }
 function snap() {
   if (!source) return;
-  if (stream) snapVideoOnly();
+  if (stream) {
+    snapVideoOnly();
+    source.toBlob?.((blob) => shell.keep(blob), "image/jpeg", 0.94);
+  }
   canvas.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 220 });
   changeMode("edit");
   toast("사진 편집에서 이어서 보정하세요.");
@@ -638,7 +616,37 @@ $("ratio").onclick = () =>
         if (s.pin.some((v) => v < 0 || v > 1)) delete owner.shapes[key];
       }
   });
-$("compare").onclick = () => {
+// Tap to toggle, or hold for a temporary before/after comparison.
+let compareTimer,
+  held = false,
+  wasComparing = false;
+const compare = $("compare");
+compare.onpointerdown = (e) => {
+  if (e.button !== 0) return;
+  held = false;
+  wasComparing = comparing;
+  compare.setPointerCapture(e.pointerId);
+  compareTimer = setTimeout(() => {
+    held = true;
+    comparing = true;
+    render();
+  }, 230);
+};
+compare.onpointerup =
+  compare.onpointercancel =
+  compare.onlostpointercapture =
+    () => {
+      clearTimeout(compareTimer);
+      if (held) {
+        comparing = wasComparing;
+        render();
+      }
+    };
+compare.onclick = (e) => {
+  if (held && e.detail) {
+    held = false;
+    return;
+  }
   comparing = !comparing;
   render();
 };
@@ -679,7 +687,11 @@ function snapVideoOnly() {
   source = lastPhoto = still;
   sample = lastIndex = -1;
 }
-for (const b of $all("nav [data-mode]")) b.onclick = () => changeMode(b.dataset.mode);
+for (const b of $all("nav [data-mode]"))
+  b.onclick = () => {
+    changeMode(b.dataset.mode);
+    if (b.dataset.mode === "camera" && !stream) camera();
+  };
 for (const b of $all("nav [data-tool]"))
   b.onclick = () => {
     if (mode === "lab") mode = "edit";
@@ -689,18 +701,76 @@ for (const b of $all("nav [data-tool]"))
   };
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || $("dialog").open) return;
-  if (e.key === "Escape" && body.classList.contains("zoom")) $("full").click();
+  if (!shell.active) return;
+  if (e.key === "Escape") {
+    shell.back();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
     $(e.shiftKey ? "redo" : "undo").click();
   }
 });
 
+// One full-width slider per active control. Tool changes keep the last control.
+const selectedDial = { beauty: "soft", body: "width", adjust: "a0", lab: "a0" };
+function setupDials() {
+  const key = mode === "lab" ? "lab" : tool;
+  const group = $("panel").querySelector(".controls");
+  if (!group || !selectedDial[key]) return;
+  const ranges = [...group.querySelectorAll(".range")];
+  const switches = document.createElement("div");
+  switches.className = "dialChoices " + key;
+  const controls = [];
+  function select(dial, scroll) {
+    selectedDial[key] = dial;
+    for (const { button, range, input } of controls) {
+      const on = input.dataset.key === dial;
+      press(button, on);
+      range.hidden = !on;
+      if (on && scroll) {
+        switches.scrollTo({
+          left: button.offsetLeft - (switches.clientWidth - button.offsetWidth) / 2,
+          behavior: "auto",
+        });
+      }
+    }
+  }
+  for (const range of ranges) {
+    const input = range.querySelector("input");
+    const dial = input.dataset.key;
+    const button = document.createElement("button");
+    button.dataset.dial = dial;
+    button.innerHTML =
+      "<i>" +
+      icon(dial === "a0" ? "sun" : dial) +
+      "</i><span>" +
+      input.getAttribute("aria-label") +
+      "</span>";
+    button.onclick = () => select(dial, true);
+    switches.append(button);
+    controls.push({ button, range, input });
+  }
+  if (ranges.length) {
+    ranges[0].before(switches);
+    select(selectedDial[key], true);
+  }
+}
+function adjustOne(input, step) {
+  const reset = input.dataset.key === "radius" ? 100 : 0;
+  input.value = step ? +input.value + step : reset;
+  input.dispatchEvent(new Event("input"));
+  input.dispatchEvent(new Event("change"));
+}
+
 function slider(label, key, value, min = -100, max = 100) {
+  label = t(label);
   return (
-    '<label class="range"><span>' +
+    '<div class="range"><span>' +
     label +
-    '</span><input aria-label="' +
+    '</span><button class="stepDown" aria-label="' +
+    label +
+    ' −">−</button><input aria-label="' +
     label +
     '" type="range" data-key="' +
     key +
@@ -710,18 +780,29 @@ function slider(label, key, value, min = -100, max = 100) {
     max +
     '" value="' +
     value +
-    '"><output>' +
+    '"><button class="stepUp" aria-label="' +
+    label +
+    ' +">+</button><output>' +
     value +
-    "</output></label>"
+    "</output></div>"
   );
 }
 function fill(input) {
   input.style.setProperty("--fill", ((input.value - input.min) / (input.max - input.min)) * 100 + "%");
-  input.nextElementSibling.value = input.value;
+  const output = input.parentElement.querySelector("output");
+  const zero = input.dataset.key === "radius" ? 100 : 0;
+  input.style.setProperty("--zero", ((zero - input.min) / (input.max - input.min)) * 100 + "%");
+  output.value = (+input.min < 0 && +input.value > 0 ? "+" : "") + input.value;
+  const dial = document.querySelector('[data-dial="' + input.dataset.key + '"]');
+  dial?.classList.toggle("changed", +input.value !== zero);
 }
 function bindRanges() {
   for (const el of $all('input[type="range"]')) {
     fill(el);
+    el.previousElementSibling.onclick = () => adjustOne(el, -1);
+    el.nextElementSibling.onclick = () => adjustOne(el, 1);
+    el.ondblclick = () => adjustOne(el, 0);
+    el.parentElement.querySelector("output").onclick = () => adjustOne(el, 0);
     el.oninput = () => {
       if (!before) before = snapshot();
       const key = el.dataset.key;
@@ -771,7 +852,7 @@ canvas.onlostpointercapture = () => {
   }
 };
 const heading = (title, actions = "") =>
-  '<div class="panelTop"><h2>' + title + "</h2>" + actions + "</div>";
+  '<div class="panelTop"><h2>' + t(title) + "</h2>" + actions + "</div>";
 const groups = ["추천", "셀피", "코스튬", "필름", "내 필터"];
 function filters() {
   const list =
@@ -791,7 +872,7 @@ function filters() {
     groups
       .map(
         (g) =>
-          '<button aria-pressed="' + (category === g) + '" data-category="' + g + '">' + g + "</button>",
+          '<button aria-pressed="' + (category === g) + '" data-category="' + g + '">' + t(g) + "</button>",
       )
       .join("") +
     "</div>" +
@@ -818,12 +899,12 @@ function filters() {
       .join("") +
     (!list.length
       ? '<button class="empty" id="empty">' +
-        (category === "♥" ? "하트로 좋아하는 필터를 모아 보세요." : "＋ 필터 만들기") +
+        (category === "♥" ? t("하트로 좋아하는 필터를 모아 보세요.") : t("＋ 필터 만들기")) +
         "</button>"
       : "") +
     "</div>" +
     '<div class="strength"><div class="lookName"><strong>' +
-    escapeText(current().name) +
+    escapeText(localName(current())) +
     "</strong>" +
     button("favorite", "heart", "이 필터 즐겨찾기") +
     "</div>" +
@@ -890,7 +971,7 @@ function controls() {
   let html =
     heading(title, button("clearTool", "reset", "이 도구 초기화")) +
     '<p class="hint">' +
-    hints[tool] +
+    t(hints[tool]) +
     '</p><div class="controls">';
   if (tool === "adjust")
     html += labels.map((name, i) => slider(name, "a" + i, state.adjust[i], i === 5 ? 0 : -100)).join("");
@@ -920,7 +1001,7 @@ function controls() {
             (selectedFx === fx) +
             '">' +
             icon(ic) +
-            title +
+            t(title) +
             "</button>",
         )
         .join("") +
@@ -933,7 +1014,9 @@ function controls() {
     html +
     '</div><div class="toSet"><button class="wide" id="captureSet">' +
     icon("layers") +
-    " 전체 프리셋 저장</button></div>";
+    " " +
+    t("전체 프리셋 저장") +
+    "</button></div>";
   $("captureSet").onclick = () => openStudio();
   for (const b of $all("[data-fx]"))
     b.onclick = () =>
@@ -998,12 +1081,20 @@ function labView() {
       "필터 랩",
       button("clearLab", "reset", "색 설정 초기화") + button("import", "upload", "필터 가져오기"),
     ) +
-    '<div class="controls"><input id="lookName" aria-label="필터 이름" maxlength="32" placeholder="필터 이름" value="' +
+    '<div class="controls"><input id="lookName" aria-label="' +
+    t("필터 이름") +
+    '" maxlength="32" placeholder="' +
+    t("필터 이름") +
+    '" value="' +
     escapeText(labName) +
     '">' +
     labels.map((name, i) => slider(name, "a" + i, lab[i], i === 5 ? 0 : -100)).join("") +
-    '<button id="allFromLab" class="wide">보정과 함께 프리셋 만들기</button></div>' +
-    '<div class="labBottom"><button id="json">JSON ↓</button><button id="cube">CUBE ↓</button><button id="apply" class="pink">저장 후 적용</button></div>';
+    '<button id="allFromLab" class="wide">' +
+    t("보정과 함께 프리셋 만들기") +
+    "</button></div>" +
+    '<div class="labBottom"><button id="json">JSON ↓</button><button id="cube">CUBE ↓</button><button id="apply" class="pink">' +
+    t("저장 후 적용") +
+    "</button></div>";
   $("allFromLab").onclick = () => openStudio();
   $("lookName").oninput = (e) => (labName = e.target.value);
   $("clearLab").onclick = () => {
@@ -1090,14 +1181,14 @@ function refreshRegions() {
           : tracker.failed
             ? "수동 모드"
             : "위치 미감지";
-  status.textContent = label;
+  status.textContent = t(label);
   status.classList.toggle("locked", !!boxes.length);
   $("placeNote").textContent = s.pin
-    ? "눌러서 이동 · 자동으로 돌아가려면 재탐색"
+    ? t("눌러서 이동 · 자동으로 돌아가려면 재탐색")
     : !boxes.length
-      ? "보정할 위치를 사진에서 눌러 주세요."
-      : "사진을 누르면 위치를 직접 정할 수 있어요.";
-  $("rescan").title = s.pin ? "자동 위치로 돌아가기" : "위치 다시 찾기";
+      ? t("보정할 위치를 사진에서 눌러 주세요.")
+      : t("사진을 누르면 위치를 직접 정할 수 있어요.");
+  $("rescan").title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
 }
 function regionPanel() {
   const s = currentRegion();
@@ -1111,7 +1202,10 @@ function regionPanel() {
         '" class="' +
         (nonzero(state.shapes[key]) ? "modified" : "") +
         '">' +
-        label +
+        icon(key) +
+        "<span>" +
+        t(label) +
+        "</span>" +
         "</button>",
     )
     .join("");
@@ -1128,10 +1222,14 @@ function regionPanel() {
     slider("폭", "width", s.width) +
     slider("길이", "height", s.height) +
     slider("범위", "radius", s.radius, 35, 200) +
-    '<div class="shapeInfo"><span id="placeNote"></span><button id="wipeBody">전체 초기화</button></div></div>' +
+    '<div class="shapeInfo"><span id="placeNote"></span><button id="wipeBody">' +
+    t("전체 초기화") +
+    "</button></div></div>" +
     '<div class="toSet"><button class="wide" id="captureSet">' +
     icon("layers") +
-    " 전체 프리셋 저장</button></div>";
+    " " +
+    t("전체 프리셋 저장") +
+    "</button></div>";
   for (const el of $all("[data-region]"))
     el.onclick = () => {
       part = el.dataset.region;
@@ -1200,7 +1298,7 @@ function summary(settings) {
     .map((k) => parts[k]);
   tags.push(...labels);
   for (const [fx, amount] of Object.entries(settings.effects)) if (amount) tags.push(effectLabels[fx]);
-  return tags;
+  return tags.map((key) => t(key));
 }
 function mixPanel() {
   const activeId = tracker.group ? state.pack : state.look;
@@ -1217,7 +1315,7 @@ function mixPanel() {
       : '<canvas aria-hidden="true"></canvas>') +
     (entry.id === activeId ? "<i>" + icon("check") + "</i>" : "") +
     "</div><span>" +
-    escapeText(entry.name) +
+    escapeText(localName(entry)) +
     "</span><small>" +
     summary(entry.settings).join(" · ") +
     "</small></button>";
@@ -1228,22 +1326,32 @@ function mixPanel() {
     ) +
     '<div class="setTabs"><button id="packs" aria-pressed="' +
     !inLibrary +
-    '">추천</button><button id="library" aria-pressed="' +
+    '">' +
+    t("추천") +
+    '</button><button id="library" aria-pressed="' +
     inLibrary +
-    '">내 프리셋 ' +
+    '">' +
+    t("내 프리셋") +
+    " " +
     presets.length +
     "</button>" +
     (presets.some((p) => p.id === activeId) ? button("trash", "trash", "이 프리셋 삭제") : "") +
     "</div>" +
     '<div class="mixCards">' +
     (entries.map(card).join("") ||
-      '<button class="empty" id="firstSet">지금 보정을 첫 프리셋으로 저장해 보세요.</button>') +
+      '<button class="empty" id="firstSet">' +
+        t("지금 보정을 첫 프리셋으로 저장해 보세요.") +
+        "</button>") +
     "</div>" +
     '<div class="setActions"><button class="wide pink" id="captureSet">' +
     icon("plus") +
-    ' 지금 보정 저장</button><button class="wide" id="linkSet">' +
+    " " +
+    t("지금 보정 저장") +
+    '</button><button class="wide" id="linkSet">' +
     icon("share") +
-    " 공유</button></div>";
+    " " +
+    t("공유") +
+    "</button></div>";
   $("packs").onclick = () => {
     inLibrary = false;
     update();
@@ -1261,8 +1369,12 @@ function mixPanel() {
       popup(
         "이 프리셋을 삭제할까요?",
         "<p>" +
-          escapeText(current().name) +
-          ' · 지금 편집 중인 사진은 유지됩니다.</p><button id="confirmDelete" class="wide pink">삭제</button>',
+          escapeText(localName(current())) +
+          " · " +
+          t("지금 편집 중인 사진은 유지됩니다.") +
+          '</p><button id="confirmDelete" class="wide pink">' +
+          t("삭제") +
+          "</button>",
       );
       $("confirmDelete").onclick = () => {
         const idx = presets.findIndex((p) => p.id === activeId);
@@ -1291,7 +1403,7 @@ function openStudio(incoming = null) {
     (fromLab
       ? labName.trim() || "My Look"
       : current().settings
-        ? current().name
+        ? localName(current())
         : current().name.slice(0, 26) + " Mix");
   const draft = (include = true) =>
     makePreset(
@@ -1302,21 +1414,30 @@ function openStudio(incoming = null) {
     );
   popup(
     incoming ? "받은 프리셋" : "전체 프리셋",
-    '<div id="presetEditor"><div class="miniLook"><canvas id="smallShot"></canvas><div><label for="setName">프리셋 이름</label><input id="setName" placeholder="이름 입력" maxlength="32" value="' +
+    '<div id="presetEditor"><div class="miniLook"><canvas id="smallShot"></canvas><div><label for="setName">' +
+      t("프리셋 이름") +
+      '</label><input id="setName" placeholder="' +
+      t("이름 입력") +
+      '" maxlength="32" value="' +
       escapeText(defaultName) +
       '"><div id="tagline"></div></div></div>' +
-      '<label class="keep"><input type="checkbox" id="withShape" checked> 얼굴·체형 보정 포함</label>' +
+      '<label class="keep"><input type="checkbox" id="withShape" checked> ' +
+      t("얼굴·체형 보정 포함") +
+      "</label>" +
       '<p id="shareNotice"></p><div role="status" id="setAlert"></div>' +
       '<button class="pink wide" id="keepSet">' +
-      (incoming ? "내 프리셋에 저장 후 적용" : "내 프리셋에 저장") +
+      (incoming ? t("내 프리셋에 저장 후 적용") : t("내 프리셋에 저장")) +
       "</button>" +
       '<div class="sharing"><button id="copySet">' +
       icon("link") +
-      '링크 복사</button><button id="exportSet">' +
+      t("링크 복사") +
+      '</button><button id="exportSet">' +
       icon("save") +
-      '파일</button><button id="shareSet">' +
+      t("파일") +
+      '</button><button id="shareSet">' +
       icon("share") +
-      "공유</button></div></div>",
+      t("공유") +
+      "</button></div></div>",
   );
   const build = () => {
     if (!incoming) return draft($("withShape").checked);
@@ -1325,7 +1446,7 @@ function openStudio(incoming = null) {
     return item;
   };
   const error = (message) => {
-    $("setAlert").textContent = message;
+    $("setAlert").textContent = t(message);
   };
   const show = () => {
     const localOnly = tracker.group && incoming && !$("withColor").checked;
@@ -1337,13 +1458,13 @@ function openStudio(incoming = null) {
       (tracker.group
         ? incoming
           ? localOnly
-            ? "선택한 인물의 뷰티와 부위 보정만 바꿔요. "
-            : "선택한 인물과 사진 전체의 색·효과에 적용해요. "
-          : "인물 " + state.target + "의 보정과 사진 전체 색·효과만 담아요. "
+            ? t("선택한 인물의 뷰티와 부위 보정만 바꿔요.") + " "
+            : t("선택한 인물과 사진 전체의 색·효과에 적용해요.") + " "
+          : t("인물 {n}의 보정과 사진 전체 색·효과만 담아요.", state.target) + " "
         : "") +
-      "사진과 자동 추적 좌표는 공유되지 않아요." +
-      (pinned ? " 직접 지정한 위치는 포함돼요." : "") +
-      (item.color.rgb ? " CUBE가 포함되어 파일로만 공유할 수 있어요." : "");
+      t("사진과 자동 추적 좌표는 공유되지 않아요.") +
+      (pinned ? " " + t("직접 지정한 위치는 포함돼요.") : "") +
+      (item.color.rgb ? " " + t("CUBE가 포함되어 파일로만 공유할 수 있어요.") : "");
     $("copySet").disabled = !!item.color.rgb;
     draw(
       $("smallShot"),
@@ -1361,7 +1482,7 @@ function openStudio(incoming = null) {
   const file = (item) =>
     new File(
       [JSON.stringify(item, null, 2)],
-      "Mira-" + item.name.replace(/[^가-힣a-z0-9 _-]/gi, "") + ".json",
+      "Mira-" + item.name.replace(/[^\p{L}\p{N} _-]/gu, "") + ".json",
       { type: "application/json" },
     );
   async function copy(url) {
@@ -1447,11 +1568,16 @@ function update() {
   body.dataset.tool = tool;
   for (const el of $all("nav [data-mode]")) press(el, el.dataset.mode === mode);
   for (const el of $all("nav [data-tool]")) press(el, mode !== "lab" && el.dataset.tool === tool);
-  $("ratio").textContent = ["원본", "3:4", "1:1", "9:16", "4:3"][ratios.indexOf(state.ratio)];
+  $("ratio").textContent = [t("원본"), "3:4", "1:1", "9:16", "4:3"][ratios.indexOf(state.ratio)];
   press($("mirror"), state.mirror);
   $("liveTools").hidden = !stream;
   $("live").innerHTML = icon(stream ? "flip" : "camera");
-  $("live").title = stream ? "카메라 전환" : "카메라 켜기";
+  $("album").innerHTML =
+    '<img alt="" src="' +
+    (shell.latest() || "assets/" + samples[sample < 0 ? 0 : sample] + ".webp") +
+    '">' +
+    icon("gallery");
+  $("live").title = stream ? t("카메라 전환") : t("카메라 켜기");
   $("live").setAttribute("aria-label", $("live").title);
   if (mode === "lab") labView();
   else if (tool === "mix") mixPanel();
@@ -1468,7 +1594,7 @@ function update() {
     next.scrollLeft = sx;
     next.scrollTop = sy;
   }
-  strip();
+  setupDials();
   bindRanges();
   syncHistory();
   render();
@@ -1501,32 +1627,123 @@ $("save").onclick = () => {
       saveUrl = URL.createObjectURL(blob);
       popup(
         "사진 저장",
-        '<img alt="편집 결과" class="result" src="' +
+        '<img alt="' +
+          t("편집 결과") +
+          '" class="result" src="' +
           saveUrl +
           '"><p>JPG · ' +
           result.width +
           " × " +
           result.height +
-          '<br>휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.</p><a id="download" class="wide pink" href="' +
+          "<br>" +
+          t("휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.") +
+          '</p><a id="download" class="wide pink" href="' +
           saveUrl +
           '" download="Mira-' +
           Date.now() +
           '.jpg">' +
           icon("save") +
-          " 사본 다운로드</a>",
+          " " +
+          t("사본 다운로드") +
+          "</a>",
       );
+      $("download").onclick = () => {
+        shell.keep(blob);
+        $("download").onclick = null;
+      };
+      const file = new File([blob], $("download").download, { type: "image/jpeg" });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        const share = document.createElement("button");
+        share.className = "wide";
+        share.innerHTML = icon("share") + t("공유");
+        share.onclick = async () => {
+          try {
+            await navigator.share({ files: [file] });
+          } catch (err) {
+            if (err.name !== "AbortError") $("download").click();
+          }
+        };
+        $("content").append(share);
+      }
     },
     "image/jpeg",
     0.95,
   );
 };
-const demo = new URLSearchParams(location.search).get("try");
-chooseSample(demo === "duo" ? 5 : demo === "body" ? 3 : 0).then(() => {
+const shell = createLibrary({
+  samples,
+  labels: sampleLabels,
+  presets: () => [...starterPresets, ...presets],
+  update,
+  toast,
+  popup,
+  translate,
+  saveSet: () => openStudio(),
+  lab: () => changeMode("lab"),
+  pause() {
+    cancelTimer();
+    loadId++;
+    if (stream) stopVideo();
+    else streamID++;
+    if (body.classList.contains("zoom")) $("full").click();
+  },
+  preview(cv, index) {
+    const entry = presets[index];
+    const img = new Image();
+    img.onload = () => draw(cv, img, { ...entry.settings, ratio: 0.79, mirror: false }, entry, false, 320);
+    img.src = "assets/rose.webp";
+  },
+  async enter({ sample: pick, url, tool: choice, preset, camera: wantCamera, preserve }) {
+    if (wantCamera) {
+      changeMode("camera");
+      if (!stream) await camera();
+      return;
+    }
+    const image = url || "assets/" + samples[pick] + ".webp";
+    if (!(await loadImage(image, url ? -1 : pick))) return;
+    if (!shell.active) return;
+    if (!preserve) {
+      mode = "edit";
+      tool = choice || "filters";
+      if (choice === "duo") tool = "beauty";
+      if (choice === "face" || choice === "body") {
+        part = choice === "face" ? "face" : "waist";
+        tool = "body";
+      }
+      if (choice === "lab") {
+        changeMode("lab");
+        return;
+      }
+      const entry = starterPresets.find((e) => e.id === preset) || archive.get(preset);
+      if (entry) {
+        restoreSettings(entry);
+        tool = "mix";
+        inLibrary = entry.id.startsWith("user");
+      }
+    }
+    update();
+  },
+});
+$("leave").onclick = () => shell.back();
+$("editorMenu").onclick = () => shell.menu("edit");
+$("pickAgain").onclick = $("album").onclick = () => shell.open();
+const params = new URLSearchParams(location.search);
+const demo = params.get("try");
+const page = params.get("page");
+const first =
+  demo || location.hash.startsWith("#look=")
+    ? "studio"
+    : ["gallery", "packs", "mine"].includes(page)
+      ? page
+      : "home";
+translate();
+shell.start(first);
+chooseSample(demo === "duo" ? 5 : demo === "body" ? 3 : 0).then((loaded) => {
+  if (!loaded) return;
   if (demo === "duo") {
     mode = "edit";
     tool = "beauty";
     Object.assign(state, { glow: 24, soft: 18, blush: 48, glitter: 86, strength: 36 });
-    update();
   }
   if (demo === "face" || demo === "body") {
     const isFace = demo === "face";
@@ -1534,7 +1751,12 @@ chooseSample(demo === "duo" ? 5 : demo === "body" ? 3 : 0).then(() => {
     tool = isFace ? "beauty" : "body";
     mode = isFace ? "camera" : "edit";
     restoreSettings(starterPresets[isFace ? 0 : 4]);
-    update();
   }
+  if (demo === "edit") {
+    mode = "edit";
+    tool = "adjust";
+  }
+  if (demo === "lab") changeMode("lab");
+  update();
   receiveLink();
 });

@@ -8,7 +8,12 @@ const b = await chromium.launch({
   args: ["--disable-gpu"],
 });
 try {
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const p = await b.newPage({
+    locale: "ko-KR",
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   await mkdir("tmp/qa", { recursive: true });
   const errors = [];
   p.on("pageerror", (err) => {
@@ -194,7 +199,7 @@ try {
   await active(1);
   await click("[data-mode=camera]");
   await tab("beauty");
-  await click("#live");
+
   await p.waitForSelector("#liveTools");
   await p.waitForFunction(
     () => parseFloat(document.querySelector("#faces [data-person='1']")?.style.left) > 55,

@@ -11,7 +11,7 @@ const errors = [];
 const viewport = { width: 390, height: 844 };
 await mkdir("tmp/qa", { recursive: true });
 const setup = async () => {
-  const p = await browser.newPage({ viewport, hasTouch: true, isMobile: true });
+  const p = await browser.newPage({ locale: "ko-KR", viewport, hasTouch: true, isMobile: true });
   p.setDefaultTimeout(18000);
   p.on("pageerror", (err) => {
     errors.push(err.message);
@@ -70,7 +70,7 @@ try {
     await p.screenshot({ path: "tmp/qa/" + name + ".jpg", quality: 91 });
   };
   const twoLegs = () => p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
-  await p.goto(base);
+  await p.goto(base + "?try=camera");
   await p.waitForSelector(".look");
   await go("body");
   await p.waitForSelector("#regions i");
@@ -87,7 +87,7 @@ try {
   await shot("beauty");
   await click("#album");
   await click('[data-pick="3"]');
-  await p.waitForSelector('[data-sample="3"][aria-pressed=true]', { state: "attached" });
+  await p.waitForSelector('body[data-sample="3"][data-page=studio]', { state: "attached" });
   await go("body");
   for (const [k, v] of [
     ["face", -20],
@@ -145,7 +145,7 @@ try {
   await next.click("#keepSet");
   await next.click("#album");
   await next.click('[data-pick="3"]');
-  await next.waitForSelector('[data-sample="3"][aria-pressed=true]', { state: "attached" });
+  await next.waitForSelector('body[data-sample="3"][data-page=studio]', { state: "attached" });
   await next.click("button[data-tool=body]");
   await next.click("[data-region=thighs]");
   await next.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
@@ -154,7 +154,7 @@ try {
   if (expected !== actual) console.log("Different image lengths", expected.length, actual.length);
   assert.ok(expected === actual, "full JPEG equality on two independent profiles");
   await next.close();
-  await p.reload();
+  await p.goto(base + "?try=camera");
   await p.waitForSelector(".look");
   await go("mix");
   await click("#library");

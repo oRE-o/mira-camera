@@ -9,6 +9,7 @@ const browser = await chromium.launch({
 });
 try {
   const p = await browser.newPage({
+    locale: "ko-KR",
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     deviceScaleFactor: 2,
@@ -40,6 +41,12 @@ try {
     console.log("checked", name);
   };
   await p.goto(base);
+  await shot("home");
+  await click(".launchPads [data-go=gallery]");
+  await shot("gallery");
+  await click("#dock [data-go=packs]");
+  await shot("collection");
+  await p.goto(base + "?try=camera");
   await ready();
   await shot("camera");
   const normal = await photo();
@@ -57,9 +64,8 @@ try {
   await click("#album");
   await click('[data-pick="3"]');
   await p.waitForFunction(
-    () => document.querySelector('[data-sample="3"]').getAttribute("aria-pressed") === "true",
+    () => document.body.dataset.sample === "3" && document.body.dataset.page === "studio",
   );
-  await click("#snap");
   await click('button[data-tool="body"]');
   await click('[data-region="thighs"]');
   await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2, null, {
@@ -68,10 +74,12 @@ try {
   await set("width", -21);
   await p.waitForTimeout(2850);
   await shot("body");
-  await click('[data-sample="4"]');
+  await click("#pickAgain");
+  await click('[data-pick="4"]');
   await p.waitForFunction(
-    () => document.querySelector('[data-sample="4"]').getAttribute("aria-pressed") === "true",
+    () => document.body.dataset.sample === "4" && document.body.dataset.page === "studio",
   );
+  await click('button[data-tool="body"]');
   assert.equal(await p.locator("[data-key=width]").inputValue(), "0");
   await click('button[data-tool="stars"]');
   await click('[data-fx="stars"]');
@@ -79,6 +87,12 @@ try {
   await click("#compare");
   await p.waitForSelector("#original");
   await click("#compare");
+  await p.waitForSelector("#original", { state: "hidden" });
+  await p.locator("#compare").hover();
+  await p.mouse.down();
+  await p.waitForSelector("#original");
+  await p.mouse.up();
+  await p.waitForSelector("#original", { state: "hidden" });
   await click("#save");
   await p.waitForSelector("#download");
   await shot("export");
@@ -124,7 +138,7 @@ try {
   assert.equal(await p.locator(".look").count(), 2);
   await p.setInputFiles("#lookFile", "docs/examples/apricot.json");
   await p.waitForFunction(() => document.querySelectorAll(".look").length === 3);
-  await p.reload();
+  await p.goto(base + "?try=camera");
   await ready();
   await click('[data-category="내 필터"]');
   assert.equal(await p.locator(".look").count(), 2);
@@ -134,7 +148,7 @@ try {
   await click("#snap");
   assert.ok(await p.locator("video").evaluate((el) => !el.srcObject));
   await p.evaluate(() => localStorage.clear());
-  await p.reload();
+  await p.goto(base + "?try=camera");
   await ready();
   await p.goto(base + "?try=face");
   await p.waitForFunction(
@@ -142,6 +156,7 @@ try {
     null,
     { timeout: 18000 },
   );
+  await click("[data-dial=glitter]");
   await shot("beauty");
   await p.goto(base + "?try=duo");
   await p.waitForSelector("#faces [data-person='2']", { timeout: 30000 });
@@ -157,13 +172,14 @@ try {
   await click("button[data-tool=mix]");
   await click("[data-preset=pack1]");
   await shot("duo-presets");
-  await p.goto(base);
+  await p.goto(base + "?try=camera");
   await ready();
   await p.setViewportSize({ width: 1440, height: 900 });
   await shot("desktop");
-  await click('[data-sample="2"]');
+  await click("#album");
+  await click('[data-pick="2"]');
   await p.waitForFunction(
-    () => document.querySelector('[data-sample="2"]').getAttribute("aria-pressed") === "true",
+    () => document.body.dataset.sample === "2" && document.body.dataset.page === "studio",
   );
   await click("[data-look=l3]");
   await click('button[data-mode="edit"]');

@@ -1,4 +1,49 @@
 const paths = {
+  back: '<path d="m15.5 4-8 8 8 8"/>',
+  next: '<path d="m9 5 7 7-7 7"/>',
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  more: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g>',
+  settings:
+    '<path d="m9.4 4 .7-2h3.8l.7 2 2 .9 2-.8 2.4 2.8-1 2 .7 2.1 1.5 1v3l-2.4.8-.9 1.5.1 2.5-2.7 1.6-2.1-1.3H10l-2 1.3-2.8-1.6.2-2.5-1.3-1.7-2.1-.5V12l1.7-1 .6-2.2-1-1.8 2.3-2.9 2 .8z"/><circle cx="12" cy="12" r="3.7"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>',
+  home: '<path d="M3 10q0-1.6 1.2-2.5l6-4.4q1.8-1.3 3.6 0l6 4.4Q21 8.4 21 10v8q0 3-3 3H6q-3 0-3-3Z"/><path d="M9 17h6"/>',
+  gallery:
+    '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.65"/><path d="m3 15 2-2q1.3-1.3 2.9 0l3.6 3.1m-2-1.8 5-4.5q1.4-1.2 2.8 0l3.7 3.4"/>',
+  user: '<circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.55 7 0 0 1 17 0Z"/>',
+  group:
+    '<circle cx="9" cy="8" r="4"/><path d="M2 20q.6-6 7-6t7 6zM15 4a4 4 0 0 1 0 8M17 14q4.5.6 5 6h-3"/>',
+  face: '<path d="M4.5 11.5V9A7.3 7.3 0 0 1 12 2c4.1 0 7.5 2.8 7.5 7v2.5c0 4.7-4.6 10-7.5 10s-7.5-5.3-7.5-10Z"/><path d="M8.8 11v1m6.4-1v1M10 16q2 1.6 4 0M2 3v3m-1.5-1.5h3M20 16v5m-2.5-2.5h5"/>',
+  eyes: '<path d="M2 12q9-12 20 0-10 11-20 0ZM5 8 3.5 6M10 6.5 9.5 4M16 7l1-2.5M20 9l1.5-2"/><circle cx="12" cy="11.8" r="3.6"/>',
+  jaw: '<path d="M4 4v6q0 7 8 11 8-4 8-11V4M9 15q3 1 6 0M1 14l1 5 4-1m17-4-1 5-4-1"/>',
+  nose: '<path d="M10 3c0 7-6 9-6 13q0 3 4 3m6-15c0 8 6 8 6 12q0 3-4 3M8 17q4 4 8 0"/>',
+  lips: '<path d="M2 12c3-1 5-6 8-5q2 1.5 4 0c3-1 5 4 8 5-5 9-15 9-20 0Zm0 0q4.5 1 10 0 5 1 10 0"/>',
+  shoulders: '<path d="M9 3v5q-1 2-5 3T1.5 18m13.5-15v5q1 2 5 3t2 7M7 13l4 2m6-2-4 2M1 7l4-3M23 7l-4-3"/>',
+  chest: '<path d="M5 3c0 4-3 7-3 10 0 6 9 6 10 2 2 4 10 4 10-2 0-3-3-6-3-10M6 18v3m12-3v3M8 6l4 2 4-2"/>',
+  waist:
+    '<path d="M6 2c4 8-1 12-2 19m14-19c-4 8 1 12 2 19M1 10h5L3 7m3 3-3 3m20-3h-5l3-3m-3 3 3 3M12 15v1"/>',
+  hips: '<path d="M7 2C7 9 1 10 4 22M17 2c0 7 6 8 3 20M6 7q6 4 12 0M4 13l8 5 8-5m-8 5v4"/>',
+  arms: '<path d="M14 3q-5-1-6 4L4 18l3 3 6-11m0 3 4 7M20 3q-6 3-4 9M3 6l2 2-3 2"/>',
+  thighs:
+    '<path d="M5 3q-2 4 2 18m12-18q2 4-2 18M5 5l7 3 7-3M12 8l-2 13m2-13 2 13M1 10l2 2-2 2m22-4-2 2 2 2"/>',
+  calves:
+    '<path d="M9 2Q5 9 9 16l-3 4q-1 2 1 2h6l1-5c0-5 4-9 1-15M2 9h3L3 7m2 2-2 2m19-2h-3l2-2m-2 2 2 2"/>',
+  free: '<path d="M9 3q10 0 10 9v4a4 4 0 1 1-8 0q0-4 4-4t5-5M6 15a6 6 0 1 1 5-10M3 10l4 4m-5 0 4-4"/>',
+  soft: '<path d="M20 12a8.5 8.5 0 1 1-9-9M4 14q4-5 8-2t8-1M17 2q1 5 5 5-4 0-5 5-1-5-5-5 4 0 5-5Z"/>',
+  glow: '<path d="M12 2Q5 10 5 14a7 7 0 0 0 14 0Q19 10 12 2ZM8.5 14q0 3 3 3M18 4h4m-2-2v4"/>',
+  blush:
+    '<path d="M3 11a9 7 0 1 0 18 0M3 11A9 8 0 0 1 21 11Z"/><ellipse cx="12" cy="15" rx="6.8" ry="4.5"/><path d="m8 8 2-2m1 2 2-2"/>',
+  glitter:
+    '<path d="M2 8q7 7 15 0M5 10l-2 3m6-2v3m5-4 2 2M17.5 13q.5 4 4.5 4-4 0-4.5 4.5Q17 17 13 17q4 0 4.5-4ZM20 2v5m-2.5-2.5h5"/>',
+  a1: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/>',
+  a2: '<path d="M12 2C5 11 4 12 4 15a8 7 0 0 0 16 0c0-3-1-4-8-13ZM4 15q5-4 8-1t8 1"/>',
+  a3: '<path d="M9 4a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0V4ZM12 9v9M18 5h3m-3 4h2"/><circle cx="12" cy="17" r="1.3"/>',
+  a4: '<circle cx="12" cy="12" r="9"/><path d="m12 12-8-4m8 4 8-4m-8 4v9"/><circle cx="12" cy="12" r="4"/>',
+  a5: '<path d="M3 4v16m4-16v16m4-16v16m4-16v16m4-16v16" stroke-width="2.8" stroke-dasharray="1 3"/><path d="M3 4v16m4-16v16m4-16v8" stroke-width="2.8"/>',
+  width: '<path d="M3 12h18m-5-5 5 5-5 5M8 7l-5 5 5 5"/>',
+  height: '<path d="M12 3v18m-5-5 5 5 5-5M7 8l5-5 5 5"/>',
+  radius: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="2 3"/><circle cx="12" cy="12" r="3.8"/>',
+
   layers: '<path d="M12 2 1.5 8 12 14 22.5 8 12 2ZM2 12l10 6 10-6M2 16l10 6 10-6"/>',
   share:
     '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3m-6 7 6 3"/>',
@@ -45,6 +90,6 @@ const paths = {
   none: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',
 };
 export const icon = (name) =>
-  '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+  '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
   paths[name] +
   "</svg>";

@@ -1,0 +1,10 @@
+{
+  "name":"Mira",
+  "short_name":"Mira",
+  "display":"standalone",
+  "scope":"./",
+  "start_url":"./",
+  "theme_color":"#fff6fb",
+  "background_color":"#fff6fb",
+  "icons":[{"src":"assets/icon-192.png","type":"image/png","sizes":"192x192"},{"src":"assets/icon-512.png","type":"image/png","sizes":"512x512"}]
+}
