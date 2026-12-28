@@ -1,8 +1,33 @@
 import { recolor } from "./color.js";
 
-import { regionsForState } from "./regions.js";
+import { regionsForState, regionsFor, nonzero } from "./regions.js";
 
-function warp(frame, { x, y, rx, ry, angle, width, height }) {
+// Fade out a local edit as it approaches the midpoint to another person's
+// corresponding feature. This is a proximity guard, not a segmentation mask.
+function guard(people, who, key, origin, w, h) {
+  const neighbors = [];
+  for (const other of people) {
+    if (other === who) continue;
+    const first = other.map[key] || other.map.face || other.map.shoulders;
+    for (const b of first || []) {
+      const dx = (b.x - origin.x) * w,
+        dy = (b.y - origin.y) * h;
+      const sq = dx * dx + dy * dy;
+      if (sq > 0) neighbors.push([dx / sq, dy / sq]);
+    }
+  }
+  if (!neighbors.length) return null;
+  return (x, y) => {
+    let max = 0;
+    for (let i = 0; i < neighbors.length; i++) {
+      const b = neighbors[i];
+      max = Math.max(max, x * b[0] + y * b[1]);
+    }
+    return Math.min(1, Math.max(0, (0.5 - max) * 9));
+  };
+}
+
+function warp(frame, { x, y, rx, ry, angle, width, height }, protect) {
   if (!width && !height) return;
   const { width: w, height: h, data: d } = frame;
   rx *= w;
@@ -28,7 +53,8 @@ function warp(frame, { x, y, rx, ry, angle, width, height }) {
         dy = (j - cy) * co - (i - cx) * sn;
       const weight = 1 - (dx / rx) ** 2 - (dy / ry) ** 2;
       if (weight <= 0) continue;
-      const k = weight * weight * 0.0042;
+      const k = weight * weight * 0.0042 * (protect ? protect(i - cx, j - cy) : 1);
+      if (!k) continue;
       const xx = Math.min(right - 1, Math.max(left, i - k * (dx * width * co - dy * height * sn)));
       const yy = Math.min(bottom - 1, Math.max(top, j - k * (dx * width * sn + dy * height * co)));
       const a = xx | 0,
@@ -105,7 +131,60 @@ function effects(ctx, state, w, h) {
   }
   ctx.restore();
 }
-export function draw(canvas, source, state, look, original = false, limit = 1152, map = {}) {
+function scopedBeauty(ctx, people, w, h) {
+  let low;
+  for (const who of people) {
+    const { map, settings } = who;
+    const head = map.face?.[0];
+    if (!head || !settings) continue;
+    const { soft, glow } = settings;
+    if (soft || glow) {
+      const cx = head.x * w,
+        cy = head.y * h,
+        rx = head.rx * w * 0.79,
+        ry = head.ry * w * 0.84;
+      const x0 = Math.max(0, Math.floor(cx - rx)),
+        y0 = Math.max(0, Math.floor(cy - ry));
+      const width = Math.min(w, Math.ceil(cx + rx)) - x0,
+        height = Math.min(h, Math.ceil(cy + ry)) - y0;
+      if (width <= 0 || height <= 0) continue;
+      const patch = ctx.getImageData(x0, y0, width, height);
+      const protect = guard(people, who, "face", head, w, h);
+      if (soft && !low) {
+        low = document.createElement("canvas");
+        low.width = Math.max(1, Math.round(w / 8));
+        low.height = Math.max(1, Math.round(h / 8));
+        low.getContext("2d").drawImage(ctx.canvas, 0, 0, low.width, low.height);
+      }
+      let blurred;
+      if (soft) {
+        const temp = document.createElement("canvas");
+        temp.width = width;
+        temp.height = height;
+        const b = temp.getContext("2d");
+        b.drawImage(low, -x0, -y0, w, h);
+        blurred = b.getImageData(0, 0, width, height).data;
+      }
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+          const dx = x + x0 - cx,
+            dy = y + y0 - cy;
+          const t = 1 - (dx / rx) ** 2 - (dy / ry) ** 2;
+          if (t <= 0) continue;
+          const opacity = Math.min(1, t * 1.7) * (protect ? protect(dx, dy) : 1);
+          for (let c = 0; c < 3; c++) {
+            const i = (y * width + x) * 4 + c;
+            const v = patch.data[i];
+            const delta = glow * 0.000008 * v * (255 - v) + (soft ? (blurred[i] - v) * soft * 0.007 : 0);
+            patch.data[i] = v + opacity * delta;
+          }
+        }
+      ctx.putImageData(patch, x0, y0);
+    }
+    makeup(ctx, map, settings, w, h);
+  }
+}
+export function draw(canvas, source, state, look, original = false, limit = 1152, map = {}, group = null) {
   const sw = source.videoWidth || source.naturalWidth || source.width,
     sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw || !sh) return;
@@ -131,11 +210,23 @@ export function draw(canvas, source, state, look, original = false, limit = 1152
   ctx.restore();
   if (original) return;
   const frame = ctx.getImageData(0, 0, w, h);
-  for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region);
-  recolor(frame.data, look, state.strength, state.adjust, state.glow);
+  if (group) {
+    for (const who of group) {
+      if (!who.settings) continue;
+      for (const [key, shape] of Object.entries(who.settings.shapes)) {
+        if (!nonzero(shape)) continue;
+        for (const region of regionsFor(key, shape, who.map)) {
+          const protect = shape.pin || key === "free" ? null : guard(group, who, key, region, w, h);
+          warp(frame, region, protect);
+        }
+      }
+    }
+  } else for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region);
+  recolor(frame.data, look, state.strength, state.adjust, group ? 0 : state.glow);
   ctx.putImageData(frame, 0, 0);
-  makeup(ctx, map, state, w, h);
-  if (state.soft) effects(ctx, { soft: state.soft, amount: 0 }, w, h);
+  if (group) scopedBeauty(ctx, group, w, h);
+  else makeup(ctx, map, state, w, h);
+  if (!group && state.soft) effects(ctx, { soft: state.soft, amount: 0 }, w, h);
   for (const fx of ["light", "vignette", "bubbles", "stars"]) {
     if (state.effects[fx]) effects(ctx, { fx, amount: state.effects[fx] }, w, h);
   }

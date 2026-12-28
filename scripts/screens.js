@@ -143,6 +143,20 @@ try {
     { timeout: 18000 },
   );
   await shot("beauty");
+  await p.goto(base + "?try=duo");
+  await p.waitForSelector("#faces [data-person='2']", { timeout: 30000 });
+  await shot("duo");
+  await click("#faces [data-person='2']");
+  await click("button[data-tool=body]");
+  await click("[data-region=shoulders]");
+  await p.waitForFunction(() => parseFloat(document.querySelector("#regions i")?.style.top) > 40, null, {
+    timeout: 30000,
+  });
+  await set("width", 12);
+  await shot("duo-body");
+  await click("button[data-tool=mix]");
+  await click("[data-preset=pack1]");
+  await shot("duo-presets");
   await p.goto(base);
   await ready();
   await p.setViewportSize({ width: 1440, height: 900 });

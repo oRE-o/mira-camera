@@ -32,6 +32,29 @@ const gallery = screens
       "</figcaption></figure>",
   )
   .join("");
+const groupGallery =
+  '<div class="gallery">' +
+  [
+    ["duo", "얼굴을 눌러 선택"],
+    ["duo-body", "다른 사람의 체형 조절"],
+    ["duo-presets", "인물별 프리셋 적용"],
+  ]
+    .map(
+      ([name, label], i) =>
+        '<figure><a href="shots/' +
+        name +
+        '.jpg"><img alt="' +
+        label +
+        '" src="shots/' +
+        name +
+        '.jpg"></a><figcaption><b>' +
+        (12 + i) +
+        "</b>" +
+        label +
+        "</figcaption></figure>",
+    )
+    .join("") +
+  "</div>";
 const heroPics = {
   plan: ["rose", "meadow", "lilac"],
   research: ["look1", "look3", "look7"],
@@ -44,7 +67,7 @@ for (const [name, label] of Object.entries(pages)) {
   const [top, ...parts] = marked.parse(text).split("<h2>");
   const title = top.match(/<h1>(.*?)<\/h1>/)[1];
   const hero =
-    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.2 &nbsp; &nbsp; ' +
+    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.3 &nbsp; &nbsp; ' +
     label +
     "</small><h1>" +
     title +
@@ -54,10 +77,9 @@ for (const [name, label] of Object.entries(pages)) {
     heroPics[name].map((n) => '<img alt="" src="assets/' + n + '.webp">').join("") +
     "</div></div>";
   const sections = parts.map((part, i) => {
-    const content = ("<h2>" + part).replace(
-      "<!-- SCREENS -->",
-      '<div class="gallery">' + gallery + "</div>",
-    );
+    const content = ("<h2>" + part)
+      .replace("<!-- SCREENS -->", '<div class="gallery">' + gallery + "</div>")
+      .replace("<!-- GROUP -->", groupGallery);
     return '<section id="s' + i + '">' + content + "</section>";
   });
   article[name] = { hero, sections };
@@ -133,6 +155,7 @@ export function printPages() {
         "</div>",
     ],
     ["<h2>색 설정과 색상표</h2>", ...f.sections.slice(1)],
+    [p.sections[8]],
   ];
   return wrap(
     "Mira · 셀카 카메라 기획과 비교 조사",
@@ -142,10 +165,10 @@ export function printPages() {
           '<div class="paper"><div class="folio">' +
           logo +
           "<b>" +
-          (i < 6 ? "기획서" : i < 9 ? "비교 조사" : "필터 규격") +
-          " &nbsp; / &nbsp; 0.2</b><span>" +
+          (i === 11 ? "단체 사진" : i < 6 ? "기획서" : i < 9 ? "비교 조사" : "필터 규격") +
+          " &nbsp; / &nbsp; 0.3</b><span>" +
           String(i + 1).padStart(2, "0") +
-          " &nbsp; / &nbsp; 11</span></div>" +
+          " &nbsp; / &nbsp; 12</span></div>" +
           parts.join("") +
           '<div class="foot"><a href="https://ore-o.github.io/mira-camera/">데모 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">github.com/oRE-o/mira-camera</a></div></div>',
       )

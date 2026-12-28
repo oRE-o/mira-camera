@@ -1,0 +1,290 @@
+// Browser integration with synthetic group samples only. Never open a hardware camera.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { readFile, mkdir } from "node:fs/promises";
+const base = process.env.MIRA_URL || "http://127.0.0.1:4173/";
+const b = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || "chrome",
+  args: ["--disable-gpu"],
+});
+try {
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await mkdir("tmp/qa", { recursive: true });
+  const errors = [];
+  p.on("pageerror", (err) => {
+    errors.push(err.message);
+    console.log("Page error", err.message);
+  });
+  p.setDefaultTimeout(30000);
+  const click = (s) => p.locator(s).click();
+  const focus = (n) => click("#portraits [data-person='" + n + "']");
+  const tab = (k) => click("button[data-tool=" + k + "]");
+  const sel = (n) => "#faces [data-person='" + n + "']";
+  const active = (n) => p.waitForSelector(sel(n) + "[aria-pressed=true]");
+  const frames = () =>
+    p.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))),
+    );
+  const set = async (k, v) => {
+    await p.locator("[data-key=" + k + "]").evaluate((el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event("input"));
+      el.dispatchEvent(new Event("change"));
+    }, v);
+    await frames();
+  };
+  const val = (k) => p.inputValue("[data-key=" + k + "]");
+  const shot = async (name) => {
+    await frames();
+    await p.screenshot({ path: "tmp/qa/" + name + ".jpg", quality: 94 });
+  };
+  const pixels = async () => {
+    await frames();
+    return p.evaluate(() => {
+      const c = document.querySelector("#preview");
+      // Exact, lossless pixel comparisons of the central 35% on each side.
+      const cut = document.createElement("canvas");
+      cut.width = Math.floor(c.width * 0.35);
+      cut.height = c.height;
+      return [0.08, 0.57].map((x) => {
+        cut.getContext("2d").drawImage(c, -Math.floor(x * c.width), 0);
+        return cut.toDataURL();
+      });
+    });
+  };
+  const oneChanged = (a, b, n) => {
+    assert.equal(a[n] === b[n], false, "missing changes for selected person " + (n + 1));
+    assert.equal(a[1 - n] === b[1 - n], true, "changed neighboring portrait " + (2 - n));
+  };
+  await p.addInitScript(() => {
+    if (!navigator.mediaDevices) return;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const img = new Image();
+      img.src = "assets/duo.webp";
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = 540;
+      c.height = 720;
+      const ctx = c.getContext("2d");
+      window.movePeople = (order) => {
+        ctx.fillStyle = "#cde";
+        ctx.fillRect(0, 0, c.width, c.height);
+        order.forEach((from, to) => {
+          if (from < 0) return;
+          ctx.drawImage(img, img.width * 0.5 * from, 0, img.width * 0.5, img.height, 270 * to, 0, 270, 720);
+        });
+      };
+      window.movePeople([0, 1]);
+      const stream = c.captureStream(15);
+      const timer = setInterval(() => {
+        if (!stream.active) return clearInterval(timer);
+        ctx.fillRect(0, 0, 1, 1);
+      }, 60);
+      return stream;
+    };
+  });
+  await p.goto(base + "?try=duo");
+  await active(1);
+  await p.waitForSelector(sel(2));
+  await shot("duo");
+  const before = await pixels();
+  await click(sel(2));
+  await active(2);
+  assert.equal(await val("blush"), "0");
+  assert.deepEqual(
+    (await pixels()).map((s, i) => s === before[i]),
+    [true, true],
+  );
+  for (const field of ["soft", "glow", "blush", "glitter"]) await set(field, 80);
+  const makeup = await pixels();
+  oneChanged(before, makeup, 1);
+  await focus(1);
+  await active(1);
+  assert.equal(await val("blush"), "48");
+  await tab("body");
+  const face = await pixels();
+  await set("width", -33);
+  oneChanged(face, await pixels(), 0);
+  await click("[data-region=chest]");
+  await frames();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#tracking")?.textContent === "자동 감지" &&
+      parseFloat(document.querySelector("#regions i")?.style.top) > 48,
+  );
+  await shot("duo-chest");
+  const chest = await pixels();
+  await set("width", 32);
+  oneChanged(chest, await pixels(), 0);
+  await focus(2);
+  await active(2);
+  await frames();
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#tracking")?.textContent === "자동 감지" &&
+      parseFloat(document.querySelector("#regions i")?.style.top) > 48,
+  );
+  assert.equal(await val("width"), "0");
+  const otherChest = await pixels();
+  await set("width", 26);
+  oneChanged(otherChest, await pixels(), 1);
+  await click("#undo");
+  assert.equal(await val("width"), "0");
+  await click("#redo");
+  assert.equal(await val("width"), "26");
+  await click("#clearPerson");
+  assert.equal(await val("width"), "0");
+  await click("#undo");
+  assert.equal(await val("width"), "26");
+  await click("#mirror");
+  await frames();
+  assert.ok(await p.locator(sel(2)).evaluate((b) => parseFloat(b.style.left) < 45));
+  assert.equal(await val("width"), "26");
+  await click("#mirror");
+  await click("#ratio");
+  await frames();
+  await active(2);
+  await tab("mix");
+  const pack = await pixels();
+  await click("[data-preset=pack0]");
+  await frames();
+  oneChanged(pack, await pixels(), 1);
+  await click("#captureSet");
+  const [file] = await Promise.all([p.waitForEvent("download"), click("#exportSet")]);
+  const preset = JSON.parse(await readFile(await file.path(), "utf8"));
+  assert.deepEqual(Object.keys(preset.shapes).sort(), ["eyes", "jaw"]);
+  assert.equal(preset.beauty.blush, 39);
+  for (const k of ["people", "others", "colors", "target"]) assert.equal(k in preset, false);
+  await click("#close");
+  await focus(1);
+  await tab("body");
+  assert.equal(await val("width"), "32");
+  await click("#save");
+  await p.waitForSelector("#download");
+  await click("#close");
+  await tab("mix");
+  const old = await pixels();
+  await p.check("#withColor");
+  await click("[data-preset=pack1]");
+  const graded = await pixels();
+  assert.ok(old.every((v, i) => v !== graded[i]));
+  console.log(
+    "Selective beauty, face, chest, shared color, undo, mirror, JPG export and preset isolation passed",
+  );
+  for (const [width, height] of [
+    [320, 568],
+    [430, 932],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await frames();
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.querySelector("#portraits").getBoundingClientRect().right <= innerWidth,
+      ),
+      "layout " + width,
+    );
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto(base + "?try=duo");
+  await active(1);
+  await click("[data-mode=camera]");
+  await tab("beauty");
+  await click("#live");
+  await p.waitForSelector("#liveTools");
+  await p.waitForFunction(
+    () => parseFloat(document.querySelector("#faces [data-person='1']")?.style.left) > 55,
+  );
+  await set("blush", 71);
+  await focus(2);
+  await set("blush", 13);
+  await focus(1);
+  await active(1);
+  await p.evaluate(() => window.movePeople([-1, 1]));
+  await p.waitForFunction(() => document.querySelectorAll("#faces button").length === 1);
+  await p.waitForSelector(sel(2));
+  assert.equal(await p.locator(sel(2)).getAttribute("aria-pressed"), "false");
+  await p.evaluate(() => window.movePeople([1, 0]));
+  await p.waitForFunction(
+    () => parseFloat(document.querySelector("#faces [data-person='1']")?.style.left) < 45,
+  );
+  await active(1);
+  assert.equal(await val("blush"), "71");
+  await focus(2);
+  assert.equal(await val("blush"), "13");
+  await shot("duo-crossed");
+  await click("#snap");
+  await tab("beauty");
+  await active(2);
+  await p.waitForTimeout(500);
+  assert.equal(await val("blush"), "13");
+  await focus(1);
+  assert.equal(await val("blush"), "71");
+  console.log("Mirrored live subjects, disappearance, swapped positions and capture passed");
+  // Two side-by-side full-body figures where the face detector alone cannot see tiny faces.
+  await p.evaluate(async () => {
+    const img = new Image();
+    img.src = "assets/royal.webp";
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 684;
+    const ctx = c.getContext("2d");
+    for (let i = 0; i < 2; i++) ctx.drawImage(img, 512 * i, 0, 512, 684);
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((r) => c.toBlob(r))], "pair.png", { type: "image/png" }));
+    const el = document.querySelector("#photoFile");
+    el.files = files.files;
+    el.dispatchEvent(new Event("change"));
+  });
+  await p.waitForFunction(() => document.querySelector("#preview").width === 1024);
+  await tab("body");
+  await click("[data-region=thighs]");
+  await active(1);
+  await p.waitForSelector(sel(2));
+  await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
+  await focus(2);
+  await active(2);
+  const legs = await pixels();
+  await set("width", -44);
+  oneChanged(legs, await pixels(), 1);
+  await shot("duo-legs");
+  console.log("Separate full-body thigh adjustment passed");
+  // Four large faces on a 2x2 canvas, with independently editable values.
+  await tab("beauty");
+  await p.evaluate(async () => {
+    const img = new Image();
+    img.src = "assets/duo.webp";
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = c.height = 900;
+    const ctx = c.getContext("2d");
+    for (let i = 0; i < 2; i++) ctx.drawImage(img, 0, 209, img.width, img.width / 2, 0, i * 450, 900, 450);
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((r) => c.toBlob(r))], "group.png", { type: "image/png" }));
+    const el = document.querySelector("#photoFile");
+    el.files = files.files;
+    el.dispatchEvent(new Event("change"));
+  });
+  await p.waitForFunction(() => document.querySelector("#preview").width === 900);
+  await p.waitForFunction(() => document.querySelectorAll("#portraits button").length === 4);
+  for (const n of [1, 2, 3, 4]) {
+    await focus(n);
+    await active(n);
+    await set("blush", n * 21);
+  }
+  for (const n of [2, 4, 1, 3]) {
+    await focus(n);
+    await active(n);
+    assert.equal(await val("blush"), String(n * 21));
+  }
+  await shot("four");
+  console.log("Four independently editable people passed");
+  assert.deepEqual(errors, []);
+} finally {
+  await b.close();
+}

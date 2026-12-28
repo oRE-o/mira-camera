@@ -12,25 +12,55 @@ async function detect(kind, input) {
       baseOptions: { modelAssetPath: root + kind + ".task", delegate: "CPU" },
       runningMode: "IMAGE",
       ...(kind === "face"
-        ? { numFaces: 1, minFaceDetectionConfidence: 0.4 }
-        : { numPoses: 1, minPoseDetectionConfidence: 0.45 }),
+        ? { numFaces: 4, minFaceDetectionConfidence: 0.4 }
+        : { numPoses: 4, minPoseDetectionConfidence: 0.45 }),
     });
   }
   const result = detectors[kind].detect(input);
-  const points = (result.faceLandmarks || result.landmarks)[0];
-  if (!points) return null;
+  const people = result.faceLandmarks || result.landmarks;
   const required =
     kind === "face"
       ? [1, 10, 33, 133, 152, 234, 263, 362, 454, 61, 291, 172, 397, 13, 14]
       : [0, 2, 5, 7, 8, 11, 12, 13, 14, 23, 24, 25, 26, 27, 28];
-  return Object.fromEntries(
-    required.map((i) => {
-      const p = points[i];
-      return [i, [p.x, p.y, p.visibility ?? 1]];
-    }),
+  return people.map((points) =>
+    Object.fromEntries(
+      required.map((i) => {
+        const p = points[i];
+        return [i, [p.x, p.y, p.visibility ?? 1]];
+      }),
+    ),
   );
 }
-self.onmessage = async ({ data: { input, kinds, id } }) => {
+// Tight upper-body portraits can fail the whole-frame pose pass. Retry
+// around each unmatched face and return the points in original coordinates.
+async function recoverPoses(input, faces, poses) {
+  if (!faces || faces.length < 2 || !poses || poses.length >= 4) return;
+  const w = input.width,
+    h = input.height;
+  for (const face of faces) {
+    const [x, y] = face[1];
+    const fw = Math.hypot((face[234][0] - face[454][0]) * w, (face[234][1] - face[454][1]) * h);
+    const near = (p) => Math.hypot((p[0][0] - x) * w, (p[0][1] - y) * h) < fw * 0.6;
+    if (poses.some(near) || poses.length >= 4 || fw < w * 0.085) continue;
+    const span = Math.round(Math.min(0.8 * w, fw * 4.1));
+    const left = Math.max(0, Math.min(w - span, Math.round(x * w - span / 2)));
+    const c = new OffscreenCanvas(span, h);
+    c.getContext("2d").drawImage(input, -left, 0);
+    const crop = c.transferToImageBitmap();
+    try {
+      for (const pose of await detect("pose", crop)) {
+        for (const point of Object.values(pose)) point[0] = (left + span * point[0]) / w;
+        if (near(pose)) {
+          poses.push(pose);
+          break;
+        }
+      }
+    } finally {
+      crop.close();
+    }
+  }
+}
+self.onmessage = async ({ data: { input, kinds, id, faces } }) => {
   const results = {};
   for (const kind of kinds) {
     try {
@@ -39,6 +69,11 @@ self.onmessage = async ({ data: { input, kinds, id } }) => {
       results[kind] = null;
       results[kind + "Error"] = String(error);
     }
+  }
+  try {
+    await recoverPoses(input, results.face || faces, results.pose);
+  } catch {
+    // Optional second pass. Keep successful whole-frame detections.
   }
   input.close?.();
   self.postMessage({ id, results });

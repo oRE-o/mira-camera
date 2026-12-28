@@ -1,9 +1,10 @@
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=2";
+import { draw } from "./renderer.js?v=3";
 import { icon } from "./icons.js?v=2";
 
 import { clipRecorder } from "./clip.js";
-import { createTracker } from "./tracker.js";
+import { createTracker } from "./tracker.js?v=3";
+import { focus, personal } from "./people.js";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js";
 import {
   starterPresets,
@@ -27,8 +28,8 @@ const { body } = document,
   canvas = $("preview"),
   frame = $("frame"),
   video = $("video");
-const samples = ["rose", "meadow", "nocturne", "royal", "lilac"];
-const sampleLabels = ["로즈", "데이지", "야경", "전신", "라일락"];
+const samples = ["rose", "meadow", "nocturne", "royal", "lilac", "duo"];
+const sampleLabels = ["로즈", "데이지", "야경", "전신", "라일락", "두 사람"];
 const labels = ["밝기", "대비", "채도", "색온도", "색조", "페이드"];
 const escapeText = (text) =>
   String(text)
@@ -82,6 +83,9 @@ function initial() {
     adjust: [...blank],
     ...cleanBeauty(),
     shapes: {},
+    target: 1,
+    others: {},
+    pack: null,
     mirror: false,
     ratio: 0,
     effects: {},
@@ -179,7 +183,7 @@ $("reset").onclick = () => {
     return;
   }
   change(() => {
-    state = { ...initial(), strength: 0 };
+    state = { ...initial(), strength: 0, target: state.target };
   });
 };
 function fit() {
@@ -197,14 +201,18 @@ function render() {
   paint = requestAnimationFrame(() => {
     if (!source) return;
     const visible = mode === "lab" ? labState() : state;
-    tracker.update(source, visible, regionChoice(), !!stream);
-    draw(canvas, source, visible, active(), comparing, stream ? 720 : 1220, tracker.map);
+    tracker.update(source, visible, regionChoice(), !!stream, canSelect());
+    draw(canvas, source, visible, active(), comparing, stream ? 720 : 1220, tracker.map, groupLayers());
     fit();
+    refreshPeople();
     refreshRegions();
     const faceStatus = $("faceStatus");
     if (faceStatus)
-      faceStatus.textContent =
-        state.blush || state.glitter
+      faceStatus.textContent = tracker.group
+        ? tracker.map.face
+          ? "인물 " + state.target + " 선택됨"
+          : "선택한 얼굴을 찾는 중…"
+        : state.blush || state.glitter
           ? tracker.map.face
             ? "얼굴 감지됨"
             : tracker.pending
@@ -218,6 +226,117 @@ function render() {
     $("grid").classList.toggle("on", grid && !comparing);
   });
 }
+function canSelect() {
+  return mode !== "lab" && ["beauty", "body", "mix"].includes(tool);
+}
+function groupLayers(active = state) {
+  if (!tracker.group) return tracker.pending && !tracker.people.length ? [] : null;
+  return tracker.people.map((person) => ({
+    ...person,
+    settings: person.id === state.target ? active : state.others[person.id],
+  }));
+}
+function choosePerson(id) {
+  if (id === state.target) return;
+  focus(state, id);
+  comparing = false;
+  before = undefined;
+  update();
+}
+$("clearPerson").onclick = () =>
+  change(() => {
+    Object.assign(state, cleanBeauty(), { shapes: {}, pack: null });
+  });
+function refreshPeople() {
+  const people = tracker.people.filter((p) => p.anchor);
+  const open = tracker.group && canSelect();
+  const visible = open && !comparing;
+  const faces = $("faces"),
+    bar = $("people"),
+    portraits = $("portraits");
+  bar.hidden = !open;
+  faces.hidden = !visible;
+  body.classList.toggle("groupEdit", open);
+  if (!open) {
+    if (faces.childElementCount) {
+      faces.replaceChildren();
+      portraits.replaceChildren();
+    }
+    return;
+  }
+  $("applyColor").hidden = tool !== "mix";
+  $("clearPerson").hidden = tool === "mix";
+  const id = state.target;
+  const present = people.some((p) => p.id === id);
+  $("who").textContent = present ? "인물 " + id + " 보정" : id + "번 찾는 중";
+  if (tool === "beauty")
+    document.querySelector("#panel .hint").textContent = "얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.";
+  if (tool === "body") $("wipeBody").textContent = "부위 모두 초기화";
+  if (!visible) return;
+  const wanted = people.map((person) => String(person.id));
+  for (const list of [faces, portraits])
+    for (const el of [...list.children]) if (!wanted.includes(el.dataset.person)) el.remove();
+  for (const person of people) {
+    const { x, y, rx, ry } = person.anchor;
+    const active = person.id === id;
+    const size = Math.max(0.056, Math.min(0.72, rx * (person.map.face ? 1.61 : 0.72)));
+    const sel = '[data-person="' + person.id + '"]';
+    let ring = faces.querySelector(sel),
+      pic = portraits.querySelector(sel);
+    if (!ring) {
+      ring = document.createElement("button");
+      pic = document.createElement("button");
+      for (const el of [ring, pic]) {
+        el.dataset.person = person.id;
+        el.setAttribute("aria-label", "인물 " + person.id + " 선택");
+        el.onclick = () => choosePerson(person.id);
+        const badge = document.createElement("b");
+        badge.textContent = person.id;
+        el.append(badge);
+      }
+      const thumb = document.createElement("canvas");
+      thumb.width = thumb.height = 96;
+      pic.prepend(thumb);
+      faces.append(ring);
+      const later = [...portraits.children].find((el) => +el.dataset.person > person.id);
+      portraits.insertBefore(pic, later || null);
+    }
+    press(pic, active);
+    press(ring, active);
+    const ratio = canvas.width / canvas.height;
+    const height = person.map.face ? ry * 1.55 : size;
+    ring.style.cssText =
+      "left:" +
+      x * 100 +
+      "%;top:" +
+      y * 100 +
+      "%;width:" +
+      size * 100 +
+      "%;height:" +
+      height * ratio * 100 +
+      "%";
+    ring.classList.toggle(
+      "nearTop",
+      y * frame.clientHeight - Math.max(39, height * frame.clientWidth) / 2 < 16,
+    );
+    const side = 1.16 * Math.max(size, height) * canvas.width;
+    const thumb = pic.firstChild.getContext("2d");
+    thumb.fillStyle = "#272429";
+    thumb.fillRect(0, 0, 96, 96);
+    thumb.drawImage(
+      canvas,
+      x * canvas.width - side / 2,
+      y * canvas.height - side * 0.54,
+      side,
+      side,
+      0,
+      0,
+      96,
+      96,
+    );
+  }
+}
+
 function labState() {
   return { ...state, strength: 100 };
 }
@@ -243,6 +362,7 @@ function strip() {
 }
 let lastPhoto, lastIndex;
 function replaceSource(image, index) {
+  $("withColor").checked = false;
   source = lastPhoto = image;
   sample = lastIndex = index;
   comparing = false;
@@ -365,6 +485,7 @@ document.addEventListener(
   },
   true,
 );
+let beforeCamera;
 function stopVideo(restore = true) {
   clip.stop();
   streamID++;
@@ -378,6 +499,8 @@ function stopVideo(restore = true) {
     source = lastPhoto;
     sample = lastIndex;
     if (restore && source) {
+      if (beforeCamera) state = beforeCamera;
+      beforeCamera = null;
       past = [];
       future = [];
       update();
@@ -397,6 +520,7 @@ async function camera() {
     return;
   }
   if (stream) front = !front;
+  else beforeCamera = JSON.parse(snapshot());
   stopVideo(false);
   const id = ++streamID;
   try {
@@ -419,7 +543,8 @@ async function camera() {
     await video.play();
     if (id !== streamID) return;
     source = video;
-    state = { ...state, mirror: front };
+    state = { ...state, mirror: front, target: 1, others: {} };
+    $("withColor").checked = false;
     // Pins were set for the previous photo. Keep the shape values and re-acquire on the camera.
     for (const s of Object.values(state.shapes)) delete s.pin;
     past = [];
@@ -491,7 +616,8 @@ $("guide").onclick = () => {
 $("mirror").onclick = () =>
   change(() => {
     state.mirror = !state.mirror;
-    for (const s of Object.values(state.shapes)) if (s.pin) s.pin[0] = 1 - s.pin[0];
+    for (const owner of [state, ...Object.values(state.others)])
+      for (const s of Object.values(owner.shapes)) if (s.pin) s.pin[0] = 1 - s.pin[0];
   });
 const ratios = [0, 0.75, 1, 9 / 16, 4 / 3];
 $("ratio").onclick = () =>
@@ -505,11 +631,12 @@ $("ratio").onclick = () =>
     const old = crop(state.ratio);
     state.ratio = ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length];
     const next = crop(state.ratio);
-    for (const [key, s] of Object.entries(state.shapes)) {
-      if (!s.pin) continue;
-      s.pin = s.pin.map((v, i) => ((v - 0.5) * old[i]) / next[i] + 0.5);
-      if (s.pin.some((v) => v < 0 || v > 1)) delete state.shapes[key];
-    }
+    for (const owner of [state, ...Object.values(state.others)])
+      for (const [key, s] of Object.entries(owner.shapes)) {
+        if (!s.pin) continue;
+        s.pin = s.pin.map((v, i) => ((v - 0.5) * old[i]) / next[i] + 0.5);
+        if (s.pin.some((v) => v < 0 || v > 1)) delete owner.shapes[key];
+      }
   });
 $("compare").onclick = () => {
   comparing = !comparing;
@@ -547,6 +674,8 @@ function snapVideoOnly() {
   still.height = video.videoHeight;
   still.getContext("2d").drawImage(video, 0, 0);
   stopVideo(false);
+  tracker.freeze(still);
+  beforeCamera = null;
   source = lastPhoto = still;
   sample = lastIndex = -1;
 }
@@ -1039,12 +1168,15 @@ for (const item of read("presets")) {
 }
 function restoreSettings(entry) {
   const s = settingsFor(entry);
-  state = { ...state, ...s, look: entry.id };
+  state = { ...state, ...s, look: entry.id, pack: entry.id };
 }
 function applySet(entry) {
   if (mode === "lab") mode = "edit";
   tool = "mix";
-  change(() => restoreSettings(entry));
+  change(() => {
+    if (!tracker.group || $("withColor").checked) restoreSettings(entry);
+    else Object.assign(state, personal(settingsFor(entry)), { pack: entry.id });
+  });
 }
 function storeSet(item) {
   const entry = { ...parsePreset(item), item, id: "user" + seq++ };
@@ -1071,10 +1203,11 @@ function summary(settings) {
   return tags;
 }
 function mixPanel() {
+  const activeId = tracker.group ? state.pack : state.look;
   const entries = inLibrary ? presets : starterPresets;
   const card = (entry) =>
     '<button class="mixCard" aria-pressed="' +
-    (entry.id === state.look) +
+    (entry.id === activeId) +
     '" data-preset="' +
     entry.id +
     '">' +
@@ -1082,7 +1215,7 @@ function mixPanel() {
     (entry.cover
       ? '<img src="assets/' + entry.cover + '.webp" alt="">'
       : '<canvas aria-hidden="true"></canvas>') +
-    (entry.id === state.look ? "<i>" + icon("check") + "</i>" : "") +
+    (entry.id === activeId ? "<i>" + icon("check") + "</i>" : "") +
     "</div><span>" +
     escapeText(entry.name) +
     "</span><small>" +
@@ -1100,7 +1233,7 @@ function mixPanel() {
     '">내 프리셋 ' +
     presets.length +
     "</button>" +
-    (presets.some((p) => p.id === state.look) ? button("trash", "trash", "이 프리셋 삭제") : "") +
+    (presets.some((p) => p.id === activeId) ? button("trash", "trash", "이 프리셋 삭제") : "") +
     "</div>" +
     '<div class="mixCards">' +
     (entries.map(card).join("") ||
@@ -1132,7 +1265,7 @@ function mixPanel() {
           ' · 지금 편집 중인 사진은 유지됩니다.</p><button id="confirmDelete" class="wide pink">삭제</button>',
       );
       $("confirmDelete").onclick = () => {
-        const idx = presets.findIndex((p) => p.id === state.look);
+        const idx = presets.findIndex((p) => p.id === activeId);
         if (idx !== -1) presets.splice(idx, 1);
         const ok = write(
           "presets",
@@ -1195,11 +1328,19 @@ function openStudio(incoming = null) {
     $("setAlert").textContent = message;
   };
   const show = () => {
+    const localOnly = tracker.group && incoming && !$("withColor").checked;
     const item = build(),
       preview = parsePreset(item);
     const pinned = Object.values(item.shapes).some((s) => s.pin);
     $("tagline").textContent = summary(item).join(" · ");
     $("shareNotice").textContent =
+      (tracker.group
+        ? incoming
+          ? localOnly
+            ? "선택한 인물의 뷰티와 부위 보정만 바꿔요. "
+            : "선택한 인물과 사진 전체의 색·효과에 적용해요. "
+          : "인물 " + state.target + "의 보정과 사진 전체 색·효과만 담아요. "
+        : "") +
       "사진과 자동 추적 좌표는 공유되지 않아요." +
       (pinned ? " 직접 지정한 위치는 포함돼요." : "") +
       (item.color.rgb ? " CUBE가 포함되어 파일로만 공유할 수 있어요." : "");
@@ -1207,11 +1348,12 @@ function openStudio(incoming = null) {
     draw(
       $("smallShot"),
       source,
-      { ...preview.settings, ratio: state.ratio, mirror: state.mirror },
-      preview,
+      localOnly ? state : { ...preview.settings, ratio: state.ratio, mirror: state.mirror },
+      localOnly ? current() : preview,
       false,
       300,
       tracker.map,
+      groupLayers(preview.settings),
     );
   };
   const link = (item) =>
@@ -1333,12 +1475,26 @@ function update() {
 }
 $("save").onclick = () => {
   if (!source) return;
-  tracker.update(source, state, regionChoice(), !!stream);
-  if (tracker.pending && (state.blush || state.glitter || Object.values(state.shapes).some(nonzero)))
+  tracker.update(source, state, regionChoice(), !!stream, canSelect());
+  if (
+    tracker.pending &&
+    [state, ...Object.values(state.others)].some(
+      (s) => s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(nonzero),
+    )
+  )
     return toast("보정 위치를 찾은 다음 저장해 주세요.");
   if (stream) snap();
   const result = document.createElement("canvas");
-  draw(result, source, mode === "lab" ? labState() : state, active(), false, 2560, tracker.map);
+  draw(
+    result,
+    source,
+    mode === "lab" ? labState() : state,
+    active(),
+    false,
+    2560,
+    tracker.map,
+    groupLayers(),
+  );
   result.toBlob(
     (blob) => {
       if (!blob) return toast("사본을 만들 수 없어요.");
@@ -1365,7 +1521,13 @@ $("save").onclick = () => {
   );
 };
 const demo = new URLSearchParams(location.search).get("try");
-chooseSample(demo === "body" ? 3 : 0).then(() => {
+chooseSample(demo === "duo" ? 5 : demo === "body" ? 3 : 0).then(() => {
+  if (demo === "duo") {
+    mode = "edit";
+    tool = "beauty";
+    Object.assign(state, { glow: 24, soft: 18, blush: 48, glitter: 86, strength: 36 });
+    update();
+  }
   if (demo === "face" || demo === "body") {
     const isFace = demo === "face";
     part = isFace ? "eyes" : "thighs";

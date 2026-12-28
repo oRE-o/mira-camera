@@ -1857,3 +1857,119 @@ body[data-tool="stars"] #panel > .hint {
     grid-template-rows: minmax(0, 1fr) max(172px, var(--tray)) var(--foot);
   }
 }
+
+/* The face frames and number strip are controls, never part of the bitmap. */
+#faces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#faces button {
+  position: absolute;
+  min-width: 39px;
+  min-height: 39px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  color: white;
+  border-radius: 22%;
+  --mark: #fffe;
+}
+#faces button::after {
+  content: "";
+  position: absolute;
+  border-radius: 16px;
+  border: 2px solid var(--mark);
+  inset: 0;
+  mask: linear-gradient(90deg,#000 18%,transparent 18% 82%,#000 82%),linear-gradient(#000 17%,transparent 17% 83%,#000 83%);
+  mask-composite: intersect;
+  filter: drop-shadow(0 0 2px #25132788);
+}
+#faces button[aria-pressed="true"] { --mark: var(--pink); }
+#faces button[aria-pressed="true"]::after { border-width:3px; }
+#faces b, #portraits b {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 780;
+  text-shadow: none;
+  background: #211b28c7;
+  box-shadow: 0 1px 6px #1b112b33;
+  border: 1.4px solid #fff;
+  color: white;
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+}
+#faces b {
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, 40%);
+}
+#faces [aria-pressed="true"] b, #portraits [aria-pressed="true"] b {
+  color:#281421;
+  background:var(--pink);
+  border-color:var(--pink);
+}
+body[data-tool="body"] #faces button[aria-pressed="true"] {pointer-events:none;}
+body[data-tool="body"] #faces button[aria-pressed="true"]::after {display:none;}
+body.groupEdit #strip, body.zoom :is(#people,#faces) {display:none;}
+#people {
+  height: 76px;
+  padding: 0 8px;
+  gap: 15px;
+  flex:none;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  max-width:100%;
+  font-size:13px;
+  font-weight:620;
+  white-space:nowrap;
+}
+#who {color:var(--pink);}
+#portraits {
+  display:flex;
+  gap: 14px;
+  align-items:center;
+}
+#portraits button {
+  width:44px;
+  height:44px;
+  position:relative;
+  flex:none;
+  border-radius:50%;
+}
+#portraits button[aria-pressed="true"] {outline:2px solid var(--pink);outline-offset:1px;}
+#portraits canvas {width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none;}
+#portraits b {width:16px;height:16px;font-size:10px;bottom:-2px;right:-4px;border-width:1px;}
+#clearPerson {width:36px;height:36px;background:#2a272e;border-radius:50%;}
+#clearPerson svg {width:17px;height:17px;}
+#applyColor {display:flex;gap:4px;align-items:center;font-size:12px;height:40px;cursor:pointer;}
+#applyColor input {accent-color:var(--pink);margin:0;width:16px;height:16px;}
+@media (max-width: 960px), (max-height: 720px) {
+  #people {height:56px;font-size:12px;gap:14px;}
+  #portraits button {width:36px;height:36px;}
+  #portraits {gap:12px;}
+  #applyColor {font-size:11px;}
+}
+@media (max-width: 380px), (max-height: 620px) {
+  #people {height:47px;font-size:11px;gap:10px;}
+  #portraits button {width:31px;height:31px;}
+  #portraits {gap:10px;}
+  #applyColor {font-size:10.5px;}
+  #people:has(#portraits button:nth-child(4)) #who {display:none;}
+  #faces b {width:19px;height:19px;font-size:11px;}
+}
+#faces .nearTop b { bottom:auto;top:100%;transform:translate(-50%,-30%); }
+body.groupEdit:not(.recording) #liveTools {
+  top:auto;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:clamp(81px,12%,106px);
+}
+body.groupEdit #liveTools #off {width:35px;height:35px;}
+body.groupEdit #liveTools #off svg {width:17px;height:17px;}
+@media (max-height: 570px) and (orientation: landscape) {
+  body.groupEdit:not(.recording) #liveTools {bottom:55px;}
+}
