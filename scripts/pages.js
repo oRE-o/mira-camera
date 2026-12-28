@@ -1,0 +1,54 @@
+import {marked} from 'marked'
+import {readFileSync,writeFileSync} from 'node:fs'
+const pages={plan:'기획서',research:'비교 조사',format:'필터 규격'}
+const screens=[
+  ['camera','필터를 고르며 촬영'],['filters','같은 사진으로 비교'],['body','수동 체형 보정'],
+  ['stars','별빛 효과'],['lab','색을 조합하는 랩'],['export','JPG 사본 저장'],
+  ['desktop','가로 화면의 카메라'],['editor','넓은 화면에서 색 조정']
+]
+const gallery=screens.map(([name,caption],i)=>
+  '<figure class="'+(i>5?'wide':'')+'"><a href="shots/'+name+'.jpg"><img alt="'+caption+'" src="shots/'+name+'.jpg"></a><figcaption><b>0'+(i+1)+'</b>'+caption+'</figcaption></figure>').join('')
+const heroPics={plan:['rose','meadow','lilac'],research:['look1','look3','look7'],format:['look5','look6','look4']}
+const logo='<a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a>'
+const article={}
+for(const [name,label] of Object.entries(pages)){
+  const text=readFileSync('docs/'+name+'.md','utf8')
+  const [top,...parts]=marked.parse(text).split('<h2>')
+  const title=top.match(/<h1>(.*?)<\/h1>/)[1]
+  const hero='<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.1 &nbsp; &nbsp; '+label+'</small><h1>'+title+'</h1>'+top.split('</h1>')[1]+'</div><div class="art">'+heroPics[name].map(n=>'<img alt="" src="assets/'+n+'.webp">').join('')+'</div></div>'
+  const sections=parts.map((part,i)=>{
+    const content=('<h2>'+part).replace('<!-- SCREENS -->','<div class="gallery">'+gallery+'</div>')
+    return '<section id="s'+i+'">'+content+'</section>'
+  })
+  article[name]={hero,sections}
+  const nav=Object.entries(pages).map(([key,value])=>'<a href="'+key+'.html" '+(name===key?'aria-current="page"':'')+'>'+value+'</a>').join('')
+  const toc=parts.map((part,i)=>'<a href="#s'+i+'">'+part.split('</h2>')[0]+'</a>').join('')
+  const menu='<header>'+logo+'<nav>'+nav+'</nav><a href="index.html" class="action">데모 열기 ↗</a></header>'
+  const links='<div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div>'
+  const layout=menu+'<main>'+hero+links+'<div class="reading"><aside><div>'+toc+'</div></aside><article>'+sections.join('')+'</article></div></main><footer>'+logo+nav+'</footer>'
+  writeFileSync('docs/'+name+'.html',wrap(title,layout))
+}
+function wrap(title,content){
+  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css"></head><body>'+content+'</body></html>'
+}
+export function printPages(){
+  const {plan:p,research:r,format:f}=article
+  const [galleryPart,flows]=p.sections[2].split('</div>')
+  const [platforms,materials]=r.sections[3].split('<table>')
+  const pp=[
+    [p.hero,p.sections[0],p.sections[1]],
+    [galleryPart.split('<figure class="wide"')[0]+'</div></section>'],
+    ['<h2>컴퓨터와 태블릿</h2><div class="gallery large"><figure class="wide"'+galleryPart.split('<figure class="wide"').slice(1).join('<figure class="wide"')+'</div>'+flows],
+    [p.sections[3],p.sections[4]],
+    [p.sections[5],p.sections[6]],
+    [p.sections[7],'<div class="endpic"><img src="assets/meadow.webp"><img src="assets/nocturne.webp"><img src="assets/royal.webp"><img src="assets/lilac.webp"></div>'],
+    [r.hero,r.sections[0],r.sections[1]],
+    [r.sections[2],platforms+'</section>'],
+    ['<section><h2>효과를 나누는 기준</h2><table>'+materials,r.sections[4],r.sections[5]],
+    [f.hero,...f.sections]
+  ]
+  return wrap('Mira · 셀카 카메라 기획과 비교 조사',pp.map((parts,i)=>
+    '<div class="paper"><div class="folio">'+logo+'<b>'+(i<6?'기획서':i<9?'비교 조사':'필터 규격')+' &nbsp; / &nbsp; 0.1</b><span>'+String(i+1).padStart(2,'0')+' &nbsp; / &nbsp; 10</span></div>'+
+    parts.join('')+'<div class="foot"><a href="https://ore-o.github.io/mira-camera/">데모 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">github.com/oRE-o/mira-camera</a></div></div>'
+  ).join('')).replaceAll(/href="(?!https:|#|reading.css|assets)/g,'href="https://ore-o.github.io/mira-camera/')
+}
