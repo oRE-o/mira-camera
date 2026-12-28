@@ -1,30 +1,34 @@
 # Mira ✦ 미라
 
-셀카와 코스프레 사진을 위한 오픈소스 웹 카메라입니다. 미라는 가칭입니다. 같은 색 설정을 휴대폰과 컴퓨터 사이에 파일로 옮길 수 있습니다.
+셀카와 코스프레 사진을 위한 오픈소스 웹 카메라입니다. 미라는 가칭입니다. 얼굴과 체형, 색감과 여러 효과를 한 번에 저장하고 링크나 파일로 공유할 수 있습니다.
 
 [웹 데모](https://ore-o.github.io/mira-camera/) · [기획서](https://ore-o.github.io/mira-camera/plan.html) · [카메라 앱 비교 조사](https://ore-o.github.io/mira-camera/research.html) · [필터 규격](https://ore-o.github.io/mira-camera/format.html) · [통합 PDF](docs/Mira.pdf)
 
 ![미라 데스크톱 카메라](docs/shots/desktop.jpg)
 
-## 한 장 편집하기
+## 미라 0.2 시작하기
+
+[체리 스타 · 얼굴 효과 열기](https://ore-o.github.io/mira-camera/?try=face) · [밤의 기사 · 전신 보정 열기](https://ore-o.github.io/mira-camera/?try=body)
 
 1. 셔터 왼쪽에서 내 사진이나 샘플을 고릅니다. 오른쪽 카메라 아이콘으로 실시간 촬영을 시작할 수도 있습니다. 카메라는 HTTPS 또는 localhost에서 권한을 허용해야 합니다.
-2. 12가지 색 필터를 골라 강도를 바꿉니다. 필터 패널의 사진 아이콘으로 표지 대신 현재 사진에서 각 색을 미리 봅니다. 체형은 바꿀 곳을 직접 눌러 범위와 폭, 길이를 조절합니다.
+2. 12가지 색 필터를 골라 강도를 바꿉니다. 필터 패널의 사진 아이콘으로 표지 대신 현재 사진에서 각 색을 미리 봅니다. 얼굴·체형에서 얼굴, 눈, 턱선, 코, 입술, 어깨, 가슴, 허리, 골반, 팔, 허벅지, 종아리의 폭과 길이, 범위를 따로 조절합니다. 위치가 맞지 않으면 눌러서 고정하고 조준점 아이콘으로 자동 위치를 복원합니다.
 3. 원본 비교와 되돌리기로 확인하고 우측 상단 저장에서 JPG 사본을 다운로드합니다. 긴 변 최대 2,560픽셀입니다.
-4. 필터 랩은 색만 다룹니다. 여섯 가지 값을 조절해 미라 JSON 또는 3D CUBE로 저장하고 위쪽 화살표에서 다시 엽니다. [예제 JSON](docs/examples/apricot.json)과 [예제 LUT](docs/examples/apricot.cube)로 시작할 수 있습니다.
+4. 카메라를 켠 뒤 무음 녹화를 누르면 같은 보정을 영상으로 남길 수 있습니다. 기기에 따라 MP4 또는 WebM으로 저장하며 마이크를 사용하지 않습니다.
+5. 프리셋 → 지금 보정 저장에서 이름을 정합니다. 내 프리셋에 저장하거나 링크 복사, 공유 또는 파일로 보냅니다. 얼굴·체형 포함 여부를 선택합니다. [예제 전체 프리셋](docs/examples/knight.json)은 부위 설정과 두 효과를 함께 담습니다.
+6. 색만 공유하려면 필터 랩의 JSON 또는 CUBE를 사용합니다. 여섯 가지 값을 조절해 미라 JSON 또는 3D CUBE로 저장하고 위쪽 화살표에서 다시 엽니다. [예제 JSON](docs/examples/apricot.json)과 [예제 LUT](docs/examples/apricot.cube)로 시작할 수 있습니다.
 
 <p>
 <img src="docs/shots/camera.jpg" width="23%" alt="카메라">
-<img src="docs/shots/body.jpg" width="23%" alt="수동 체형 보정">
-<img src="docs/shots/stars.jpg" width="23%" alt="별빛 효과">
-<img src="docs/shots/lab.jpg" width="23%" alt="필터 랩">
+<img src="docs/shots/body.jpg" width="23%" alt="허벅지 자동 추적">
+<img src="docs/shots/beauty.jpg" width="23%" alt="블러셔와 눈밑 펄">
+<img src="docs/shots/sharing.jpg" width="23%" alt="프리셋 저장과 공유">
 </p>
 
 ## 범위와 개인정보
 
-웹 프로토타입입니다. 카메라와 사진을 브라우저 안에서 처리합니다. 앱은 사진을 서버에 보내지 않습니다. 저장한 JSON 설정과 즐겨찾기는 브라우저의 로컬 저장소에, 불러온 CUBE는 현재 탭에 남습니다. 앱이 닫히거나 새로고침되면 사진과 편집 내역은 사라집니다.
+사진과 영상은 브라우저에서 처리합니다. 앱은 사진과 영상, 자동으로 인식한 좌표를 서버로 보내지 않습니다. 계정 없이 로컬 저장소에 즐겨찾기와 프리셋을 저장합니다. 설정을 담은 링크는 누구나 읽을 수 있습니다. 수동 지정 위치는 얼굴·체형 포함을 선택하면 함께 공유됩니다. CUBE를 포함한 프리셋은 파일로만 공유합니다. 로컬 저장 용량이 부족한 경우 파일로 백업하세요.
 
-뷰티는 전체 화면의 부드러움과 광채를 조절합니다. 체형 도구는 타원 안 배경도 변형합니다. 얼굴 추적, 배경 보호, 동영상, 전용 플랫폼 효과의 직접 호환, 네이티브 앱은 이후 검토 대상입니다. [기획서 원본](docs/plan.md)에 시험 범위와 다음 목표가 있습니다.
+얼굴 추적과 몸의 부위 추정은 한 사람 기준입니다. 기준점을 찾지 못한 곳에는 자동 변형을 적용하지 않습니다. 가림이나 빠른 동작에는 오차가 생기며 타원 안의 의상과 배경도 휠 수 있습니다. 카메라 영상은 미리보기 크기인 긴 변 최대 720px로 무음 저장합니다. 기존 동영상 불러오기, 마이크, 배경 보호, 타사 앱 전용 효과 파일은 지원하지 않습니다. [기획서](docs/plan.md)에서 다음 목표를 확인할 수 있습니다.
 
 ## 직접 실행하기
 
@@ -43,6 +47,7 @@ Node.js 22 이상, npm, Chrome을 사용합니다. 위 서버가 실행 중인 �
 ```sh
 npm ci
 npm test
+npm run check:presets
 npm run screens
 npm run docs
 node scripts/pdf.js
@@ -51,6 +56,10 @@ cp output/pdf/Mira.pdf docs/Mira.pdf
 
 핵심 파일은 색 변환 및 파일 형식의 [color.js](docs/color.js), 사진 처리의 [renderer.js](docs/renderer.js), 화면과 카메라 제어의 [app.js](docs/app.js)입니다. 새 필터를 제안할 때는 권한이 있는 예제, 사용 조건, 예상 결과와 실패 사례를 적어 주세요. 개인 사진 없이 합성 샘플로 재현할 수 있습니다.
 
+자동 추적은 [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web)와 [Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web)를 별도 워커에서 순차 실행합니다. 최초 사용 시 필요한 파일만 같은 호스트에서 읽습니다. 브라우저에서 워커나 모델을 실행할 수 없는 경우 직접 위치를 지정합니다. 실시간 성능은 기기에 따라 다릅니다.
+
 ## 라이선스
+
+MediaPipe Tasks Vision 0.10.35, Face Landmarker 및 Pose Landmarker Full 모델에는 [별도의 Apache 2.0 라이선스](docs/vendor/mediapipe/LICENSE.txt)가 적용됩니다. [원본 배포처와 고지](docs/vendor/mediapipe/NOTICE.txt)를 함께 포함합니다.
 
 코드·문서·예제는 [MIT](LICENSE)입니다. Pretendard는 [SIL OFL 1.1](docs/assets/OFL.txt)을 따릅니다. 인물은 모두 이 데모를 위해 생성한 가상의 성인입니다. [생성 도구와 프롬프트](docs/assets/PROMPTS.md)를 공개합니다. 타사 앱의 소개 화면은 연구에 사용하고 해당 출처를 보고서에 링크했습니다.

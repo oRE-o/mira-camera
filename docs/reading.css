@@ -595,3 +595,22 @@ footer .logo {
     line-height: 1.6;
   }
 }
+@media print {
+  .paper:nth-child(10) .extras {
+    width: 112mm;
+    margin: 4mm auto 0;
+  }
+  .paper:nth-child(10) table {
+    font-size: 9.5pt;
+  }
+  .paper:nth-child(10) figcaption {
+    font-size: 8pt;
+  }
+  .paper:nth-child(11) {
+    font-size: 10.5pt;
+    line-height: 1.55;
+  }
+  .paper:nth-child(11) section {
+    margin-bottom: 5mm;
+  }
+}

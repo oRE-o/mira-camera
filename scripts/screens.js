@@ -61,7 +61,11 @@ try {
   );
   await click("#snap");
   await click('button[data-tool="body"]');
-  await set("width", -33);
+  await click('[data-region="thighs"]');
+  await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2, null, {
+    timeout: 18000,
+  });
+  await set("width", -21);
   await p.waitForTimeout(2850);
   await shot("body");
   await click('[data-sample="4"]');
@@ -88,6 +92,14 @@ try {
   await click("[data-look=l1]");
   await click("#previewType");
   await shot("filters");
+  await click('button[data-tool="mix"]');
+  await click('[data-preset="pack0"]');
+  await p.waitForTimeout(900);
+  await shot("presets");
+  await click("#captureSet");
+  await shot("sharing");
+  await click("#close");
+  await click('button[data-tool="filters"]');
   await click('button[data-mode="lab"]');
   await p.fill("#lookName", "Apricot");
   for (const [i, n] of [4, 9, 12, 22, 7, 8].entries()) await set("a" + i, n);
@@ -123,6 +135,15 @@ try {
   assert.ok(await p.locator("video").evaluate((el) => !el.srcObject));
   await p.evaluate(() => localStorage.clear());
   await p.reload();
+  await ready();
+  await p.goto(base + "?try=face");
+  await p.waitForFunction(
+    () => document.querySelector("#faceStatus")?.textContent.includes("감지됨"),
+    null,
+    { timeout: 18000 },
+  );
+  await shot("beauty");
+  await p.goto(base);
   await ready();
   await p.setViewportSize({ width: 1440, height: 900 });
   await shot("desktop");

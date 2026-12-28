@@ -1,0 +1,22 @@
+MediaPipe Tasks Vision and landmark models
+Copyright The MediaPipe Authors / Google LLC
+Apache License 2.0. See LICENSE.txt in this directory.
+
+Runtime from @mediapipe/tasks-vision 0.10.35 (npm), unmodified
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.35
+vision_bundle.mjs is served as vision.js alongside the original classic
+SIMD and non-SIMD loaders and corresponding WebAssembly binaries.
+Source project: https://github.com/google-ai-edge/mediapipe
+
+Face Landmarker float16 v1, stored locally as face.task
+https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+https://github.com/google-ai-edge/mediapipe-samples/issues/407
+
+Pose Landmarker Full float16 v1, stored locally as pose.task
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+https://github.com/google-ai-edge/mediapipe/issues/6306
+
+The two task bundles are unmodified. These components are separate from
+Mira's MIT-licensed application code. The app loads them from the same
+origin when automatic landmark features are active. See also
+https://developers.google.com/edge/mediapipe/solutions/tasks#mediapipe_tasks_privacy_notice

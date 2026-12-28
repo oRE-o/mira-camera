@@ -1,0 +1,56 @@
+{
+  "format": "mira.look",
+  "version": 2,
+  "name": "밤의 기사",
+  "color": {
+    "values": [
+      6,
+      -5,
+      -6,
+      -23,
+      18,
+      11
+    ]
+  },
+  "strength": 85,
+  "adjust": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "beauty": {
+    "soft": 12,
+    "glow": 6,
+    "blush": 0,
+    "glitter": 20
+  },
+  "shapes": {
+    "face": {
+      "width": -9,
+      "height": 0,
+      "radius": 100
+    },
+    "chest": {
+      "width": 12,
+      "height": 0,
+      "radius": 100
+    },
+    "waist": {
+      "width": -13,
+      "height": 0,
+      "radius": 100
+    },
+    "thighs": {
+      "width": -10,
+      "height": 0,
+      "radius": 100
+    }
+  },
+  "effects": {
+    "stars": 42,
+    "light": 28
+  }
+}

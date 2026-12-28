@@ -1,7 +1,27 @@
-import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js";
-import { draw } from "./renderer.js";
-import { icon } from "./icons.js";
+import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
+import { draw } from "./renderer.js?v=2";
+import { icon } from "./icons.js?v=2";
 
+import { clipRecorder } from "./clip.js";
+import { createTracker } from "./tracker.js";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js";
+import {
+  starterPresets,
+  makePreset,
+  parsePreset,
+  openLook,
+  linkFor,
+  readLink,
+  beautyFields,
+  cleanBeauty,
+  effectLabels,
+  settingsFor,
+} from "./presets.js";
+
+const tracker = createTracker(render);
+let part = "face",
+  inLibrary = false,
+  selectedFx = "none";
 const $ = (id) => document.getElementById(id);
 const { body } = document,
   canvas = $("preview"),
@@ -60,17 +80,11 @@ function initial() {
     look: "l0",
     strength: 75,
     adjust: [...blank],
-    soft: 0,
-    glow: 0,
+    ...cleanBeauty(),
+    shapes: {},
     mirror: false,
     ratio: 0,
-    width: 0,
-    height: 0,
-    radius: 28,
-    x: 0.5,
-    y: 0.5,
-    fx: "none",
-    amount: 80,
+    effects: {},
   };
 }
 let state = initial(),
@@ -97,7 +111,11 @@ let lab = [...blank],
   streamID = 0,
   paint = 0;
 const looks = () => [...custom, ...builtins];
-const current = () => looks().find((l) => l.id === state.look) || builtins[0];
+const current = () =>
+  archive.get(state.look) ||
+  starterPresets.find((l) => l.id === state.look) ||
+  looks().find((l) => l.id === state.look) ||
+  builtins[0];
 const active = () => (mode === "lab" ? { values: lab } : current());
 const $all = (selector) => [...document.querySelectorAll(selector)];
 for (const el of $all("[data-icon]")) {
@@ -120,6 +138,7 @@ function popup(title, html) {
 $("close").onclick = () => $("dialog").close();
 $("dialog").onclose = () => {
   if (saveUrl) {
+    $("content").replaceChildren();
     URL.revokeObjectURL(saveUrl);
     saveUrl = null;
   }
@@ -141,7 +160,7 @@ function change(fn, refresh = true) {
   else render();
 }
 function traverse(from, to) {
-  if (!from.length || mode === "lab") return;
+  if (!from.length || mode === "lab" || clip.active) return;
   to.push(snapshot());
   state = JSON.parse(from.pop());
   comparing = false;
@@ -177,11 +196,22 @@ function render() {
   cancelAnimationFrame(paint);
   paint = requestAnimationFrame(() => {
     if (!source) return;
-    draw(canvas, source, mode === "lab" ? labState() : state, active(), comparing, stream ? 720 : 1220);
+    const visible = mode === "lab" ? labState() : state;
+    tracker.update(source, visible, regionChoice(), !!stream);
+    draw(canvas, source, visible, active(), comparing, stream ? 720 : 1220, tracker.map);
     fit();
-    const el = $("ellipse");
-    el.style.cssText =
-      "left:" + state.x * 100 + "%;top:" + state.y * 100 + "%;width:" + state.radius * 2 + "%";
+    refreshRegions();
+    const faceStatus = $("faceStatus");
+    if (faceStatus)
+      faceStatus.textContent =
+        state.blush || state.glitter
+          ? tracker.map.face
+            ? "얼굴 감지됨"
+            : tracker.pending
+              ? "얼굴 찾는 중…"
+              : "얼굴을 찾지 못했어요."
+          : "";
+
     body.classList.toggle("comparing", comparing);
     press($("compare"), comparing);
     $("original").hidden = !comparing;
@@ -189,7 +219,7 @@ function render() {
   });
 }
 function labState() {
-  return { ...initial(), ratio: state.ratio, mirror: state.mirror, strength: 100 };
+  return { ...state, strength: 100 };
 }
 function strip() {
   $("strip").innerHTML =
@@ -218,13 +248,9 @@ function replaceSource(image, index) {
   comparing = false;
   past = [];
   future = [];
-  const start = initial();
-  state = {
-    ...start,
-    look: state.look,
-    strength: state.strength,
-    ...(index === 3 ? { y: 0.345, x: 0.515, radius: 23 } : {}),
-  };
+  const selected = current();
+  state = { ...initial(), look: state.look, strength: state.strength };
+  if (selected.settings) restoreSettings(selected);
   update();
 }
 async function loadImage(url, index) {
@@ -288,7 +314,59 @@ $("album").onclick = () => {
       chooseSample(+el.dataset.pick);
     };
 };
+const clip = clipRecorder(
+  canvas,
+  $("clip"),
+  (blob, ext) => {
+    saveUrl = URL.createObjectURL(blob);
+    popup(
+      "영상 저장",
+      '<video class="result" playsinline muted controls src="' +
+        saveUrl +
+        '"></video><p>무음 · ' +
+        ext.toUpperCase() +
+        " · " +
+        (blob.size / 1048576).toFixed(1) +
+        ' MB</p><a id="clipFile" class="wide pink" href="' +
+        saveUrl +
+        '" download="Mira-' +
+        Date.now() +
+        "." +
+        ext +
+        '">' +
+        icon("save") +
+        " 영상 다운로드</a>",
+    );
+  },
+  toast,
+);
+$("clip").onclick = () => {
+  if (clip.active) {
+    clip.stop();
+    return;
+  }
+  if (comparing || tracker.pending) return toast("원본 비교를 끄고 보정이 준비된 뒤 녹화해 주세요.");
+  cancelTimer();
+  clip.start();
+};
+document.addEventListener(
+  "click",
+  (e) => {
+    if (
+      clip.active &&
+      e.target.closest(
+        "#modes,.links,#capture,#strip,#history,#inspect,#reset,#ratio,#timer,#off,#import,#captureSet,#linkSet,#sendSet,#firstSet,#trash,#empty",
+      )
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      toast("녹화를 마친 뒤 사용할 수 있어요.");
+    }
+  },
+  true,
+);
 function stopVideo(restore = true) {
+  clip.stop();
   streamID++;
   cancelTimer();
   if (stream) {
@@ -299,7 +377,11 @@ function stopVideo(restore = true) {
     video.srcObject = null;
     source = lastPhoto;
     sample = lastIndex;
-    if (restore && source) replaceSource(source, sample);
+    if (restore && source) {
+      past = [];
+      future = [];
+      update();
+    }
   }
 }
 async function camera() {
@@ -315,7 +397,7 @@ async function camera() {
     return;
   }
   if (stream) front = !front;
-  stopVideo();
+  stopVideo(false);
   const id = ++streamID;
   try {
     const result = await navigator.mediaDevices.getUserMedia({
@@ -337,7 +419,9 @@ async function camera() {
     await video.play();
     if (id !== streamID) return;
     source = video;
-    state = { ...initial(), mirror: front, look: state.look, strength: state.strength };
+    state = { ...state, mirror: front };
+    // Pins were set for the previous photo. Keep the shape values and re-acquire on the camera.
+    for (const s of Object.values(state.shapes)) delete s.pin;
     past = [];
     future = [];
     comparing = false;
@@ -355,6 +439,7 @@ async function camera() {
   } catch {
     if (id === streamID) {
       stopVideo();
+      update();
       toast("카메라 권한과 연결을 확인해 주세요. 사진 열기도 가능해요.");
     }
   }
@@ -403,10 +488,29 @@ $("guide").onclick = () => {
   press($("guide"), grid);
   render();
 };
-$("mirror").onclick = () => change(() => (state.mirror = !state.mirror));
+$("mirror").onclick = () =>
+  change(() => {
+    state.mirror = !state.mirror;
+    for (const s of Object.values(state.shapes)) if (s.pin) s.pin[0] = 1 - s.pin[0];
+  });
 const ratios = [0, 0.75, 1, 9 / 16, 4 / 3];
 $("ratio").onclick = () =>
-  change(() => (state.ratio = ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length]));
+  change(() => {
+    const sw = source.videoWidth || source.naturalWidth || source.width;
+    const sh = source.videoHeight || source.naturalHeight || source.height;
+    const crop = (ratio) => {
+      const w = Math.min(sw, sh * (ratio || sw / sh));
+      return [w, w / (ratio || sw / sh)];
+    };
+    const old = crop(state.ratio);
+    state.ratio = ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length];
+    const next = crop(state.ratio);
+    for (const [key, s] of Object.entries(state.shapes)) {
+      if (!s.pin) continue;
+      s.pin = s.pin.map((v, i) => ((v - 0.5) * old[i]) / next[i] + 0.5);
+      if (s.pin.some((v) => v < 0 || v > 1)) delete state.shapes[key];
+    }
+  });
 $("compare").onclick = () => {
   comparing = !comparing;
   render();
@@ -493,7 +597,13 @@ function bindRanges() {
       if (!before) before = snapshot();
       const key = el.dataset.key;
       if (/^a[0-5]$/.test(key)) (mode === "lab" ? lab : state.adjust)[+key.slice(1)] = +el.value;
-      else state[key] = +el.value;
+      else if (key === "amount") state.effects[selectedFx] = +el.value;
+      else if (regionChoice()) {
+        state.shapes[part] ??= shapeDefault();
+        const s = state.shapes[part];
+        s[key] = +el.value;
+        document.querySelector("[data-region=" + part + "]").classList.toggle("modified", !!nonzero(s));
+      } else state[key] = +el.value;
       fill(el);
       comparing = false;
       render();
@@ -508,8 +618,12 @@ let dragging = false;
 function place(e) {
   if (!dragging) return;
   const r = canvas.getBoundingClientRect();
-  state.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  state.y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+  state.shapes[part] ??= shapeDefault();
+  const s = state.shapes[part];
+  s.pin = [
+    Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+    Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+  ];
   render();
 }
 canvas.onpointerdown = (e) => {
@@ -639,9 +753,8 @@ function filters() {
 }
 function controls() {
   const hints = {
-    beauty: "화면 전체를 부드럽게 하고 중간 밝기를 살려요.",
-    body: "사진을 눌러 중심을 옮기세요. 원 안의 배경도 함께 변해요.",
-    stars: "빛과 장식을 사진 위에 더해요.",
+    beauty: "블러셔와 눈밑 펄은 얼굴을 따라가요.",
+    stars: "효과를 겹쳐 보세요. 선택한 효과를 다시 누르면 꺼져요.",
     adjust: "필터 위에 적용하는 색 조정이에요.",
   };
   const title = { beauty: "뷰티", body: "체형", stars: "효과", adjust: "조정" }[tool];
@@ -653,13 +766,12 @@ function controls() {
   if (tool === "adjust")
     html += labels.map((name, i) => slider(name, "a" + i, state.adjust[i], i === 5 ? 0 : -100)).join("");
   if (tool === "beauty")
-    html += slider("부드러움", "soft", state.soft, 0) + slider("광채", "glow", state.glow, 0);
-  if (tool === "body")
     html +=
-      slider("폭", "width", state.width) +
-      slider("길이", "height", state.height) +
-      slider("범위", "radius", state.radius, 7, 65);
+      Object.entries(beautyFields)
+        .map(([key, title]) => slider(title, key, state[key], 0))
+        .join("") + '<div id="faceStatus" role="status"></div>';
   if (tool === "stars") {
+    if (!Object.hasOwn(state.effects, selectedFx)) selectedFx = Object.keys(state.effects).at(-1) || "none";
     html +=
       '<div class="fx">' +
       [
@@ -674,7 +786,9 @@ function controls() {
             '<button data-fx="' +
             fx +
             '" aria-pressed="' +
-            (state.fx === fx) +
+            (selectedFx === fx || Object.hasOwn(state.effects, fx)) +
+            '" data-selected="' +
+            (selectedFx === fx) +
             '">' +
             icon(ic) +
             title +
@@ -682,17 +796,37 @@ function controls() {
         )
         .join("") +
       "</div>" +
-      slider("강도", "amount", state.amount, 0);
+      (selectedFx === "none"
+        ? ""
+        : slider(effectLabels[selectedFx], "amount", state.effects[selectedFx], 0));
   }
-  $("panel").innerHTML = html + "</div>";
-  for (const b of $all("[data-fx]")) b.onclick = () => change(() => (state.fx = b.dataset.fx));
+  $("panel").innerHTML =
+    html +
+    '</div><div class="toSet"><button class="wide" id="captureSet">' +
+    icon("layers") +
+    " 전체 프리셋 저장</button></div>";
+  $("captureSet").onclick = () => openStudio();
+  for (const b of $all("[data-fx]"))
+    b.onclick = () =>
+      change(() => {
+        const fx = b.dataset.fx;
+        if (fx === "none") {
+          state.effects = {};
+          selectedFx = "none";
+        } else if (selectedFx === fx) {
+          delete state.effects[fx];
+          selectedFx = "none";
+        } else {
+          selectedFx = fx;
+          state.effects[fx] ??= 65;
+        }
+      });
   $("clearTool").onclick = () =>
     change(() => {
       const fields = {
-        beauty: ["soft", "glow"],
-        body: ["width", "height", "radius", "x", "y"],
+        beauty: Object.keys(beautyFields),
         adjust: ["adjust"],
-        stars: ["fx", "amount"],
+        stars: ["effects"],
       };
       for (const k of fields[tool]) state[k] = initial()[k];
     });
@@ -707,7 +841,7 @@ function addCustom(look) {
     .map((l) => recipe(l.name, l.values));
   const stored = !isCube && write("looks", saved);
   category = "내 필터";
-  mode = "edit";
+  if (mode === "lab") mode = "edit";
   tool = "filters";
   change(() => {
     state.look = id;
@@ -739,8 +873,9 @@ function labView() {
     escapeText(labName) +
     '">' +
     labels.map((name, i) => slider(name, "a" + i, lab[i], i === 5 ? 0 : -100)).join("") +
-    '<p class="hint">색 설정만 저장해요. 사진과 체형 보정은 포함되지 않아요.</p></div>' +
+    '<button id="allFromLab" class="wide">보정과 함께 프리셋 만들기</button></div>' +
     '<div class="labBottom"><button id="json">JSON ↓</button><button id="cube">CUBE ↓</button><button id="apply" class="pink">저장 후 적용</button></div>';
+  $("allFromLab").onclick = () => openStudio();
   $("lookName").oninput = (e) => (labName = e.target.value);
   $("clearLab").onclick = () => {
     lab = [...blank];
@@ -773,14 +908,396 @@ $("lookFile").onchange = async (e) => {
     if (!/\.(cube|json)$/i.test(file.name)) throw Error("미라 JSON 또는 3D CUBE를 선택해 주세요.");
     if (file.size > 12 * 1024 * 1024) throw Error("12 MB 이하의 파일을 선택해 주세요.");
     const text = await file.text();
-    const look = /\.cube$/i.test(file.name) ? parseCube(text) : parseLook(text);
-    if (stream) snapVideoOnly();
-    addCustom(look);
+    const look = /\.cube$/i.test(file.name) ? parseCube(text) : openLook(text);
+    if (look.version === 2) openStudio(look);
+    else addCustom(look);
   } catch (err) {
     toast(err.message);
   }
 };
+function regionChoice() {
+  return mode !== "lab" && tool === "body" ? part : null;
+}
+function currentRegion() {
+  return state.shapes[part] || shapeDefault();
+}
+function refreshRegions() {
+  const overlay = $("regions");
+  if (!regionChoice() || comparing) {
+    overlay.replaceChildren();
+    return;
+  }
+  const s = currentRegion();
+  const boxes = regionsFor(part, s, tracker.map);
+  while (overlay.children.length > boxes.length) overlay.lastElementChild.remove();
+  while (overlay.children.length < boxes.length) overlay.append(document.createElement("i"));
+  boxes.forEach(({ x, y, rx, ry, angle }, i) => {
+    const el = overlay.children[i];
+    el.style.cssText =
+      "left:" +
+      x * 100 +
+      "%;top:" +
+      y * 100 +
+      "%;width:" +
+      rx * 200 +
+      "%;height:" +
+      (ry * 200 * canvas.width) / canvas.height +
+      "%;transform:translate(-50%,-50%) rotate(" +
+      angle +
+      "rad)";
+  });
+  const status = $("tracking");
+  if (!status) return;
+  const label = s.pin
+    ? "직접 지정"
+    : part === "free"
+      ? "자유 조절"
+      : boxes.length
+        ? stream
+          ? "추적 중"
+          : "자동 감지"
+        : tracker.pending
+          ? "위치 찾는 중"
+          : tracker.failed
+            ? "수동 모드"
+            : "위치 미감지";
+  status.textContent = label;
+  status.classList.toggle("locked", !!boxes.length);
+  $("placeNote").textContent = s.pin
+    ? "눌러서 이동 · 자동으로 돌아가려면 재탐색"
+    : !boxes.length
+      ? "보정할 위치를 사진에서 눌러 주세요."
+      : "사진을 누르면 위치를 직접 정할 수 있어요.";
+  $("rescan").title = s.pin ? "자동 위치로 돌아가기" : "위치 다시 찾기";
+}
+function regionPanel() {
+  const s = currentRegion();
+  const chips = Object.entries(parts)
+    .map(
+      ([key, label]) =>
+        '<button data-region="' +
+        key +
+        '" aria-pressed="' +
+        (key === part) +
+        '" class="' +
+        (nonzero(state.shapes[key]) ? "modified" : "") +
+        '">' +
+        label +
+        "</button>",
+    )
+    .join("");
+  $("panel").innerHTML =
+    heading(
+      "부위 보정",
+      '<span id="tracking" role="status"></span>' +
+        button("rescan", "target", "자동 위치 찾기") +
+        button("clearTool", "reset", "선택한 부위 초기화"),
+    ) +
+    '<div class="partTabs">' +
+    chips +
+    '</div><div class="controls partControls">' +
+    slider("폭", "width", s.width) +
+    slider("길이", "height", s.height) +
+    slider("범위", "radius", s.radius, 35, 200) +
+    '<div class="shapeInfo"><span id="placeNote"></span><button id="wipeBody">전체 초기화</button></div></div>' +
+    '<div class="toSet"><button class="wide" id="captureSet">' +
+    icon("layers") +
+    " 전체 프리셋 저장</button></div>";
+  for (const el of $all("[data-region]"))
+    el.onclick = () => {
+      part = el.dataset.region;
+      comparing = false;
+      update();
+    };
+  const tabs = document.querySelector(".partTabs"),
+    selected = tabs.querySelector("[aria-pressed=true]");
+  tabs.scrollLeft = selected.offsetLeft - (tabs.clientWidth - selected.offsetWidth) / 2;
+  $("rescan").onclick = () =>
+    change(() => {
+      if (state.shapes[part]) delete state.shapes[part].pin;
+      tracker.reset();
+    });
+  $("clearTool").onclick = () =>
+    change(() => {
+      delete state.shapes[part];
+    });
+  $("wipeBody").onclick = () =>
+    change(() => {
+      state.shapes = {};
+    });
+  $("captureSet").onclick = () => openStudio();
+}
+const archive = new Map();
+const presets = [];
+let seq = 0;
+for (const item of read("presets")) {
+  try {
+    const entry = { ...parsePreset(item), item, id: "user" + seq++ };
+    presets.push(entry);
+    archive.set(entry.id, entry);
+  } catch {}
+}
+function restoreSettings(entry) {
+  const s = settingsFor(entry);
+  state = { ...state, ...s, look: entry.id };
+}
+function applySet(entry) {
+  if (mode === "lab") mode = "edit";
+  tool = "mix";
+  change(() => restoreSettings(entry));
+}
+function storeSet(item) {
+  const entry = { ...parsePreset(item), item, id: "user" + seq++ };
+  presets.unshift(entry);
+  archive.set(entry.id, entry);
+  const ok = write(
+    "presets",
+    presets.map((p) => p.item),
+  );
+
+  $("dialog").close();
+  inLibrary = true;
+  applySet(entry);
+  toast(ok ? "내 프리셋에 저장했어요." : "브라우저 저장 공간이 부족해요. 파일로 내려받아 주세요.");
+}
+function summary(settings) {
+  const tags = ["색감"];
+  if (Object.keys(beautyFields).some((k) => (settings.beauty || settings)[k])) tags.push("뷰티");
+  const labels = Object.keys(settings.shapes)
+    .filter((k) => nonzero(settings.shapes[k]))
+    .map((k) => parts[k]);
+  tags.push(...labels);
+  for (const [fx, amount] of Object.entries(settings.effects)) if (amount) tags.push(effectLabels[fx]);
+  return tags;
+}
+function mixPanel() {
+  const entries = inLibrary ? presets : starterPresets;
+  const card = (entry) =>
+    '<button class="mixCard" aria-pressed="' +
+    (entry.id === state.look) +
+    '" data-preset="' +
+    entry.id +
+    '">' +
+    '<div class="mixCover">' +
+    (entry.cover
+      ? '<img src="assets/' + entry.cover + '.webp" alt="">'
+      : '<canvas aria-hidden="true"></canvas>') +
+    (entry.id === state.look ? "<i>" + icon("check") + "</i>" : "") +
+    "</div><span>" +
+    escapeText(entry.name) +
+    "</span><small>" +
+    summary(entry.settings).join(" · ") +
+    "</small></button>";
+  $("panel").innerHTML =
+    heading(
+      "프리셋",
+      button("import", "upload", "프리셋 가져오기") + button("sendSet", "share", "현재 보정 공유"),
+    ) +
+    '<div class="setTabs"><button id="packs" aria-pressed="' +
+    !inLibrary +
+    '">추천</button><button id="library" aria-pressed="' +
+    inLibrary +
+    '">내 프리셋 ' +
+    presets.length +
+    "</button>" +
+    (presets.some((p) => p.id === state.look) ? button("trash", "trash", "이 프리셋 삭제") : "") +
+    "</div>" +
+    '<div class="mixCards">' +
+    (entries.map(card).join("") ||
+      '<button class="empty" id="firstSet">지금 보정을 첫 프리셋으로 저장해 보세요.</button>') +
+    "</div>" +
+    '<div class="setActions"><button class="wide pink" id="captureSet">' +
+    icon("plus") +
+    ' 지금 보정 저장</button><button class="wide" id="linkSet">' +
+    icon("share") +
+    " 공유</button></div>";
+  $("packs").onclick = () => {
+    inLibrary = false;
+    update();
+  };
+  $("library").onclick = () => {
+    inLibrary = true;
+    update();
+  };
+  $("import").onclick = () => $("lookFile").click();
+  $("captureSet").onclick = () => openStudio();
+  if ($("firstSet")) $("firstSet").onclick = () => openStudio();
+  $("linkSet").onclick = $("sendSet").onclick = () => openStudio();
+  if ($("trash"))
+    $("trash").onclick = () => {
+      popup(
+        "이 프리셋을 삭제할까요?",
+        "<p>" +
+          escapeText(current().name) +
+          ' · 지금 편집 중인 사진은 유지됩니다.</p><button id="confirmDelete" class="wide pink">삭제</button>',
+      );
+      $("confirmDelete").onclick = () => {
+        const idx = presets.findIndex((p) => p.id === state.look);
+        if (idx !== -1) presets.splice(idx, 1);
+        const ok = write(
+          "presets",
+          presets.map((p) => p.item),
+        );
+        $("dialog").close();
+        update();
+        if (!ok) toast("브라우저에 삭제를 반영할 수 없어요.");
+      };
+    };
+  for (const b of $all("[data-preset]")) {
+    const entry = entries.find((e) => e.id === b.dataset.preset);
+    b.onclick = () => applySet(entry);
+    const cv = b.querySelector("canvas");
+    if (cv && source)
+      draw(cv, source, { ...entry.settings, ratio: 1, mirror: state.mirror }, entry, false, 180);
+  }
+}
+function openStudio(incoming = null) {
+  const fromLab = mode === "lab";
+  const defaultName =
+    incoming?.name ??
+    (fromLab
+      ? labName.trim() || "My Look"
+      : current().settings
+        ? current().name
+        : current().name.slice(0, 26) + " Mix");
+  const draft = (include = true) =>
+    makePreset(
+      $("setName").value,
+      fromLab ? { ...state, strength: 100 } : state,
+      fromLab ? { values: lab } : current(),
+      include,
+    );
+  popup(
+    incoming ? "받은 프리셋" : "전체 프리셋",
+    '<div id="presetEditor"><div class="miniLook"><canvas id="smallShot"></canvas><div><label for="setName">프리셋 이름</label><input id="setName" placeholder="이름 입력" maxlength="32" value="' +
+      escapeText(defaultName) +
+      '"><div id="tagline"></div></div></div>' +
+      '<label class="keep"><input type="checkbox" id="withShape" checked> 얼굴·체형 보정 포함</label>' +
+      '<p id="shareNotice"></p><div role="status" id="setAlert"></div>' +
+      '<button class="pink wide" id="keepSet">' +
+      (incoming ? "내 프리셋에 저장 후 적용" : "내 프리셋에 저장") +
+      "</button>" +
+      '<div class="sharing"><button id="copySet">' +
+      icon("link") +
+      '링크 복사</button><button id="exportSet">' +
+      icon("save") +
+      '파일</button><button id="shareSet">' +
+      icon("share") +
+      "공유</button></div></div>",
+  );
+  const build = () => {
+    if (!incoming) return draft($("withShape").checked);
+    const item = { ...incoming, name: safeName($("setName").value) };
+    if (!$("withShape").checked) item.shapes = {};
+    return item;
+  };
+  const error = (message) => {
+    $("setAlert").textContent = message;
+  };
+  const show = () => {
+    const item = build(),
+      preview = parsePreset(item);
+    const pinned = Object.values(item.shapes).some((s) => s.pin);
+    $("tagline").textContent = summary(item).join(" · ");
+    $("shareNotice").textContent =
+      "사진과 자동 추적 좌표는 공유되지 않아요." +
+      (pinned ? " 직접 지정한 위치는 포함돼요." : "") +
+      (item.color.rgb ? " CUBE가 포함되어 파일로만 공유할 수 있어요." : "");
+    $("copySet").disabled = !!item.color.rgb;
+    draw(
+      $("smallShot"),
+      source,
+      { ...preview.settings, ratio: state.ratio, mirror: state.mirror },
+      preview,
+      false,
+      300,
+      tracker.map,
+    );
+  };
+  const link = (item) =>
+    linkFor(item, location.protocol === "https:" ? location.href : "https://ore-o.github.io/mira-camera/");
+  const file = (item) =>
+    new File(
+      [JSON.stringify(item, null, 2)],
+      "Mira-" + item.name.replace(/[^가-힣a-z0-9 _-]/gi, "") + ".json",
+      { type: "application/json" },
+    );
+  async function copy(url) {
+    if (navigator.clipboard?.writeText)
+      try {
+        await navigator.clipboard.writeText(url);
+        error("프리셋 링크를 복사했어요.");
+        return;
+      } catch {}
+    error("링크를 길게 눌러 복사하세요.");
+    let text = $("shareText");
+    if (!text) {
+      text = document.createElement("input");
+      text.id = "shareText";
+      text.readOnly = true;
+      $("setAlert").after(text);
+    }
+    text.value = url;
+    text.focus();
+    text.select();
+  }
+  async function action(id) {
+    const item = build();
+    if (id === "keepSet") return storeSet(item);
+    if (id === "exportSet") {
+      const f = file(item);
+      download(f, f.name);
+      return;
+    }
+    const url = link(item);
+    if (id === "copySet") return copy(url);
+    if (navigator.share) {
+      const data = url ? { title: item.name + " · Mira", url } : { files: [file(item)] };
+      if (!navigator.canShare || navigator.canShare(data)) {
+        try {
+          await navigator.share(data);
+          return;
+        } catch (e) {
+          if (e.name === "AbortError") return;
+        }
+      }
+    }
+    if (url) return copy(url);
+    const f = file(item);
+    download(f, f.name);
+    error("파일을 저장한 뒤 전송해 주세요.");
+  }
+  for (const id of ["keepSet", "copySet", "exportSet", "shareSet"])
+    $(id).onclick = () => action(id).catch((e) => error(e.message));
+  $("withShape").onchange = () => {
+    try {
+      show();
+    } catch (e) {
+      error(e.message);
+    }
+  };
+  try {
+    show();
+  } catch (e) {
+    error(e.message);
+  }
+}
+function receiveLink() {
+  if (!location.hash.startsWith("#look=") || !source) return;
+  try {
+    const item = readLink(location.hash);
+    history.replaceState(null, "", location.pathname + location.search);
+    openStudio(item);
+  } catch {
+    toast("유효한 미라 프리셋 링크인지 확인해 주세요.");
+  }
+}
+window.addEventListener("hashchange", receiveLink);
+
 function update() {
+  const cards = document.querySelector(".mixCards");
+  const sx = cards?.scrollLeft || 0,
+    sy = cards?.scrollTop || 0;
   const rail = document.querySelector(".looks"),
     scroll = rail?.scrollLeft || 0,
     top = rail?.scrollTop || 0;
@@ -795,12 +1312,19 @@ function update() {
   $("live").title = stream ? "카메라 전환" : "카메라 켜기";
   $("live").setAttribute("aria-label", $("live").title);
   if (mode === "lab") labView();
+  else if (tool === "mix") mixPanel();
+  else if (tool === "body") regionPanel();
   else if (tool === "filters") filters();
   else controls();
   if (rail && document.querySelector(".looks")) {
     const next = document.querySelector(".looks");
     next.scrollLeft = scroll;
     next.scrollTop = top;
+  }
+  if (cards && document.querySelector(".mixCards")) {
+    const next = document.querySelector(".mixCards");
+    next.scrollLeft = sx;
+    next.scrollTop = sy;
   }
   strip();
   bindRanges();
@@ -809,9 +1333,12 @@ function update() {
 }
 $("save").onclick = () => {
   if (!source) return;
+  tracker.update(source, state, regionChoice(), !!stream);
+  if (tracker.pending && (state.blush || state.glitter || Object.values(state.shapes).some(nonzero)))
+    return toast("보정 위치를 찾은 다음 저장해 주세요.");
   if (stream) snap();
   const result = document.createElement("canvas");
-  draw(result, source, mode === "lab" ? labState() : state, active(), false, 2560);
+  draw(result, source, mode === "lab" ? labState() : state, active(), false, 2560, tracker.map);
   result.toBlob(
     (blob) => {
       if (!blob) return toast("사본을 만들 수 없어요.");
@@ -837,4 +1364,15 @@ $("save").onclick = () => {
     0.95,
   );
 };
-chooseSample(0);
+const demo = new URLSearchParams(location.search).get("try");
+chooseSample(demo === "body" ? 3 : 0).then(() => {
+  if (demo === "face" || demo === "body") {
+    const isFace = demo === "face";
+    part = isFace ? "eyes" : "thighs";
+    tool = isFace ? "beauty" : "body";
+    mode = isFace ? "camera" : "edit";
+    restoreSettings(starterPresets[isFace ? 0 : 4]);
+    update();
+  }
+  receiveLink();
+});

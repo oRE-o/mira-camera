@@ -1,0 +1,3 @@
+docs/vendor/mediapipe/*.js -diff linguist-vendored
+docs/vendor/mediapipe/*.task binary
+docs/vendor/mediapipe/*.wasm binary

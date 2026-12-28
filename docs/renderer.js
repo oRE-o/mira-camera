@@ -1,28 +1,43 @@
 import { recolor } from "./color.js";
 
-function warp(frame, { x, y, radius, width, height }) {
+import { regionsForState } from "./regions.js";
+
+function warp(frame, { x, y, rx, ry, angle, width, height }) {
   if (!width && !height) return;
-  const { width: w, height: h, data: d } = frame,
-    src = d.slice();
-  const rx = (w * radius) / 100,
-    ry = rx * 0.83,
-    cx = x * w,
-    cy = y * h;
-  for (let j = Math.max(0, Math.floor(cy - ry)); j < Math.min(h, cy + ry); j++) {
-    const dy = (j - cy) / ry;
-    for (let i = Math.max(0, Math.floor(cx - rx)); i < Math.min(w, cx + rx); i++) {
-      const dx = (i - cx) / rx,
-        weight = 1 - dx * dx - dy * dy;
+  const { width: w, height: h, data: d } = frame;
+  rx *= w;
+  ry *= w;
+  const cx = x * w,
+    cy = y * h,
+    co = Math.cos(angle),
+    sn = Math.sin(angle);
+  const bx = Math.hypot(rx * co, ry * sn),
+    by = Math.hypot(rx * sn, ry * co);
+  const left = Math.max(0, Math.floor(cx - bx) - 1),
+    top = Math.max(0, Math.floor(cy - by) - 1);
+  const right = Math.min(w, Math.ceil(cx + bx) + 2),
+    bottom = Math.min(h, Math.ceil(cy + by) + 2);
+  const span = (right - left) * 4;
+  if (!span || bottom <= top) return;
+  const src = new Uint8ClampedArray(span * (bottom - top));
+  for (let j = top; j < bottom; j++)
+    src.set(d.subarray((j * w + left) * 4, (j * w + right) * 4), (j - top) * span);
+  for (let j = top; j < bottom; j++) {
+    for (let i = left; i < right; i++) {
+      const dx = (i - cx) * co + (j - cy) * sn,
+        dy = (j - cy) * co - (i - cx) * sn;
+      const weight = 1 - (dx / rx) ** 2 - (dy / ry) ** 2;
       if (weight <= 0) continue;
-      const xx = Math.min(w - 1, Math.max(0, i - (i - cx) * weight * weight * width * 0.004));
-      const yy = Math.min(h - 1, Math.max(0, j - (j - cy) * weight * weight * height * 0.004));
+      const k = weight * weight * 0.0042;
+      const xx = Math.min(right - 1, Math.max(left, i - k * (dx * width * co - dy * height * sn)));
+      const yy = Math.min(bottom - 1, Math.max(top, j - k * (dx * width * sn + dy * height * co)));
       const a = xx | 0,
         b = yy | 0,
         f = xx - a,
         g = yy - b;
-      const p = 4 * (b * w + a),
-        q = a < w - 1 ? p + 4 : p,
-        step = b < h - 1 ? w * 4 : 0;
+      const p = (b - top) * span + 4 * (a - left),
+        q = a < right - 1 ? p + 4 : p,
+        step = b < bottom - 1 ? span : 0;
       for (let c = 0; c < 3; c++) {
         d[4 * (j * w + i) + c] =
           (1 - g) * ((1 - f) * src[p + c] + f * src[q + c]) +
@@ -45,7 +60,7 @@ function effects(ctx, state, w, h) {
   }
   ctx.globalAlpha = amount / 100;
   if (fx === "stars" || fx === "bubbles") {
-    let seed = 21;
+    let seed = fx === "stars" ? 21 : 108;
     const random = () => {
       seed = (seed * 16807) % 2147483647;
       return seed / 2147483647;
@@ -90,7 +105,7 @@ function effects(ctx, state, w, h) {
   }
   ctx.restore();
 }
-export function draw(canvas, source, state, look, original = false, limit = 1152) {
+export function draw(canvas, source, state, look, original = false, limit = 1152, map = {}) {
   const sw = source.videoWidth || source.naturalWidth || source.width,
     sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw || !sh) return;
@@ -116,8 +131,59 @@ export function draw(canvas, source, state, look, original = false, limit = 1152
   ctx.restore();
   if (original) return;
   const frame = ctx.getImageData(0, 0, w, h);
-  warp(frame, state);
+  for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region);
   recolor(frame.data, look, state.strength, state.adjust, state.glow);
   ctx.putImageData(frame, 0, 0);
-  effects(ctx, state, w, h);
+  makeup(ctx, map, state, w, h);
+  if (state.soft) effects(ctx, { soft: state.soft, amount: 0 }, w, h);
+  for (const fx of ["light", "vignette", "bubbles", "stars"]) {
+    if (state.effects[fx]) effects(ctx, { fx, amount: state.effects[fx] }, w, h);
+  }
+}
+
+function makeup(ctx, map, state, w, h) {
+  if (!map.face || (!state.blush && !state.glitter)) return;
+  const face = map.face[0],
+    eyes = map.eyes;
+  if (!eyes || eyes.length < 2) return;
+  const scale = (face.rx * w) / 0.9;
+  ctx.save();
+  ctx.translate(((eyes[0].x + eyes[1].x) * w) / 2, ((eyes[0].y + eyes[1].y) * h) / 2);
+  ctx.rotate(face.angle);
+  ctx.scale(scale, scale);
+  for (const sign of [-1, 1]) {
+    if (state.blush) {
+      ctx.save();
+      ctx.globalAlpha = state.blush * 0.006;
+      ctx.globalCompositeOperation = "soft-light";
+      ctx.translate(sign * 0.285, 0.166);
+      ctx.scale(1, 0.6);
+      const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.216);
+      gradient.addColorStop(0, "#ff245c");
+      gradient.addColorStop(1, "#ff547700");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-0.22, -0.22, 0.44, 0.44);
+      ctx.restore();
+    }
+    if (state.glitter) {
+      ctx.globalAlpha = state.glitter / 100;
+      ctx.fillStyle = "#fff6fe";
+      for (const [pos, y, r] of [
+        [0.244, 0.113, 0.009],
+        [0.3, 0.099, 0.026],
+        [0.35, 0.071, 0.012],
+        [0.328, 0.144, 0.006],
+      ]) {
+        const x = pos * sign;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y);
+        ctx.quadraticCurveTo(x, y, x, y - r * 1.28);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.quadraticCurveTo(x, y, x, y + r * 1.28);
+        ctx.quadraticCurveTo(x, y, x - r, y);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
 }

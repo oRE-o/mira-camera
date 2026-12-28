@@ -1,0 +1,136 @@
+// Centers use frame fractions. Both radii use fractions of frame width.
+// The axes follow the line of the eyes, shoulders or the individual limb.
+export const parts = {
+  face: "얼굴",
+  eyes: "눈",
+  jaw: "턱선",
+  nose: "코",
+  lips: "입술",
+  shoulders: "어깨",
+  chest: "가슴",
+  waist: "허리",
+  hips: "골반",
+  arms: "팔",
+  thighs: "허벅지",
+  calves: "종아리",
+  free: "자유",
+};
+export const faceParts = Object.keys(parts).slice(0, 5);
+export const shapeDefault = () => ({ width: 0, height: 0, radius: 100 });
+export const nonzero = (s) => s && (s.width !== 0 || s.height !== 0);
+const mix = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const tilt = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+function level(a, b) {
+  return a[0] < b[0] ? tilt(a, b) : tilt(b, a);
+}
+export function locate({ face: f, pose: p }, aspect) {
+  const map = {};
+  const at = (points, k) => [points[k][0], points[k][1] / aspect];
+  function put(key, [x, y], rx, ry, angle = 0) {
+    if (x < 0 || x > 1 || y < 0 || y * aspect > 1 || rx < 0.004 || ry < 0.004 || rx > 1.5 || ry > 1.5)
+      return;
+    map[key] ??= [];
+    map[key].push({ x, y: y * aspect, rx, ry, angle });
+  }
+  function facePoints(l, r, top, chin, eyes, nose, mouth) {
+    const w = distance(l, r),
+      h = distance(top, chin),
+      a = level(l, r);
+    put("face", mix(top, chin), w * 0.9, h * 0.78, a);
+    put("jaw", mix(mix(l, r), chin, 0.66), w * 0.68, h * 0.36, a);
+    put("nose", nose, w * 0.205, w * 0.205, a);
+    put("lips", mouth, w * 0.3, w * 0.14, a);
+    for (const e of eyes) put("eyes", e, w * 0.21, w * 0.155, a);
+  }
+  if (f) {
+    const pt = (i) => at(f, i);
+    facePoints(
+      pt(234),
+      pt(454),
+      pt(10),
+      pt(152),
+      [mix(pt(33), pt(133)), mix(pt(263), pt(362))],
+      pt(1),
+      mix(pt(13), pt(14)),
+    );
+  }
+  if (!p) return map;
+  const pt = (i) => at(p, i);
+  const good = (...ids) => ids.every((i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35));
+  // A full-length pose can have a face too small for Face Landmarker.
+  if (!f && good(0, 2, 5, 7, 8)) {
+    const l = pt(7),
+      r = pt(8),
+      c = mix(l, r),
+      size = distance(l, r);
+    const angle = level(l, r);
+    const shift = (d) => [c[0] - Math.sin(angle) * size * d, c[1] + Math.cos(angle) * size * d];
+    facePoints(l, r, shift(-0.7), shift(0.72), [pt(2), pt(5)], pt(0), shift(0.29));
+  }
+  if (!good(11, 12)) return map;
+  const s = mix(pt(11), pt(12)),
+    hip = mix(pt(23), pt(24));
+  const torso = distance(s, hip),
+    w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
+  const a = level(pt(11), pt(12));
+  put("shoulders", s, w * 1.13, w * 0.53, a);
+  if (good(23, 24)) {
+    const hw = Math.max(distance(pt(23), pt(24)), w * 0.62);
+    put("chest", mix(s, hip, 0.28), w * 0.94, torso * 0.32, a);
+    put("waist", mix(s, hip, 0.62), Math.max(w * 0.84, hw), torso * 0.32, a);
+    put("hips", hip, Math.max(hw * 1.52, w * 0.95), torso * 0.39, level(pt(23), pt(24)));
+  } else if (w < 0.88) {
+    // Derive upper torso only when the projected center is in-frame.
+    put("chest", [s[0] - Math.sin(a) * w * 0.42, s[1] + Math.cos(a) * w * 0.42], w * 0.87, w * 0.46, a);
+  }
+  for (const side of [0, 1]) {
+    for (const [key, from, to, rx, mid] of [
+      ["arms", 11, 13, 0.32, 0.53],
+      ["thighs", 23, 25, 0.39, 0.46],
+      ["calves", 25, 27, 0.31, 0.46],
+    ]) {
+      if (!good(from + side, to + side)) continue;
+      const start = pt(from + side),
+        end = pt(to + side);
+      put(key, mix(start, end, mid), w * rx, distance(start, end) * 0.69, tilt(start, end) - Math.PI / 2);
+    }
+  }
+  return map;
+}
+export function regionsFor(key, shape, map) {
+  const { radius = 100, width = 0, height = 0, pin } = shape || {};
+  const sizes = {
+    face: [0.38, 0.43],
+    eyes: [0.11, 0.075],
+    jaw: [0.25, 0.14],
+    nose: [0.09, 0.09],
+    lips: [0.14, 0.07],
+    chest: [0.26, 0.15],
+    thighs: [0.13, 0.22],
+    arms: [0.1, 0.19],
+    calves: [0.1, 0.22],
+  };
+  const [rx, ry] = sizes[key] || [0.24, 0.18];
+  const centers = pin
+    ? [{ x: pin[0], y: pin[1], rx, ry, angle: 0 }]
+    : key === "free"
+      ? [{ x: 0.5, y: 0.5, rx, ry, angle: 0 }]
+      : map[key] || [];
+  return centers.map((c) => ({
+    ...c,
+    rx: (c.rx * radius) / 100,
+    ry: (c.ry * radius) / 100,
+    width,
+    height,
+  }));
+}
+export function regionsForState(shapes, map) {
+  return Object.keys(parts).flatMap((k) => (nonzero(shapes[k]) ? regionsFor(k, shapes[k], map) : []));
+}
+export function neededModels(shapes, focused) {
+  const active = Object.keys(parts).filter(
+    (k) => k !== "free" && (nonzero(shapes[k]) || focused === k) && !shapes[k]?.pin,
+  );
+  return [...new Set(active.map((k) => (faceParts.includes(k) ? "face" : "pose")))];
+}

@@ -4,10 +4,13 @@ const pages = { plan: "기획서", research: "비교 조사", format: "필터 �
 const screens = [
   ["camera", "필터를 고르며 촬영"],
   ["filters", "같은 사진으로 비교"],
-  ["body", "수동 체형 보정"],
+  ["body", "부위별 체형 보정"],
   ["stars", "별빛 효과"],
   ["lab", "색을 조합하는 랩"],
   ["export", "JPG 사본 저장"],
+  ["beauty", "얼굴 추적과 눈밑 펄"],
+  ["presets", "여러 보정을 한 번에"],
+  ["sharing", "프리셋 저장과 공유"],
   ["desktop", "가로 화면의 카메라"],
   ["editor", "넓은 화면에서 색 조정"],
 ];
@@ -15,15 +18,15 @@ const gallery = screens
   .map(
     ([name, caption], i) =>
       '<figure class="' +
-      (i > 5 ? "wide" : "") +
+      (i > 8 ? "wide" : i > 5 ? "extra" : "") +
       '"><a href="shots/' +
       name +
       '.jpg"><img alt="' +
       caption +
       '" src="shots/' +
       name +
-      '.jpg"></a><figcaption><b>0' +
-      (i + 1) +
+      '.jpg"></a><figcaption><b>' +
+      String(i + 1).padStart(2, "0") +
       "</b>" +
       caption +
       "</figcaption></figure>",
@@ -41,7 +44,7 @@ for (const [name, label] of Object.entries(pages)) {
   const [top, ...parts] = marked.parse(text).split("<h2>");
   const title = top.match(/<h1>(.*?)<\/h1>/)[1];
   const hero =
-    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.1 &nbsp; &nbsp; ' +
+    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.2 &nbsp; &nbsp; ' +
     label +
     "</small><h1>" +
     title +
@@ -103,7 +106,7 @@ export function printPages() {
   const [platforms, materials] = r.sections[3].split("<table>");
   const pp = [
     [p.hero, p.sections[0], p.sections[1]],
-    [galleryPart.split('<figure class="wide"')[0] + "</div></section>"],
+    [galleryPart.split('<figure class="extra"')[0] + "</div></section>"],
     [
       '<h2>컴퓨터와 태블릿</h2><div class="gallery large"><figure class="wide"' +
         galleryPart.split('<figure class="wide"').slice(1).join('<figure class="wide"') +
@@ -119,7 +122,17 @@ export function printPages() {
     [r.hero, r.sections[0], r.sections[1]],
     [r.sections[2], platforms + "</section>"],
     ["<section><h2>효과를 나누는 기준</h2><table>" + materials, r.sections[4], r.sections[5]],
-    [f.hero, ...f.sections],
+    [
+      f.hero,
+      f.sections[0],
+      '<div class="gallery extras">' +
+        galleryPart.slice(
+          galleryPart.indexOf('<figure class="extra"'),
+          galleryPart.indexOf('<figure class="wide"'),
+        ) +
+        "</div>",
+    ],
+    ["<h2>색 설정과 색상표</h2>", ...f.sections.slice(1)],
   ];
   return wrap(
     "Mira · 셀카 카메라 기획과 비교 조사",
@@ -130,9 +143,9 @@ export function printPages() {
           logo +
           "<b>" +
           (i < 6 ? "기획서" : i < 9 ? "비교 조사" : "필터 규격") +
-          " &nbsp; / &nbsp; 0.1</b><span>" +
+          " &nbsp; / &nbsp; 0.2</b><span>" +
           String(i + 1).padStart(2, "0") +
-          " &nbsp; / &nbsp; 10</span></div>" +
+          " &nbsp; / &nbsp; 11</span></div>" +
           parts.join("") +
           '<div class="foot"><a href="https://ore-o.github.io/mira-camera/">데모 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">github.com/oRE-o/mira-camera</a></div></div>',
       )
