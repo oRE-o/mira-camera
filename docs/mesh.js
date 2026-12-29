@@ -19,16 +19,38 @@ function angleOf([a, b]) {
 function armGuard(arms, scale, span) {
   if (!arms?.length) return null;
   const inner = (span * scale * 0.085) ** 2,
-    outer = (span * scale * 0.16) ** 2;
+    radius = span * scale * 0.16,
+    outer = radius ** 2;
   const bones = arms.map(([[ax, ay], [bx, by]]) => {
     const dx = (bx - ax) * scale,
       dy = (by - ay) * scale;
-    return { x: ax * scale, y: ay * scale, dx, dy, inv: 1 / (dx * dx + dy * dy || 1) };
+    return {
+      x: ax * scale,
+      y: ay * scale,
+      dx,
+      dy,
+      inv: 1 / (dx * dx + dy * dy || 1),
+      left: Math.min(ax, bx) * scale - radius,
+      right: Math.max(ax, bx) * scale + radius,
+      top: Math.min(ay, by) * scale - radius,
+      bottom: Math.max(ay, by) * scale + radius,
+    };
   });
-  return (x, y) => {
+  // One conservative bounding-box test per triangle keeps the inner loop
+  // exact even where two limbs, a sleeve edge and a pin intersect.
+  const nearby = [];
+  function select(left, top, right, bottom) {
+    nearby.length = 0;
+    for (const b of bones) {
+      if (b.right < left || b.bottom < top || b.left > right || b.top > bottom) continue;
+      nearby.push(b);
+    }
+    return nearby.length ? sample : null;
+  }
+  function sample(x, y) {
     let k = 1;
-    for (let i = 0; i < bones.length; i++) {
-      const b = bones[i],
+    for (let i = 0; i < nearby.length; i++) {
+      const b = nearby[i],
         u = x - b.x,
         v = y - b.y;
       const t = clamp((u * b.dx + v * b.dy) * b.inv);
@@ -37,7 +59,8 @@ function armGuard(arms, scale, span) {
       if (sq < outer) k = Math.min(k, ramp(inner, outer, sq));
     }
     return k;
-  };
+  }
+  return select;
 }
 // Horizontal intersections of the observed face oval in the local frame.
 function contourWidth(outline, y, side, base) {
@@ -256,6 +279,7 @@ export function warpMesh(frame, mesh, matte = null) {
     const x1 = Math.min(right - 1, Math.floor(Math.max(a.u, b.u, c.u)));
     const y0 = Math.max(top, Math.ceil(Math.min(a.v, b.v, c.v)));
     const y1 = Math.min(bottom - 1, Math.floor(Math.max(a.v, b.v, c.v)));
+    const sleeves = armMask && armMask(x0, y0, x1, y1);
     const det = (b.u - a.u) * (c.v - a.v) - (b.v - a.v) * (c.u - a.u);
     if (!(det > 1e-8)) continue;
     const kx = (c.v - a.v) / det,
@@ -268,13 +292,14 @@ export function warpMesh(frame, mesh, matte = null) {
       for (let x = x0; x <= x1; x++, m += kx, n += lx) {
         const z = 1 - m - n;
         if (m < -1e-6 || n < -1e-6 || z < -1e-6) continue;
-        const amount = (guard ? gain * guard(x - cx, y - cy) : gain) * (armMask ? armMask(x, y) : 1);
+        const amount = (guard ? gain * guard(x - cx, y - cy) : gain) * (sleeves ? sleeves(x, y) : 1);
         const dx = amount * (z * a.dx + m * b.dx + n * c.dx),
           dy = amount * (z * a.dy + m * b.dy + n * c.dy);
         if (Math.abs(dx) + Math.abs(dy) < 1e-5) continue;
         const u = clamp(x - dx, left, right - 1),
           v = clamp(y - dy, top, bottom - 1);
-        const opacity = matte ? Math.max(matte(x, y), matte(u, v)) : 1;
+        let opacity = matte ? matte(x, y) : 1;
+        if (opacity < 1) opacity = Math.max(opacity, matte(u, v));
         if (!opacity) continue;
         const ox = u | 0,
           oy = v | 0,

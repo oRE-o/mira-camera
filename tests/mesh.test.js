@@ -160,3 +160,37 @@ test("the research fixture measures a held sleeve, optional pin, and moving fabr
   assert.equal(compare(-45, false)[1].stats.button, 223);
   assert.deepEqual(compare(0)[1].stats, { sleeve: 0, button: 0, grid: 0, subject: 0 });
 });
+
+test("an upper-body crop ignores missing, invisible and invalid hip positions", () => {
+  const cropped = { 11: pose[11], 12: pose[12], 13: pose[13], 15: pose[15] };
+  const expected = locate({ pose: cropped }, 0.75);
+  assert.equal(expected.waist, undefined);
+  assert.equal(expected.hips, undefined);
+  assert.equal(expected.chest[0].rig.arms.length, 2);
+  for (const bad of [
+    [0.4, 7, 0.05],
+    [NaN, NaN, 1],
+    [0.5, Infinity, 1],
+  ]) {
+    const actual = locate({ pose: { ...cropped, 23: bad, 24: bad } }, 0.75);
+    assert.deepEqual(actual, expected);
+    for (const k of ["shoulders", "chest", "arms"]) {
+      const [m] = make(k, {}, null, actual);
+      assert.ok(m.gain > 0 && m.vertices.every((p) => Number.isFinite(p.u + p.v)));
+    }
+  }
+});
+
+test("culling distant sleeves has pixel parity with evaluating every arm segment", () => {
+  const crossed = locate(
+    { pose: { ...pose, 13: [0.63, 0.39, 1], 15: [0.34, 0.56, 1], 16: [0.31, 0.4, 1] } },
+    0.75,
+  );
+  const [m] = make("waist", { width: 87, height: -57 }, null, crossed);
+  const ref = pixelGrid();
+  const actual = { ...ref, data: ref.data.slice() };
+  const mask = (x, y) => Math.min(1, Math.max(0, (y + 0.25 * x - 309) / 29));
+  warpMesh(ref, { ...m, armMask: () => m.armMask(0, 0, W, H) }, mask);
+  warpMesh(actual, m, mask);
+  assert.ok(actual.data.every((value, i) => ref.data[i] === value));
+});

@@ -81,7 +81,10 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
   }
   if (!p) return map;
   const pt = (i) => at(p, i);
-  const good = (...ids) => ids.every((i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35));
+  const good = (...ids) =>
+    ids.every(
+      (i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35) && Number.isFinite(p[i][0]) && Number.isFinite(p[i][1]),
+    );
   // A full-length pose can have a face too small for Face Landmarker.
   if (!map.face && good(2, 5) && (maskAssist || !good(0, 7, 8))) {
     upperFace(pt(2), pt(5), good(7, 8) ? distance(pt(7), pt(8)) : 0);
@@ -96,9 +99,11 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
     facePoints(l, r, shift(-0.7), shift(0.72), [pt(2), pt(5)], pt(0), shift(0.29));
   }
   if (!good(11, 12)) return map;
+  // On a tight upper-body crop the model may put invisible hips several
+  // frame heights away. Never let those coordinates set the shoulder span.
   const s = mix(pt(11), pt(12)),
-    hip = mix(pt(23), pt(24));
-  const torso = distance(s, hip),
+    hip = good(23, 24) ? mix(pt(23), pt(24)) : null;
+  const torso = hip ? distance(s, hip) : 0,
     w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
   const a = level(pt(11), pt(12));
   const arms = [];
@@ -110,17 +115,24 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
       if (good(u + side, v + side)) arms.push([pt(u + side), pt(v + side)]);
     }
   }
-  const axis = good(23, 24) && torso > 0.01 ? [s, hip] : null;
+  const axis = hip && torso > 0.01 ? [s, hip] : null;
   const torsoRig = { axis, arms, span: w };
   put("shoulders", s, w * 1.13, w * 0.53, a, { axis, span: w });
-  if (good(23, 24)) {
+  if (axis) {
     const hw = Math.max(distance(pt(23), pt(24)), w * 0.62);
     put("chest", mix(s, hip, 0.28), w * 0.94, torso * 0.32, a, torsoRig);
     put("waist", mix(s, hip, 0.62), Math.max(w * 0.84, hw), torso * 0.32, a, torsoRig);
     put("hips", hip, Math.max(hw * 1.52, w * 0.95), torso * 0.39, level(pt(23), pt(24)), torsoRig);
   } else if (w < 0.88) {
     // Derive upper torso only when the projected center is in-frame.
-    put("chest", [s[0] - Math.sin(a) * w * 0.42, s[1] + Math.cos(a) * w * 0.42], w * 0.87, w * 0.46, a);
+    put(
+      "chest",
+      [s[0] - Math.sin(a) * w * 0.42, s[1] + Math.cos(a) * w * 0.42],
+      w * 0.87,
+      w * 0.46,
+      a,
+      torsoRig,
+    );
   }
   for (const side of [0, 1]) {
     for (const [key, from, to, rx, mid] of [

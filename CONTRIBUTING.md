@@ -31,6 +31,8 @@ node scripts/pdf.js
 cp output/pdf/Mira.pdf docs/Mira.pdf
 ```
 
+`npm run bench:mesh`로 같은 합성 이미지에서 허리와 양쪽 허벅지 변형 시간을 비교할 수 있습니다. 타원과 메쉬는 같은 슬라이더 값에서 이동량이 다릅니다. 각 조건에서 12회 예열 뒤 60회의 중앙값과 95백분위 시간을 표시합니다. 모델 추론, 카메라 입력, 색 변환, 화면 표시를 제외한 Node.js 측정이므로 휴대폰의 전체 프레임 시간과는 다릅니다.
+
 핵심 파일은 색 변환 및 파일 형식의 [color.js](docs/color.js), 사진 처리의 [renderer.js](docs/renderer.js), 편집과 카메라 제어의 [app.js](docs/app.js), 홈 및 갤러리의 [library.js](docs/library.js), 번역과 언어 선택의 [locale.js](docs/locale.js)입니다. 새 필터를 제안할 때는 권한이 있는 예제, 사용 조건, 예상 결과와 실패 사례를 적어 주세요. 개인 사진 없이 합성 샘플로 재현할 수 있습니다.
 
 자동 추적과 배경 분리는 [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web)와 [Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web), [Image Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter)를 별도 워커에서 순차 실행합니다. 얼굴은 3.58 MiB, 자세는 사진용 Full 8.96 MiB, 실시간용 Lite 5.51 MiB이며 인물 분리용 Selfie Segmenter는 244 KiB입니다. 파일 크기는 실행 메모리와 다르며 공통 WebAssembly 런타임이 별도로 필요합니다. 최초 사용 시 필요한 파일만 같은 호스트에서 읽습니다. 브라우저에서 워커나 모델을 실행할 수 없는 경우 직접 위치를 지정합니다. 실시간 성능은 기기에 따라 다릅니다.

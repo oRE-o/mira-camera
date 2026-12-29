@@ -13,6 +13,7 @@
     "check:ui": "node scripts/check-ui.js",
     "check:smart": "node scripts/check-smart.js",
     "check:workflow": "node scripts/check-workflow.js",
+    "bench:mesh": "node scripts/bench-mesh.js",
     "check:mesh": "node scripts/check-mesh.js"
   },
   "devDependencies": {
