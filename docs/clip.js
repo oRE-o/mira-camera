@@ -1,60 +1,134 @@
 import { t } from "./locale.js?v=714";
-// The preview canvas contains the processed image only. It has no UI or microphone track.
+
+// Let the browser choose its own AVC profile before switching containers.
+// A bare video/mp4 request can select VP9 instead of H.264.
+const formats = [
+  "video/mp4;codecs=avc1.42E01E",
+  "video/mp4;codecs=avc1",
+  "video/webm;codecs=vp8",
+  "video/webm",
+  "video/mp4",
+];
+const container = (mime) => mime.split(";")[0].trim().toLowerCase();
+const supported = (type) => type === "video/mp4" || type === "video/webm";
+function closeOutput(stream) {
+  for (const track of stream.getTracks()) track.stop();
+}
+
+// Only capture the processed canvas. Never stop the input camera or request a microphone.
 export function clipRecorder(canvas, button, done, notify) {
-  let rec, clock;
-  const formats = ["video/mp4;codecs=avc1.42E01E", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
-  const mime =
-    globalThis.MediaRecorder &&
-    canvas.captureStream &&
-    formats.find((f) => MediaRecorder.isTypeSupported(f));
-  button.hidden = !mime;
-  function stop() {
-    if (rec?.state === "recording") rec.stop();
+  const Encoder = globalThis.MediaRecorder;
+  let current;
+  let choices = formats.filter((mime) => {
+    if (!Encoder?.isTypeSupported || typeof canvas.captureStream !== "function") return false;
+    try {
+      return Encoder.isTypeSupported(mime);
+    } catch {
+      return false;
+    }
+  });
+  button.hidden = !choices.length;
+  function label(text) {
+    button.title = text;
+    button.setAttribute("aria-label", text);
   }
+  label(t("무음 녹화 시작"));
+
+  function stop() {
+    const job = current;
+    if (!job || job.rec.state === "inactive") return;
+    try {
+      job.rec.stop();
+    } catch {
+      job.fail();
+    }
+  }
+
   function start() {
-    if (!mime || rec) return;
-    const output = canvas.captureStream(24);
+    if (!choices.length || current) return;
+    // A positive support check doesn't guarantee an encoder can start on this device.
+    for (const mime of choices) {
+      let output, rec;
+      try {
+        output = canvas.captureStream(24);
+      } catch {
+        break;
+      }
+      try {
+        rec = new Encoder(output, { mimeType: mime, videoBitsPerSecond: 3500000 });
+        rec.start(1000);
+      } catch {
+        closeOutput(output);
+        continue;
+      }
+      listen(rec, output, mime);
+      return;
+    }
+    notify("이 브라우저에서는 녹화를 시작할 수 없어요.");
+  }
+
+  function listen(rec, output, mime) {
     const chunks = [];
-    const release = () => {
+    let type;
+    const now = performance.now();
+    const tick = () => {
+      const n = Math.floor((performance.now() - now) / 1000);
+      button.textContent =
+        t("정지") + "  " + Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+    };
+    const clock = setInterval(tick, 400);
+    function release() {
+      if (current?.rec !== rec) return false;
+      current = null;
       clearInterval(clock);
-      for (const t of output.getTracks()) t.stop();
+      rec.ondataavailable = null;
+      rec.onerror = null;
+      rec.onstop = null;
+      closeOutput(output);
       document.body.classList.remove("recording");
       button.textContent = t("무음 녹화");
-      button.title = t("무음 녹화 시작");
-      rec = null;
-    };
-    try {
-      rec = new MediaRecorder(output, { mimeType: mime, videoBitsPerSecond: 3500000 });
-      rec.ondataavailable = ({ data }) => {
-        if (data.size) chunks.push(data);
-      };
-      rec.onerror = () => notify("이 기기에서 녹화를 계속할 수 없어요.");
-      rec.onstop = () => {
-        const type = mime.split(";")[0];
-        release();
-        if (chunks.length) done(new Blob(chunks, { type }), type.split("/")[1]);
-        else notify("녹화된 영상이 없어요.");
-      };
-      rec.start(1000);
-      document.body.classList.add("recording");
-      const now = performance.now();
-      button.title = t("녹화 종료");
-      const tick = () => {
-        const n = Math.floor((performance.now() - now) / 1000);
-        button.textContent = t("정지") + "  " + Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
-      };
-      clock = setInterval(tick, 400);
-      tick();
-    } catch {
-      release();
-      notify("이 브라우저에서는 녹화를 시작할 수 없어요.");
+      label(t("무음 녹화 시작"));
+      return true;
     }
+    // Data and stop events can follow an error. Drop the partial clip and
+    // try the other container first the next time the user taps Record.
+    function fail() {
+      if (!release()) return;
+      const same = (f) => container(f) === container(mime);
+      choices = [
+        ...choices.filter((f) => !same(f)),
+        ...choices.filter((f) => same(f) && f !== mime),
+        mime,
+      ];
+      notify("이 기기에서 녹화를 계속할 수 없어요.");
+    }
+    current = { rec, fail };
+    rec.onerror = fail;
+    rec.ondataavailable = ({ data }) => {
+      if (!data.size) return;
+      if (data.type) {
+        const next = container(data.type);
+        if ((type && next !== type) || !supported(next)) return fail();
+        type = next;
+      }
+      chunks.push(data);
+    };
+    rec.onstop = () => {
+      const actual = type || container(rec.mimeType || mime);
+      if (!supported(actual)) return fail();
+      if (!release()) return;
+      if (chunks.length) done(new Blob(chunks, { type: actual }), actual.split("/")[1]);
+      else notify("녹화된 영상이 없어요.");
+    };
+    document.body.classList.add("recording");
+    label(t("녹화 종료"));
+    tick();
   }
   return {
     start,
     stop,
     get active() {
-      return !!rec;
+      return !!current;
     },
   };
 }

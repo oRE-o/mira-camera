@@ -11,7 +11,7 @@ import { icon } from "./icons.js?v=7";
 
 import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=715";
 import { createPresetStore } from "./preset-store.js?v=715";
-import { clipRecorder } from "./clip.js?v=714";
+import { clipRecorder } from "./clip.js?v=716";
 import { createTracker } from "./tracker.js?v=715";
 import { focus, personal, portraitLayers } from "./people.js?v=715";
 import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=715";

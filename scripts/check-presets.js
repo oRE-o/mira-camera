@@ -191,17 +191,51 @@ try {
   );
   console.log("Mirrored live tracking x%", old, await center());
   await shot("live");
-  await click("#clip");
-  await p.waitForSelector(".recording");
-  await p.waitForTimeout(1500);
-  await click("#clip");
-  await p.waitForSelector("#clipFile");
-  await p.waitForFunction(() => document.querySelector("#content video").videoWidth > 100);
-  const [clip] = await Promise.all([p.waitForEvent("download"), click("#clipFile")]);
-  const bytes = await readFile(await clip.path());
-  assert.ok(bytes.length > 1000);
-  console.log("Recorded and decoded", clip.suggestedFilename(), bytes.length);
-  await click("#close");
+  const recordClip = async () => {
+    await click('#clip[aria-label="무음 녹화 시작"]');
+    await p.waitForSelector('.recording #clip[aria-label="녹화 종료"]');
+    await p.waitForTimeout(1500);
+    await click("#clip");
+    await p.waitForSelector("#clipFile");
+    await p.waitForFunction(() => {
+      const video = document.querySelector("#content video");
+      return video.videoWidth > 100 && video.readyState >= 2;
+    });
+    const [clip] = await Promise.all([p.waitForEvent("download"), click("#clipFile")]);
+    const bytes = await readFile(await clip.path());
+    assert.ok(bytes.length > 1000);
+    const ext = clip.suggestedFilename().split(".").pop();
+    if (ext === "mp4") assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
+    else {
+      assert.equal(ext, "webm");
+      assert.equal(bytes.readUInt32BE(), 0x1a45dfa3);
+    }
+    console.log("Recorded and decoded", clip.suggestedFilename(), bytes.length);
+    await click("#close");
+    await p.waitForSelector("#clipFile", { state: "detached" });
+    assert.ok(await p.locator("#video").evaluate((video) => video.srcObject.active));
+    return ext;
+  };
+  const firstFormat = await recordClip();
+  const hasVP8 = await p.evaluate(() => MediaRecorder.isTypeSupported("video/webm;codecs=vp8"));
+  if (firstFormat === "mp4" && hasVP8) {
+    // Refuse only MP4 startup. Chrome still captures and encodes the actual edited preview.
+    await p.evaluate(() => {
+      const start = MediaRecorder.prototype.start;
+      window.outputs = [];
+      MediaRecorder.prototype.start = function (slice) {
+        window.outputs.push(this.stream);
+        if (this.mimeType.startsWith("video/mp4")) throw new DOMException("Busy", "NotSupportedError");
+        return start.call(this, slice);
+      };
+    });
+    assert.equal(await recordClip(), "webm");
+    const tracks = await p.evaluate(() =>
+      window.outputs.map((s) => s.getTracks().map((tr) => [tr.kind, tr.readyState])),
+    );
+    assert.ok(tracks.length >= 2);
+    for (const stream of tracks) assert.deepEqual(stream, [["video", "ended"]]);
+  }
   await click("#snap");
   assert.equal(await p.locator("#video").evaluate((el) => el.srcObject), null);
   await p.goto(base + "?try=face");
