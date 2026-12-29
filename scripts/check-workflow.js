@@ -42,11 +42,21 @@ try {
     await p.screenshot({ path: "tmp/qa/" + n + ".jpg", quality: 90 });
   };
   await p.goto(base + "?lang=ko&page=gallery");
+  const broken = { name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("bad") };
+  await p.setInputFiles("#photoFile", broken);
+  await wait("#message.show");
+  assert.match(await p.innerText("#message"), /열 수 없어요/);
+  assert.equal(await p.locator("[data-local]").count(), 0);
+  assert.equal(await p.locator("body").getAttribute("data-page"), "gallery");
   await p.setInputFiles("#photoFile", ["docs/assets/masked.webp", "docs/assets/duo.webp"]);
   await photo(0);
   await tab("adjust");
   await set("a0", 14);
   await set("a1", 7);
+  await p.setInputFiles("#photoFile", broken);
+  await wait("#message.show");
+  assert.equal(await val("a0"), "14");
+  assert.equal(await val("a1"), "7");
   await tab("body");
   await click("[data-region=face]");
   await wait("#regions i");
@@ -99,7 +109,7 @@ try {
   assert.equal(await p.locator(".draftMark").count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
-    const { writeFile } = await import("./export.js?v=6");
+    const { writeFile } = await import("./export.js?v=6.0");
     const calls = [];
     const sink = {
       begin: (ext, n) => {

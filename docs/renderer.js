@@ -1,7 +1,7 @@
 import { matteAt } from "./smart.js";
 import { recolor } from "./color.js";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=6";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=6.0";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.

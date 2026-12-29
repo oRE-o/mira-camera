@@ -74,9 +74,34 @@ try:
     data=adb("exec-out","cat","/sdcard/Pictures/Mira/"+files[0])
     assert data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9") and len(data)>10000
     print("Offline sample exported to MediaStore",len(data),"bytes")
+    # Verify the system chooser, then cancel. Never choose a recipient.
+    find("Share","공유","共有",tap=True)
+    for _ in range(10):
+        active=shell("dumpsys", "activity", "activities")
+        if any(("ChooserActivity" in line or "intentresolver" in line)
+               and ("ResumedActivity" in line or "topResumedActivity" in line)
+               for line in active.splitlines()):
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("Android chooser did not open")
+    print("Android image chooser opened")
+    shell("input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
+    find("Share","공유","共有")
     shell("input","keyevent","KEYCODE_BACK")
     time.sleep(1)
     find("Save","저장","保存")
+    shell("input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
+    find("Import photos","기기에서 가져오기","端末から選ぶ",tap=True)
+    time.sleep(2)
+    screen("07-picker")
+    find(files[0], files[0][:-4], tap=True)
+    time.sleep(3)
+    find("Save","저장","保存")
+    screen("08-imported")
+    print("Opened the saved photo via the system document picker")
 except Exception:
     screen("error")
     print("\n".join(shell("logcat","-d","-t","700").splitlines()[-20:]))

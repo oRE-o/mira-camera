@@ -1,16 +1,16 @@
-import { editSession } from "./session.js?v=6";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6";
+import { editSession } from "./session.js?v=6.0";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6.0";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=6";
-import { createLibrary } from "./library.js?v=6";
+import { t, lang } from "./locale.js?v=6.0";
+import { createLibrary } from "./library.js?v=6.0";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=6";
-import { icon } from "./icons.js?v=6";
+import { draw } from "./renderer.js?v=6.0";
+import { icon } from "./icons.js?v=6.0";
 
-import { clipRecorder } from "./clip.js?v=6";
-import { createTracker } from "./tracker.js?v=6";
-import { focus, personal } from "./people.js?v=6";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=6";
+import { clipRecorder } from "./clip.js?v=6.0";
+import { createTracker } from "./tracker.js?v=6.0";
+import { focus, personal } from "./people.js?v=6.0";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=6.0";
 import {
   starterPresets,
   makePreset,
@@ -440,9 +440,11 @@ async function loadImage(url, index) {
   rememberPhoto();
   const id = ++loadId;
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
+    const img = url instanceof Image ? url : new Image();
+    if (typeof url === "string") {
+      img.src = url;
+      await img.decode();
+    }
     if (id !== loadId) return;
     if (stream) stopVideo(false);
     replaceSource(img, index);
@@ -1683,6 +1685,7 @@ function openStudio(incoming = null) {
     }
     const url = link(item);
     if (id === "copySet") return copy(url);
+    if (url && androidFiles()?.shareLook?.(url)) return;
     if (navigator.share) {
       const data = url ? { title: item.name + " · Mira", url } : { files: [file(item)] };
       if (!navigator.canShare || navigator.canShare(data)) {
@@ -1838,13 +1841,13 @@ const shell = createLibrary({
     img.onload = () => draw(cv, img, { ...entry.settings, ratio: 0.79, mirror: false }, entry, false, 320);
     img.src = "assets/rose.webp";
   },
-  async enter({ sample: pick, url, tool: choice, preset, camera: wantCamera, preserve }) {
+  async enter({ sample: pick, url, image: decoded, tool: choice, preset, camera: wantCamera, preserve }) {
     if (wantCamera) {
       changeMode("camera");
       if (!stream) await camera();
       return;
     }
-    const image = url || "assets/" + samples[pick] + ".webp";
+    const image = decoded || url || "assets/" + samples[pick] + ".webp";
     if (!(await loadImage(image, url ? -1 : pick))) return;
     if (!shell.active) return;
     const draft = session.recall(url);

@@ -23,6 +23,7 @@ npm run check:presets
 npm run check:people
 npm run check:ui
 npm run check:smart
+npm run check:workflow
 npm run screens
 npm run docs
 node scripts/pdf.js

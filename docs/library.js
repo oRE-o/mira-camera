@@ -1,5 +1,5 @@
-import { icon } from "./icons.js?v=6";
-import { t, lang, languages, setLanguage } from "./locale.js?v=6";
+import { icon } from "./icons.js?v=6.0";
+import { t, lang, languages, setLanguage } from "./locale.js?v=6.0";
 const $ = (id) => document.getElementById(id);
 const root = $("libraryApp");
 const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';
@@ -86,7 +86,9 @@ export function createLibrary(api) {
     }
     syncTheme();
   }
+  let selection = 0;
   function clear() {
+    selection++;
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls.clear();
     photos.length = 0;
@@ -392,6 +394,7 @@ export function createLibrary(api) {
   }
   let depth = 0;
   function visit(next, opts = {}, push = true) {
+    selection++;
     if (page !== next) $("message").classList.remove("show");
     if (page === "studio" && next !== "studio") api.pause();
     page = next;
@@ -421,8 +424,27 @@ export function createLibrary(api) {
       visit("home", {}, false);
     }
   }
-  function enter(opts = {}) {
-    visit("studio");
+  async function enter(opts = {}) {
+    const id = ++selection;
+    // Keep the gallery and current draft intact until a local image really opens.
+    if (opts.url) {
+      const image = new Image();
+      image.src = opts.url;
+      try {
+        await image.decode();
+      } catch {
+        if (id !== selection) return;
+        const index = photos.indexOf(opts.url);
+        if (index !== -1) photos.splice(index, 1);
+        if (objectUrls.delete(opts.url)) URL.revokeObjectURL(opts.url);
+        if (page !== "studio") drawPage();
+        api.toast("사진을 열 수 없어요. JPG 또는 PNG를 선택해 주세요.");
+        return;
+      }
+      if (id !== selection) return;
+      opts = { ...opts, image };
+    }
+    if (page !== "studio") visit("studio");
     api.enter(opts);
   }
   function menu(action) {
@@ -609,7 +631,7 @@ export function createLibrary(api) {
     e.target.value = "";
     if (!files.length) return api.toast("JPG, PNG 등 사진 파일을 선택해 주세요.");
     for (const f of files.reverse()) addPhoto(URL.createObjectURL(f));
-    if (page === "studio") api.enter({ url: photos[0], preserve: true });
+    if (page === "studio") enter({ url: photos[0], preserve: true });
     else if (files.length === 1) enter({ ...settings, url: photos[0] });
     else {
       if (page !== "gallery") visit("gallery");

@@ -1,5 +1,5 @@
-import { t } from "./locale.js?v=6";
-import { icon } from "./icons.js?v=6";
+import { t } from "./locale.js?v=6.0";
+import { icon } from "./icons.js?v=6.0";
 
 export function androidFiles() {
   if (location.origin !== "https://appassets.androidplatform.net") return null;
@@ -38,7 +38,7 @@ export async function writeFile(bridge, file, extension, progress) {
     writing = false;
   }
 }
-export function bindCopy(anchor, blob, keep, notify) {
+export function bindCopy(anchor, blob, keep, notify, onSaved) {
   const bridge = androidFiles();
   let retained = false,
     working = false;
@@ -57,6 +57,7 @@ export function bindCopy(anchor, blob, keep, notify) {
       if (success) {
         anchor.innerHTML = icon("check") + t("갤러리에 저장했어요.");
         anchor.setAttribute("aria-disabled", "true");
+        if (anchor.isConnected && bridge.savedTicket) onSaved?.(bridge.savedTicket());
       } else {
         anchor.innerHTML = label;
         notify("저장에 실패했어요. 여유 공간을 확인해 주세요.");
@@ -161,7 +162,13 @@ export function showExport(canvas, { popup, keep, notify }) {
         link.innerHTML = icon("save") + t(bridge ? "갤러리에 저장" : "사본 다운로드");
         link.removeAttribute("aria-disabled");
         details.textContent = c.width + " × " + c.height + " px  ·  " + fileSize(blob.size);
-        bindCopy(link, blob, keep, notify);
+        bindCopy(link, blob, keep, notify, (ticket) => {
+          if (job !== version || !bridge?.sharePhoto) return;
+          share.hidden = false;
+          share.onclick = () => {
+            if (!bridge.sharePhoto(ticket)) notify("공유할 수 없어요. 사본을 저장해 주세요.");
+          };
+        });
         link.hidden = false;
         const file = new File([blob], link.download, { type: mime });
         if (!bridge && navigator.share && navigator.canShare?.({ files: [file] })) {
