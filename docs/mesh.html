@@ -1,7 +1,7 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사진 속 관절과 옷선을 따라 움직이는 메쉬 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=7"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" >필터 규격</a><a href="mesh.html" aria-current="page">메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.7 &nbsp; &nbsp; 메쉬</small><h1>사진 속 관절과 옷선을 따라 움직이는 메쉬</h1>
 <p>어깨를 기울이고 한쪽 무릎을 굽힌 사진을 떠올려 보자. 허리를 줄이면 양옆의 옷선은 따라와야 한다. 옆으로 늘어뜨린 팔과 등 뒤의 문틀, 친구의 재킷은 그대로 있어야 한다. 미라가 0.7에서 풀려는 문제다.</p>
 <p><a href="index.html?try=mesh&amp;lang=ko">메쉬를 켠 편집기</a> · <a href="#s0">같은 도형으로 비교하기</a></p>
-</div><div class="art"><img alt="" src="assets/royal.webp"><img alt="" src="assets/masked.webp"><img alt="" src="assets/lilac.webp"></div></div><div class="resources"><a href="index.html?try=mesh&amp;lang=ko">메쉬 보정 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">소매와 단추가 얼마나 움직일까</a><a href="#s1">미라에서 써보기</a><a href="#s2">직접 움직여 본 편집 도구</a><a href="#s3">앱마다 공개한 내용이 다르다</a><a href="#s4">어떤 방법을 고를까</a><a href="#s5">미라가 사진 한 장을 처리하는 순서</a><a href="#s6">검증한 범위</a><a href="#s7">얼마나 걸릴까</a></div></aside><article><section id="s0"><h2>소매와 단추가 얼마나 움직일까</h2>
+</div><div class="art"><img alt="" src="assets/royal.webp"><img alt="" src="assets/masked.webp"><img alt="" src="assets/lilac.webp"></div></div><div class="resources"><a href="index.html?try=mesh&amp;lang=ko">메쉬 보정 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">소매와 단추가 얼마나 움직일까</a><a href="#s1">미라에서 써보기</a><a href="#s2">직접 움직여 본 편집 도구</a><a href="#s3">앱마다 공개한 내용이 다르다</a><a href="#s4">배경 보호와 배경 복원은 어떻게 다를까</a><a href="#s5">어떤 방법을 고를까</a><a href="#s6">미라가 사진 한 장을 처리하는 순서</a><a href="#s7">검증한 범위</a><a href="#s8">얼마나 걸릴까</a></div></aside><article><section id="s0"><h2>소매와 단추가 얼마나 움직일까</h2>
 <div id="warpLab">
   <div class="swatches">
     <div><b>0.6 · 타원</b><canvas width="352" height="294" aria-label="기존 타원 변형 결과"></canvas><small></small></div>
@@ -70,7 +70,15 @@
 </tr>
 </tbody></table>
 <p>앱별 설명과 개발자 문서는 위 기능의 근거다. 이 자료로 각 앱의 내부 변형식이나 특정 논문 채택 여부까지 알 수는 없다. 특히 Effect House의 얼굴 도구를 틱톡 영상 전체의 체형 보정 방식으로 일반화할 수 없다.</p>
-</section><section id="s4"><h2>어떤 방법을 고를까</h2>
+</section><section id="s4"><h2>배경 보호와 배경 복원은 어떻게 다를까</h2>
+<p>허리 뒤에 타일 벽이 있다고 해 보자. 허리가 가늘어지면 원래 옷에 가려져 있던 줄눈이 드러나야 한다. 이미 보이는 벽을 고정하는 일과 안 보이던 줄눈을 그리는 일에는 서로 다른 정보가 필요하다.</p>
+<p><a href="https://www.meitu.com/en/media/353">메이투의 공식 소개</a>는 빠른 체형 보정과 배경 복구 기능을 설명한다. 미라 0.7은 사진에서 인물일 확률을 구하고, 변형 전후 모두 배경으로 보이는 픽셀을 그대로 둔다. 몸을 넓히면 옷선이 배경을 덮을 수 있다. 줄어든 옷선 옆에는 주변 색이 늘어날 수 있다. 줄눈을 새로 잇거나 가려진 글자를 복구하지는 않는다.</p>
+<p>공개된 기술 문서에서는 설계의 차이도 읽을 수 있다. 다음 두 출원은 방법을 설명하는 자료다. 제품에 적용됐는지, 어떤 버전에 들어갔는지는 이 자료로 확인할 수 없다.</p>
+<ul>
+<li><a href="https://patents.google.com/patent/CN111415306A/en">바이트댄스의 사진 보정 출원 CN111415306A</a>는 어깨와 골반의 기준점으로 가슴의 좌우 영역을 나눠 조절한다. 미라는 현재 상체를 가로지르는 하나의 망을 쓰고 양쪽 옷선까지의 거리를 각각 읽는다. 옆으로 선 자세에서 중심선과 옷 장식이 어디까지 보존되는지가 두 접근을 구분하는 시험이 된다.</li>
+<li><a href="https://patents.google.com/patent/CN122289071A/zh">영상 배경 보정 출원 CN122289071A</a>는 영상의 장면이 바뀌는 시점을 찾고, 인물 마스크가 달라지는 범위에 배경을 미리 채운 다음 변형한 인물을 합성한다. 촬영 중에는 아직 다음 프레임을 볼 수 없다. 저장된 영상을 처리할 때와 실시간 미리보기에서 허용할 수 있는 지연 시간이 다른 이유다.</li>
+</ul>
+</section><section id="s5"><h2>어떤 방법을 고를까</h2>
 <ul>
 <li><strong>타원형 변형</strong>은 미라 0.6이 쓰던 방법이다. 중심점부터 거리가 멀어질수록 힘을 줄인다. 자동으로 잡은 타원도 윤곽의 좌우 차이, 가까운 다른 관절을 따로 표현하기는 어렵다. 작은 수동 보정에 유용하다.</li>
 <li>**<a href="https://people.engr.tamu.edu/schaefer/research/mls.pdf">이동 최소제곱법</a>**은 주변 제어점에 거리별 가중치를 줘 각 위치의 변환을 구한다. 손으로 여러 곳을 잡아당기는 편집에 어울린다. 제어점이 늘어날수록 계산이 많아지므로 격자에서 계산한 값을 보간하는 선택지도 있다.</li>
@@ -79,15 +87,15 @@
 <li>**<a href="https://openaccess.thecvf.com/content/CVPR2022/papers/Ren_Structure-Aware_Flow_Generation_for_Human_Body_Reshaping_CVPR_2022_paper.pdf">구조를 활용한 변위 예측</a>**은 골격과 부위 사이 연결 정보를 이용해 어느 픽셀을 어디로 옮길지 학습한다. 미라에 도입하려면 모델 배포 권리와 휴대폰 지연 시간, 편집 강도 제어부터 검증해야 한다.</li>
 <li><strong>이번 선택은 2D 삼각형 메쉬다.</strong> 이미 기기에서 구한 점과 마스크를 이용할 수 있고, 움직인 정점과 고정한 정점을 직접 보여 줄 수 있다. 위 논문들의 학습 가중치나 코드를 가져오지 않았다.</li>
 </ul>
-</section><section id="s5"><h2>미라가 사진 한 장을 처리하는 순서</h2>
+</section><section id="s6"><h2>미라가 사진 한 장을 처리하는 순서</h2>
 <p><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker">자세 모델</a>은 몸의 33개 기준점을, <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker">얼굴 모델</a>은 얼굴의 478개 점을 추정한다. 미라는 편집할 부위에 필요한 일부 점만 작업 스레드에서 받는다. 사진에는 자세 Full 모델을, 실시간 카메라에는 Lite 모델을 쓴다.</p>
 <p><strong>망을 놓는다.</strong> 몸통은 어깨 중심과 골반 중심을, 팔다리는 양 끝 관절을 잇는다. 배경 보호가 켜진 상태에서 인물 마스크를 얻으면 몸의 축에서 양쪽으로 나아가면서 윤곽 경계를 읽는다. 경계가 모호하거나 화면 끝을 만나면 관절로 추정한 기본 폭을 쓴다. 얼굴은 얼굴 외곽점들의 가로 단면을 이용하고 마스크 보조에서는 눈 사이 거리로 추정한다.</p>
 <p><strong>망을 움직인다.</strong> 한 부위의 15 × 17개 정점이 삼각형 448개를 만든다. 바깥 고리를 고정하고 중앙에서 양옆으로 힘을 나눈다. 눈금에 따라 삼각형의 방향이 뒤집히거나 넓이가 원래의 20% 미만으로 줄어들 것 같으면 부위 전체에 적용할 강도를 낮춘다. 변형된 삼각형 안의 점이 원본의 어디에 해당하는지 세 꼭짓점의 비율로 계산해 색을 읽는다. 화면에는 보기 편하게 선 일부만 표시한다.</p>
 <p><strong>상반신만 담은 사진</strong>에서는 화면 밖 골반의 신뢰도가 낮아도 모델이 좌표를 줄 수 있다. 이 점까지의 거리로 어깨 폭을 계산하면 망이 과하게 커진다. 미라는 이때 양쪽 어깨로 폭을 정한다. 팔을 찾으면 가슴을 조절할 때도 겹친 소매를 보호한다. 허리와 골반 위치를 임의로 채우지 않는다.</p>
 <p><strong>실패할 때의 동작도 정한다.</strong> 기준점을 잡지 못하면 사진에서 사용자가 위치를 지정할 수 있다. 직접 위치를 정한 부위와 자유 조절은 타원 브러시를 쓴다. 망토와 팔이 붙거나 두 사람이 서로 가리면 인물 전체 마스크로는 어느 쪽 윤곽인지 알기 어렵다. 배경을 복원하거나 가려진 신체 모양을 생성하지 않는다.</p>
-</section><section id="s6"><h2>검증한 범위</h2>
+</section><section id="s7"><h2>검증한 범위</h2>
 <p>어깨, 가슴, 허리, 골반, 양팔, 양쪽 허벅지와 종아리의 10개 망에 폭과 길이의 양 끝값, 범위 35·100·200을 조합했다. 이 테스트에서 삼각형 53,760개의 방향과 최소 면적을 검사했다. 별도로 팔 겹침, 기울어진 다리, 비대칭 윤곽, 다른 사람 보호, 고정 영역의 픽셀, 되돌리기와 내보내기도 검사한다. 합성 도형에서 통과한 범위를 실제 촬영 환경의 정확도로 해석할 수는 없다.</p>
-</section><section id="s7"><h2>얼마나 걸릴까</h2>
+</section><section id="s8"><h2>얼마나 걸릴까</h2>
 <p>인물로 확실히 분류된 픽셀은 마스크를 한 번만 읽는다. 팔에서 먼 삼각형은 팔꿈치와 손목까지의 거리를 재지 않는다. 이렇게 두 계산을 줄이기 전후로 크기 네 가지에 팔의 위치, 편집 강도, 고정점과 마스크를 바꾼 합성 프레임 320장을 대조했다. 두 결과의 RGBA 값은 모든 픽셀에서 같았다.</p>
 <table>
 <thead>
