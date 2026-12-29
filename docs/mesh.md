@@ -115,6 +115,18 @@
 
 위 표는 0.7.0 당시 Apple Silicon Mac과 Node.js 26.0.0에서 [측정 스크립트](https://github.com/oRE-o/mira-camera/blob/main/scripts/bench-mesh.js)를 실행한 한 사례다. 같은 합성 입력에 폭 −45, 길이 +15, 배경 보호를 적용하고 12회 예열 뒤 60번 쟀다. 타원과 메쉬의 변형 모양은 다르다. 모델 추론, 카메라, 색 처리, 화면 출력은 빠져 있어 휴대폰의 실제 프레임 수를 알려 주지는 않는다.
 
+**색 필터까지 켜면 어떻게 될까?** 허리만 바꿔도 필터는 화면 전체를 처리한다. 0.7.5에서는 꺼진 색 조정을 건너뛰고, 색과 모양을 모두 그대로 둘 때는 캔버스 전체를 복사하지 않는다. CUBE 필터는 입력값 0부터 255까지 표 안의 위치를 미리 계산한다. 사진의 색이나 픽셀을 다음 장면에 재사용하지 않는다.
+
+540 × 720 합성 화면에 배경 보호와 강도 75의 필터를 적용했다. 한 장을 그리는 시간의 중앙값을 0.7.4와 0.7.5 순서로 적었다. 괄호 안은 느린 쪽 5%의 경계인 95백분위다.
+
+- Rosy와 허리 보정<br>**8.8 → 5.5 ms** (9.7 → 5.9 ms)
+- Rosy와 가슴·허리·양쪽 허벅지 보정<br>**13.9 → 10.5 ms** (15.1 → 11.4 ms)
+- 17³ CUBE와 허리 보정<br>**17.3 → 11.2 ms** (17.9 → 11.6 ms)
+
+Apple Silicon Mac의 Chrome 159에서 GPU를 끄고 두 버전의 실행 순서를 번갈아 바꿨다. 12회 예열 후 60회씩 측정했고 다섯 가지 장면의 최종 픽셀은 모두 같았다. 입력을 캔버스에 그려 색과 모양을 바꾸고 한 픽셀을 읽는 시간까지 포함한다. 모델 추론, 녹화, 실제 화면에 표시되기까지의 시간은 따로 든다.
+
+[미리보기 측정 코드](https://github.com/oRE-o/mira-camera/blob/main/scripts/bench-preview.js)는 개발 서버를 켠 뒤 `npm run bench:preview`로 실행한다. 이전 커밋이 로컬에 있으면 환경 변수 `MIRA_BENCH_BASE`를 `f24f45d`로 설정해 같은 비교를 할 수 있다.
+
 [메쉬 계산](https://github.com/oRE-o/mira-camera/blob/main/docs/mesh.js) · [고정점 계산](https://github.com/oRE-o/mira-camera/blob/main/docs/anchors.js) · [자동 검사](https://github.com/oRE-o/mira-camera/blob/main/tests/mesh.test.js)
 
 ## 마스크를 쓰고 고개를 기울일 때

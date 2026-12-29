@@ -1,5 +1,5 @@
-import { safeName, parseLook, blank, builtins } from "./color.js";
-import { parts, nonzero, shapeDefault } from "./regions.js";
+import { safeName, parseLook, blank, builtins } from "./color.js?v=75";
+import { parts, nonzero, shapeDefault } from "./regions.js?v=74";
 
 export const effectLabels = {
   none: "없음",

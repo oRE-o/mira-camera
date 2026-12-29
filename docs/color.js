@@ -136,6 +136,14 @@ export function toCube(look, size = 17) {
   return header.join("\n") + "\n";
 }
 // CUBE's fastest-changing coordinate is red.
+function channel(d, a, u, v, dx, dy, dz) {
+  const low =
+    (1 - dy) * (d[a] * (1 - dx) + d[a + 3] * dx) + dy * (d[a + u] * (1 - dx) + d[a + u + 3] * dx);
+  const high =
+    (1 - dy) * (d[a + v] * (1 - dx) + d[a + v + 3] * dx) +
+    dy * (d[a + v + u] * (1 - dx) + d[a + v + u + 3] * dx);
+  return low * (1 - dz) + high * dz;
+}
 export function sample({ table: d, size: n }, r, g, b, out) {
   const step = (n - 1) / 255,
     x = r * step,
@@ -149,28 +157,94 @@ export function sample({ table: d, size: n }, r, g, b, out) {
     dz = z - k,
     u = n * 3,
     v = n * u;
-  let a = 3 * i + u * j + v * k;
-  for (let c = 0; c < 3; c++, a++) {
-    const low =
-      (1 - dy) * (d[a] * (1 - dx) + d[a + 3] * dx) + dy * (d[a + u] * (1 - dx) + d[a + u + 3] * dx);
-    const high =
-      (1 - dy) * (d[a + v] * (1 - dx) + d[a + v + 3] * dx) +
-      dy * (d[a + v + u] * (1 - dx) + d[a + v + u + 3] * dx);
-    out[c] = low * (1 - dz) + high * dz;
-  }
+  const a = 3 * i + u * j + v * k;
+  out[0] = channel(d, a, u, v, dx, dy, dz);
+  out[1] = channel(d, a + 1, u, v, dx, dy, dz);
+  out[2] = channel(d, a + 2, u, v, dx, dy, dz);
 }
-export function recolor(d, look, intensity, adjust = [0, 0, 0, 0, 0, 0], glow = 0) {
-  const m = matrix(look.values || blank),
-    q = matrix(adjust);
-  const p = [],
-    t = intensity / 100;
+// Only coordinate weights are reusable across frames. They depend on the
+// lattice size, never on the image or even the values in the current LUT.
+// Keep the fractions in double precision like the general sample() above.
+let lastAxis;
+function cubeAxis(size) {
+  if (lastAxis?.size === size) return lastAxis;
+  const step = (size - 1) / 255;
+  const cell = new Uint8Array(256);
+  const weight = new Float64Array(256);
+  for (let value = 0; value < 256; value++) {
+    const x = value * step;
+    cell[value] = Math.min(size - 2, x | 0);
+    weight[value] = x - cell[value];
+  }
+  const row = size * 3;
+  lastAxis = { size, cell, weight, row, plane: row * size };
+  return lastAxis;
+}
+
+const lookStrength = (look, intensity) =>
+  intensity && (look.table || look.values?.some(Boolean)) ? intensity / 100 : 0;
+
+// Check before reading back the canvas when there are no shape operations.
+export function needsColor(look, intensity, adjust = blank, glow = 0) {
+  return !!(glow || lookStrength(look, intensity) || adjust.some(Boolean));
+}
+
+// Keep channels in local numbers until the single write to the output.
+// A temporary byte buffer here would round between the two color passes.
+export function recolor(d, look, intensity, adjust = blank, glow = 0) {
+  const values = look.values || blank;
+  const cube = look.table;
+  const t = lookStrength(look, intensity);
+  const changes = adjust.some(Boolean);
+  const light = glow * 0.000008;
+  if (!t && !changes && !light) return;
+  const [yr, yg, yb, k, br, bg, bb] = matrix(values);
+  const [ar, ag, ab, gain, red, green, blue] = matrix(adjust);
+  const grid = cube && t ? cubeAxis(look.size) : null;
+
+  const axis = d.BYTES_PER_ELEMENT === 1 ? grid : null;
+  const fractional = grid && !axis ? [] : null;
   for (let i = 0; i < d.length; i += 4) {
-    const r = d[i],
+    let r = d[i],
       g = d[i + 1],
       b = d[i + 2];
-    if (look.table) sample(look, r, g, b, p);
-    else grade(r, g, b, m, p);
-    grade(r + (p[0] - r) * t, g + (p[1] - g) * t, b + (p[2] - b) * t, q, p);
-    for (let c = 0; c < 3; c++) d[i + c] = p[c] + glow * 0.000008 * p[c] * (255 - p[c]);
+    if (t) {
+      if (axis) {
+        const { cell, weight, row, plane } = axis;
+        const a = 3 * cell[r] + row * cell[g] + plane * cell[b];
+        const dx = weight[r],
+          dy = weight[g],
+          dz = weight[b];
+        r += (channel(cube, a, row, plane, dx, dy, dz) - r) * t;
+        g += (channel(cube, a + 1, row, plane, dx, dy, dz) - g) * t;
+        b += (channel(cube, a + 2, row, plane, dx, dy, dz) - b) * t;
+      } else if (fractional) {
+        sample(look, r, g, b, fractional);
+        r += (fractional[0] - r) * t;
+        g += (fractional[1] - g) * t;
+        b += (fractional[2] - b) * t;
+      } else {
+        const y = yr * r + yg * g + yb * b;
+        r += (clamp(y + k * r + br) - r) * t;
+        g += (clamp(y + k * g + bg) - g) * t;
+        b += (clamp(y + k * b + bb) - b) * t;
+      }
+    }
+    // The first clamp precedes mixing. A second clamp precedes glow.
+    // Combining the two matrices would change clipped highlights.
+    if (changes) {
+      const y = ar * r + ag * g + ab * b;
+      r = clamp(y + gain * r + red);
+      g = clamp(y + gain * g + green);
+      b = clamp(y + gain * b + blue);
+    }
+    if (light) {
+      r += light * r * (255 - r);
+      g += light * g * (255 - g);
+      b += light * b * (255 - b);
+    }
+    d[i] = r;
+    d[i + 1] = g;
+    d[i + 2] = b;
   }
 }

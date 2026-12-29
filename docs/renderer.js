@@ -2,9 +2,9 @@ import { tileSampler } from "./resample.js?v=72";
 import { projectLocks, protectLocks } from "./anchors.js?v=7";
 import { buildMesh, warpMesh } from "./mesh.js?v=72";
 import { matteAt } from "./smart.js";
-import { recolor } from "./color.js";
+import { needsColor, recolor } from "./color.js?v=75";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=71";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=74";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.
@@ -215,11 +215,15 @@ export function draw(
   ctx.drawImage(source, (sw - cropW) / 2, (sh - cropH) / 2, cropW, cropH, 0, 0, w, h);
   ctx.restore();
   if (original) return;
-  const frame = ctx.getImageData(0, 0, w, h);
+  // A neutral preview, including a frame waiting for its first detection,
+  // need not copy the entire canvas to JS and back. Share one buffer across
+  // all active people, mesh edits and the final color pass.
+  let frame;
+  const pixels = () => (frame ??= ctx.getImageData(0, 0, w, h));
   const matte = mask ? matteAt(mask, w, h, state.mirror) : null;
   const locks = projectLocks(state, sw / sh);
   const apply = (region, block = null) =>
-    reshape(frame, region, protectLocks(locks, region, w, h, block), matte);
+    reshape(pixels(), region, protectLocks(locks, region, w, h, block), matte);
   if (group) {
     for (const who of group) {
       if (!who.settings) continue;
@@ -232,8 +236,10 @@ export function draw(
       }
     }
   } else for (const region of regionsForState(state.shapes || {}, map)) apply(region);
-  recolor(frame.data, look, state.strength, state.adjust, group ? 0 : state.glow);
-  ctx.putImageData(frame, 0, 0);
+  const glow = group ? 0 : state.glow;
+  if (needsColor(look, state.strength, state.adjust, glow))
+    recolor(pixels().data, look, state.strength, state.adjust, glow);
+  if (frame) ctx.putImageData(frame, 0, 0);
   if (group) scopedBeauty(ctx, group, w, h);
   else makeup(ctx, map, state, w, h);
   if (!group && state.soft) effects(ctx, { soft: state.soft, amount: 0 }, w, h);

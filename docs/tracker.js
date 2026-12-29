@@ -1,6 +1,6 @@
 import { neededModels, nonzero } from "./regions.js?v=74";
 import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=74";
-import { draw } from "./renderer.js?v=72";
+import { draw } from "./renderer.js?v=75";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {

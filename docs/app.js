@@ -1,16 +1,16 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
-import { drawGuide } from "./mesh-guide.js?v=72";
+import { drawGuide } from "./mesh-guide.js?v=75";
 import { editSession } from "./session.js?v=7";
 import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=7";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=7";
 import { createLibrary } from "./library.js?v=7";
-import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=72";
+import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js?v=75";
+import { draw } from "./renderer.js?v=75";
 import { icon } from "./icons.js?v=7";
 
 import { clipRecorder } from "./clip.js?v=7";
-import { createTracker } from "./tracker.js?v=74";
+import { createTracker } from "./tracker.js?v=75";
 import { focus, personal } from "./people.js?v=74";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
 import {
@@ -24,7 +24,7 @@ import {
   cleanBeauty,
   effectLabels,
   settingsFor,
-} from "./presets.js";
+} from "./presets.js?v=75";
 
 const tracker = createTracker(render);
 let part = "face",
