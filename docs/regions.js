@@ -76,8 +76,9 @@ export function bodyFrame(p, aspect) {
       index = 19 + side;
     if (!visible(p, wrist, pinky, index)) continue;
     const start = pt(wrist),
-      end = mix(pt(pinky), pt(index)),
-      spread = distance(pt(pinky), pt(index));
+      tips = [pt(pinky), pt(index)],
+      end = mix(...tips),
+      spread = distance(...tips);
     if (distance(start, end) > 0.5 * w || spread > 0.3 * w) continue;
     // The sleeve guard's inner radius is 8.5% of span, so six times the
     // spread gives approximately half the finger gap on each side. Bound
@@ -85,12 +86,30 @@ export function bodyFrame(p, aspect) {
     hands.push({
       end: index,
       axis: [start, end],
+      tips,
+      bodyWidth: w,
       span: Math.min(w * 1.25, Math.max(w * 0.82, spread * 6)),
       confidence: Math.min(p[wrist][2], p[pinky][2], p[index][2]),
     });
   }
   const axis = hip && torso > 0.01 ? [s, hip] : null;
   return { s, hip, torso, w, a, axis, arms, hands };
+}
+
+// With a hand across the shirt, a wide wrist-to-midpoint capsule would
+// freeze the fabric beside the cuff. Fan out toward the two observed tips
+// instead. The branches coincide for a closed hand, then separate smoothly.
+function torsoHand({ end, axis, tips, bodyWidth }) {
+  const [a, b] = tips;
+  const spread = distance(a, b);
+  const margin = 0.03 * bodyWidth;
+  const radius = Math.max(0.07 * bodyWidth, spread / 4 + margin);
+  // The mesh pins the inner 8.5% of each guard's span. Place the two
+  // centers so each tip has at least "margin" of protected pixels around it.
+  const span = radius / 0.085;
+  if (spread / 2 <= radius - margin) return { end, axis, span, palm: true };
+  const inset = (radius - margin) / spread;
+  return { end, axis: [axis[0], mix(a, b, inset)], branch: [axis[0], mix(b, a, inset)], span, palm: true };
 }
 
 export function locate(
@@ -169,7 +188,9 @@ export function locate(
   const frame = supplied === undefined ? bodyFrame(p, aspect) : supplied;
   if (!frame) return map;
   const { s, hip, torso, w, a, axis, arms } = frame;
-  const torsoRig = { axis, arms, span: w };
+  const hands = frame.hands.filter((hand) => protectsLimb(hand, sleeves, now));
+  if (otherHands?.length) hands.push(...otherHands);
+  const torsoRig = { axis, arms: hands.length ? [...arms, ...hands.map(torsoHand)] : arms, span: w };
   put("shoulders", s, w * 1.13, w * 0.53, a, { axis, span: w });
   if (axis) {
     const hw = Math.max(distance(pt(23), pt(24)), w * 0.62);
@@ -187,10 +208,10 @@ export function locate(
       torsoRig,
     );
   }
-  // Only the leg meshes need these extra anchors. Keep the owner's arms
-  // editable and let put() add sleeves belonging to other people as usual.
-  const legGuards = [...arms, ...frame.hands].filter((part) => protectsLimb(part, sleeves, now));
-  if (otherHands?.length) legGuards.push(...otherHands);
+  // Legs keep the original wrist-to-palm guard. Never pin the arm being
+  // edited. put() handles other people's sleeves for every body mesh.
+  const legGuards = arms.filter((part) => protectsLimb(part, sleeves, now));
+  legGuards.push(...hands);
   for (const side of [0, 1]) {
     for (const [key, from, to, rx, mid] of [
       ["arms", 11, 13, 0.32, 0.53],

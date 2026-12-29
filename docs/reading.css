@@ -646,6 +646,12 @@ footer .logo {
   cursor: pointer;
 }
 #warpLab .scenes button[aria-pressed=true] {background: #ffb2cd; color: #321126;}
+@media (max-width: 440px) {
+  #warpLab .scenes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 #warpLab .scenes button:focus-visible {outline: 2px solid #56efd3; outline-offset: 1px;}
 #warpLab .pairHint {margin: 8px 0 2px; font-size: 14px; color: #dedbea; line-height: 1.55;}
 #warpLab label[hidden], #warpLab p[hidden] {display: none;}

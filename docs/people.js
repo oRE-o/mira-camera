@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=713";
+import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=715";
 import { matchEyes } from "./eyes.js?v=74";
 const noAssist = () => false;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -112,16 +112,17 @@ function recentSleeves(pose, previous, sampledAt, aspect) {
   const frame = bodyFrame(pose, aspect);
   if (!frame) return;
   const sleeves = {};
-  for (const { end, axis, confidence, span } of [...frame.arms, ...frame.hands]) {
+  for (const { end, axis, tips, confidence, span } of [...frame.arms, ...frame.hands]) {
     if (confidence >= armThreshold) {
-      sleeves[end] = { axis, span, until: sampledAt + 300 };
+      sleeves[end] = { axis, tips, span, until: sampledAt + 300 };
       continue;
     }
     const last = previous?.[end];
     if (!last || confidence < 0.5 || sampledAt >= last.until) continue;
     const limit = 0.12 * Math.min(last.span, span);
-    if (axis.every(([x, y], i) => Math.hypot(x - last.axis[i][0], y - last.axis[i][1]) <= limit))
-      sleeves[end] = last;
+    // Opposite finger movements can leave the midpoint unchanged.
+    const close = (a, b) => a.every(([x, y], i) => Math.hypot(x - b[i][0], y - b[i][1]) <= limit);
+    if (close(axis, last.axis) && (!tips || close(tips, last.tips))) sleeves[end] = last;
   }
   return sleeves;
 }

@@ -1,6 +1,6 @@
-import { neededModels, visibleWarp } from "./regions.js?v=713";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=713";
-import { draw } from "./renderer.js?v=713";
+import { neededModels, visibleWarp } from "./regions.js?v=715";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=715";
+import { draw } from "./renderer.js?v=715";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {

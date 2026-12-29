@@ -74,7 +74,7 @@ test("other hands protect the leg too, but the person's own arm stays editable",
   assert.deepEqual(ends(b, "calves"), [13, 14, 15, 16, 19, 20]);
   assert.deepEqual(ends(a, "arms"), [14, 16]);
   assert.deepEqual(ends(b, "arms"), [13, 15]);
-  assert.deepEqual(ends(a, "waist"), [13, 14, 15, 16]);
+  assert.deepEqual(ends(a, "waist"), [13, 14, 15, 16, 19, 20]);
   assert.equal(regionsFor("thighs", { width: -30, pin: [0.4, 0.5] }, a.map)[0].rig, undefined);
 });
 

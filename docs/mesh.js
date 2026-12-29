@@ -12,6 +12,12 @@ function boneDistance(x, y, [[ax, ay], [bx, by]]) {
   const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
   return Math.hypot(x - ax - dx * t, y - ay - dy * t);
 }
+function guardDistance(x, y, arm) {
+  const d = boneDistance(x, y, arm.axis);
+  // Two overlapping branches are one hand. Apply one weight even when
+  // both branches touch a vertex, as the pixel mask does below.
+  return arm.branch ? Math.min(d, boneDistance(x, y, arm.branch)) : d;
+}
 function angleOf([a, b]) {
   return Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2;
 }
@@ -19,11 +25,12 @@ function angleOf([a, b]) {
 // at output resolution as well as damping the surrounding control points.
 function armGuard(arms, scale) {
   if (!arms?.length) return null;
-  const bones = arms.map(({ axis: [[ax, ay], [bx, by]], span }) => {
+  const bones = [];
+  function add([[ax, ay], [bx, by]], span) {
     const radius = span * scale * 0.16;
     const dx = (bx - ax) * scale,
       dy = (by - ay) * scale;
-    return {
+    bones.push({
       inner: (span * scale * 0.085) ** 2,
       outer: radius ** 2,
       x: ax * scale,
@@ -35,8 +42,12 @@ function armGuard(arms, scale) {
       right: Math.max(ax, bx) * scale + radius,
       top: Math.min(ay, by) * scale - radius,
       bottom: Math.max(ay, by) * scale + radius,
-    };
-  });
+    });
+  }
+  for (const arm of arms) {
+    add(arm.axis, arm.span);
+    if (arm.branch) add(arm.branch, arm.span);
+  }
   // One conservative bounding-box test per triangle keeps the inner loop
   // exact even where two limbs, a sleeve edge and a pin intersect.
   const nearby = [];
@@ -195,10 +206,15 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
     });
     rows.push({ t, dy, centerX, centerY, spans });
   }
-  // At most four tracked people, with up to six arm and hand segments each.
+  // At most four tracked people, with up to six arm and hand guards each.
   // Bound both initial and moved vertices before the expensive per-vertex
   // loop. Row smoothing is a convex blend and cannot exceed the widest row.
   let arms = rig.arms;
+  // A forced stop at the glove can reverse the sample order on nearby
+  // fabric even when the triangles themselves have positive area. Spread
+  // stronger adjustments over more vertices without enlarging the fixed core.
+  const palmFade = 0.19 + 0.17 * ramp(0, 100, Math.max(Math.abs(width), Math.abs(height)));
+  const fade = (arm) => arm.palm ? palmFade : 0.19;
   if (arms?.length) {
     let widest = 0;
     for (const row of rows) widest = Math.max(widest, row.spans[0], row.spans[1]);
@@ -206,7 +222,7 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
       widest * (rail[cols - 1] + Math.abs(width) * 0.0036),
       Math.max(upper, lower) * (1 + Math.abs(height) * 0.0046),
     );
-    arms = arms.filter((arm) => boneDistance(cx / w, cy / w, arm.axis) <= (reach + 1) / w + arm.span * 0.19);
+    arms = arms.filter((arm) => guardDistance(cx / w, cy / w, arm) <= (reach + 1) / w + arm.span * fade(arm));
   }
   const vertices = [];
   for (let r = 0; r <= sections; r++) {
@@ -226,7 +242,7 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
       let weight = vertical;
       if (arms)
         for (const arm of arms)
-          weight *= ramp(0.064, 0.19, boneDistance(px / w, py / w, arm.axis) / arm.span);
+          weight *= ramp(0.064, fade(arm), guardDistance(px / w, py / w, arm) / arm.span);
       if (neighbor) {
         const gap = boneDistance(px / w, py / w, neighbor) * w - Math.abs(dx);
         weight *= ramp(0, 0.58 * halfWidth, gap);

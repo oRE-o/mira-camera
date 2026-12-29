@@ -1,7 +1,7 @@
 // A straight coat over a tiled wall gives us exact known background pixels.
 // Both panels use one pose, the same segmentation and the same moved mesh.
-import { buildMesh, warpMesh } from "../mesh.js?v=72";
-import { locate, regionsFor } from "../regions.js?v=71";
+import { buildMesh, warpMesh } from "../mesh.js?v=715";
+import { locate, regionsFor } from "../regions.js?v=715";
 import { matteAt } from "../smart.js";
 
 const width = 480,

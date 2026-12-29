@@ -180,9 +180,18 @@ try {
     await p.waitForFunction((n) => document.querySelector("output[for=labFrame]").value === n + "/10", frame);
     assert.equal(await metrics.nth(2).textContent(), sleeve);
   }
-  await click("#warpLab [data-scene=lap]");
+  await click("#warpLab [data-scene=palm]");
+  const waist = p.getByRole("slider", { name: "허리 폭" });
+  await waist.waitFor();
+  assert.equal(await p.isVisible("#warpLab .palmHint"), true);
+  assert.deepEqual(await metrics.allTextContents(), ["1,051 px", "8,735 px", "0 px", "6,409 px"]);
+  await waist.press("Home");
+  await p.waitForFunction(() => document.querySelector("#warpLab output").value === "-100");
+  assert.deepEqual(await metrics.allTextContents(), ["1,127 px", "13,397 px", "0 px", "8,975 px"]);
+  await p.goto(base + "mesh.html?scene=lap#s0");
   const thigh = p.getByRole("slider", { name: "허벅지 폭" });
   await thigh.waitFor();
+  assert.equal(await p.isVisible("#warpLab .palmHint"), false);
   assert.deepEqual(await metrics.allTextContents(), ["1,282 px", "532 px", "0 px", "0 px"]);
   await thigh.press("End");
   await p.waitForFunction(() => document.querySelector("#warpLab output").value === "100");

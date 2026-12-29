@@ -1,8 +1,8 @@
 // Use exactly the same measured joints, including the neighbor's elbows,
 // for both images. Only the cross-person sleeve constraint changes.
-import { createRoster, projectPeople, projectPerson } from "../people.js?v=73";
-import { regionsFor } from "../regions.js?v=73";
-import { guard, reshape } from "../renderer.js?v=72";
+import { createRoster, projectPeople, projectPerson } from "../people.js?v=715";
+import { regionsFor } from "../regions.js?v=715";
+import { guard, reshape } from "../renderer.js?v=715";
 
 const w = 480,
   h = 640;

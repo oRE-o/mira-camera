@@ -1,20 +1,20 @@
 import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
-import { drawGuide } from "./mesh-guide.js?v=713";
+import { drawGuide } from "./mesh-guide.js?v=715";
 import { editSession } from "./session.js?v=710";
 import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=714";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=714";
 import { createLibrary } from "./library.js?v=714";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
-import { draw } from "./renderer.js?v=713";
+import { draw } from "./renderer.js?v=715";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=714";
-import { createPresetStore } from "./preset-store.js?v=713";
+import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=715";
+import { createPresetStore } from "./preset-store.js?v=715";
 import { clipRecorder } from "./clip.js?v=714";
-import { createTracker } from "./tracker.js?v=713";
-import { focus, personal, portraitLayers } from "./people.js?v=713";
-import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=713";
+import { createTracker } from "./tracker.js?v=715";
+import { focus, personal, portraitLayers } from "./people.js?v=715";
+import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=715";
 import {
   starterPresets,
   makePreset,
@@ -25,7 +25,7 @@ import {
   cleanBeauty,
   effectLabels,
   settingsFor,
-} from "./presets.js?v=713";
+} from "./presets.js?v=715";
 
 const tracker = createTracker(render);
 let part = "face",

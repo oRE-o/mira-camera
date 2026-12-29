@@ -1,8 +1,8 @@
 // A striped cuff and a glove over the first leg. Keep the same joints,
 // triangle solver and slider value on both sides of the comparison.
-import { projectPerson } from "../people.js?v=712";
-import { regionsFor } from "../regions.js?v=712";
-import { reshape } from "../renderer.js?v=75";
+import { projectPerson } from "../people.js?v=715";
+import { regionsFor } from "../regions.js?v=715";
+import { reshape } from "../renderer.js?v=715";
 
 const w = 480, h = 640;
 const joints = {
