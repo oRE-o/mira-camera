@@ -259,6 +259,8 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 사진과 자동 추적 좌표는 공유되지 않아요.|Your photo and tracking points stay private.|写真と自動追跡の座標は共有されません。
 직접 지정한 위치는 포함돼요.|Manual pins are included.|手動で指定した位置は含まれます。
 CUBE가 포함되어 파일로만 공유할 수 있어요.|CUBE presets require file sharing.|CUBEを含む場合はファイルで共有します。
+프리셋 링크|Preset link|プリセットのリンク
+설정이 바뀌었어요. 링크를 다시 복사해 주세요.|Settings changed. Copy the link again.|設定が変わりました。リンクをもう一度コピーしてください。
 프리셋 링크를 복사했어요.|Link copied.|リンクをコピーしました。
 링크를 길게 눌러 복사하세요.|Press and hold to copy the link.|長押しでリンクをコピーしてください。
 파일을 저장한 뒤 전송해 주세요.|Save the file to share it.|ファイルを保存して送ってください。

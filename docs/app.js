@@ -1,15 +1,16 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
 import { drawGuide } from "./mesh-guide.js?v=75";
 import { editSession } from "./session.js?v=7";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=7";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=77";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=7";
-import { createLibrary } from "./library.js?v=7";
-import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js?v=75";
+import { t, lang } from "./locale.js?v=77";
+import { createLibrary } from "./library.js?v=77";
+import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
 import { draw } from "./renderer.js?v=75";
 import { icon } from "./icons.js?v=7";
 
-import { clipRecorder } from "./clip.js?v=7";
+import { bindPresetEditor } from "./preset-share.js?v=77";
+import { clipRecorder } from "./clip.js?v=77";
 import { createTracker } from "./tracker.js?v=75";
 import { focus, personal } from "./people.js?v=74";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
@@ -18,7 +19,6 @@ import {
   makePreset,
   parsePreset,
   openLook,
-  linkFor,
   readLink,
   beautyFields,
   cleanBeauty,
@@ -196,6 +196,7 @@ function popup(title, html) {
 }
 $("close").onclick = () => $("dialog").close();
 $("dialog").onclose = () => {
+  if (!$("dialog").open) $("presetEditor")?.remove();
   if (saveUrl) {
     $("content").replaceChildren();
     URL.revokeObjectURL(saveUrl);
@@ -1265,10 +1266,10 @@ function addCustom(look) {
         : "이 탭에서만 저장됩니다.",
   );
 }
-function download(file, name) {
+function download(file, name, notify = toast) {
   if (androidFiles()) {
     writeFile(androidFiles(), file, name.split(".").pop().toLowerCase()).then((ok) =>
-      toast(ok ? "다운로드 폴더에 저장했어요." : "저장에 실패했어요. 여유 공간을 확인해 주세요."),
+      notify(ok ? "다운로드 폴더에 저장했어요." : "저장에 실패했어요. 여유 공간을 확인해 주세요."),
     );
     return;
   }
@@ -1653,26 +1654,33 @@ function openStudio(incoming = null) {
       : current().settings
         ? localName(current())
         : current().name.slice(0, 26) + " Mix");
-  const draft = (include = true) =>
-    makePreset(
-      $("setName").value,
-      fromLab ? { ...state, strength: 100 } : state,
-      fromLab ? { values: lab } : current(),
-      include,
-    );
+  // Snapshot once. Editing the name or inclusion setting should not rebuild a 3D LUT.
+  let initial, preview;
+  try {
+    initial =
+      incoming ??
+      makePreset(
+        fromLab ? "My Look" : defaultName,
+        fromLab ? { ...state, strength: 100 } : state,
+        fromLab ? { values: lab } : current(),
+      );
+    preview = parsePreset(initial);
+  } catch (err) {
+    return toast(err.message);
+  }
   popup(
     incoming ? "받은 프리셋" : "전체 프리셋",
     '<div id="presetEditor"><div class="miniLook"><canvas id="smallShot"></canvas><div><label for="setName">' +
       t("프리셋 이름") +
       '</label><input id="setName" placeholder="' +
       t("이름 입력") +
-      '" maxlength="32" value="' +
+      '" maxlength="32" aria-errormessage="setAlert" value="' +
       escapeText(defaultName) +
       '"><div id="tagline"></div></div></div>' +
       '<label class="keep"><input type="checkbox" id="withShape" checked> ' +
       t("얼굴·체형 보정 포함") +
       "</label>" +
-      '<p id="shareNotice"></p><div role="status" id="setAlert"></div>' +
+      '<p id="shareNotice"></p><div class="presetActions"><div role="status" id="setAlert"></div>' +
       '<button class="pink wide" id="keepSet">' +
       (incoming ? t("내 프리셋에 저장 후 적용") : t("내 프리셋에 저장")) +
       "</button>" +
@@ -1685,21 +1693,11 @@ function openStudio(incoming = null) {
       '</button><button id="shareSet">' +
       icon("share") +
       t("공유") +
-      "</button></div></div>",
+      "</button></div></div></div>",
   );
-  const build = () => {
-    if (!incoming) return draft($("withShape").checked);
-    const item = { ...incoming, name: safeName($("setName").value) };
-    if (!$("withShape").checked) item.shapes = {};
-    return item;
-  };
-  const error = (message) => {
-    $("setAlert").textContent = t(message);
-  };
-  const show = () => {
+  const show = (item) => {
     const localOnly = tracker.group && incoming && !$("withColor").checked;
-    const item = build(),
-      preview = parsePreset(item);
+    const settings = { ...preview.settings, shapes: item.shapes };
     const pinned = Object.values(item.shapes).some((s) => s.pin);
     $("tagline").textContent = summary(item).join(" · ");
     $("shareNotice").textContent =
@@ -1714,91 +1712,23 @@ function openStudio(incoming = null) {
       (pinned ? " " + t("직접 지정한 위치는 포함돼요.") : "") +
       (item.color.rgb ? " " + t("CUBE가 포함되어 파일로만 공유할 수 있어요.") : "");
     $("copySet").disabled = !!item.color.rgb;
+    $("smallShot").hidden = !source;
+    if (!source) return;
     draw(
       $("smallShot"),
       source,
-      localOnly ? state : { ...preview.settings, ratio: state.ratio, mirror: state.mirror },
+      localOnly ? state : { ...settings, ratio: state.ratio, mirror: state.mirror },
       localOnly ? current() : preview,
       false,
       300,
       tracker.map,
-      groupLayers(preview.settings),
+      groupLayers(settings),
       activeMatte(),
     );
   };
-  const link = (item) =>
-    linkFor(
-      item,
-      location.protocol === "https:" && !androidFiles()
-        ? location.href
-        : "https://ore-o.github.io/mira-camera/",
-    );
-  const file = (item) =>
-    new File(
-      [JSON.stringify(item, null, 2)],
-      "Mira-" + item.name.replace(/[^\p{L}\p{N} _-]/gu, "") + ".json",
-      { type: "application/json" },
-    );
-  async function copy(url) {
-    if (navigator.clipboard?.writeText)
-      try {
-        await navigator.clipboard.writeText(url);
-        error("프리셋 링크를 복사했어요.");
-        return;
-      } catch {}
-    error("링크를 길게 눌러 복사하세요.");
-    let text = $("shareText");
-    if (!text) {
-      text = document.createElement("input");
-      text.id = "shareText";
-      text.readOnly = true;
-      $("setAlert").after(text);
-    }
-    text.value = url;
-    text.focus();
-    text.select();
-  }
-  async function action(id) {
-    const item = build();
-    if (id === "keepSet") return storeSet(item);
-    if (id === "exportSet") {
-      const f = file(item);
-      download(f, f.name);
-      return;
-    }
-    const url = link(item);
-    if (id === "copySet") return copy(url);
-    if (url && androidFiles()?.shareLook?.(url)) return;
-    if (navigator.share) {
-      const data = url ? { title: item.name + " · Mira", url } : { files: [file(item)] };
-      if (!navigator.canShare || navigator.canShare(data)) {
-        try {
-          await navigator.share(data);
-          return;
-        } catch (e) {
-          if (e.name === "AbortError") return;
-        }
-      }
-    }
-    if (url) return copy(url);
-    const f = file(item);
-    download(f, f.name);
-    error("파일을 저장한 뒤 전송해 주세요.");
-  }
-  for (const id of ["keepSet", "copySet", "exportSet", "shareSet"])
-    $(id).onclick = () => action(id).catch((e) => error(e.message));
-  $("withShape").onchange = () => {
-    try {
-      show();
-    } catch (e) {
-      error(e.message);
-    }
-  };
-  try {
-    show();
-  } catch (e) {
-    error(e.message);
-  }
+  const refresh = bindPresetEditor($("presetEditor"), initial, { preview: show, save: storeSet, download });
+  // On a cold start the user can import a preset before the first photo decodes.
+  if (!source) firstPhoto.then(refresh);
 }
 function receiveLink() {
   if (!location.hash.startsWith("#look=") || !source) return;
@@ -2002,7 +1932,9 @@ const first =
       : "home";
 translate();
 shell.start(first);
-chooseSample(demo === "mask" ? 6 : demo === "duo" ? 5 : demo === "body" || demo === "mesh" ? 3 : 0).then(
+const firstPhoto = chooseSample(
+  demo === "mask" ? 6 : demo === "duo" ? 5 : demo === "body" || demo === "mesh" ? 3 : 0,
+).then(
   (loaded) => {
     if (!loaded) return;
     if (demo === "mesh") {

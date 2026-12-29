@@ -20,6 +20,7 @@ Node.js 22 이상, npm, Chrome을 사용합니다. 위 서버가 실행 중인 �
 npm ci
 npm test
 npm run check:presets
+npm run check:sharing
 npm run check:people
 npm run check:ui
 npm run check:smart

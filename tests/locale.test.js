@@ -19,9 +19,9 @@ test("all three locales cover controls, camera status and preset names", async (
     ...Object.values(beautyFields),
     ...starterPresets.map((e) => e.name),
   ];
-  for (const file of ["app", "library", "clip", "color", "presets"]) {
+  for (const file of ["app", "library", "clip", "color", "presets", "preset-share"]) {
     const source = await readFile("docs/" + file + ".js", "utf8");
-    for (const match of source.matchAll(/(?:\bt|Error|toast|notify|error)\("([^"\n]*[가-힣][^"\n]*)"/g))
+    for (const match of source.matchAll(/(?:\bt|Error|toast|notify|error|report)\("([^"\n]*[가-힣][^"\n]*)"/g))
       labels.push(match[1]);
   }
   for (const label of labels) assert.ok(catalog.has(label), label);
