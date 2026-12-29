@@ -1,5 +1,5 @@
 import { neededModels, nonzero } from "./regions.js?v=74";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=74";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=78";
 import { draw } from "./renderer.js?v=75";
 
 // Only one frame in flight, even when both detectors are needed.
@@ -21,6 +21,7 @@ export function createTracker(refresh) {
     target = 1,
     assist,
     group = false,
+    stillPlan = null,
     aspect = 1;
   let confirmed = null;
   const needsChoice = () =>
@@ -37,6 +38,20 @@ export function createTracker(refresh) {
       visible = [];
       people = [];
     } else roster.clearHistory();
+  }
+  function setSource(source, isLive, plan = null) {
+    reset(true);
+    previous = source;
+    live = isLive;
+    stillPlan = plan;
+    group = !!plan;
+  }
+  function observe(detections) {
+    const candidates = pairPeople(detections, aspect);
+    const ctx = input.getContext("2d");
+    for (const person of candidates) person.colors = palette(ctx, person);
+    visible = roster.step(candidates, live, lastSample, aspect, assist);
+    if (visible.some((p) => p.id !== 1)) group = true;
   }
   function fail() {
     failed = true;
@@ -60,21 +75,23 @@ export function createTracker(refresh) {
           if (results[k + "Error"]) unavailable.add(k);
           if (Object.hasOwn(results, k)) result[k] = results[k];
         }
-        const candidates = pairPeople(result, aspect);
-        const ctx = input.getContext("2d");
-        for (const person of candidates) person.colors = palette(ctx, person);
-        visible = roster.step(candidates, live, lastSample, aspect, assist);
-        if (visible.some((p) => p.id !== 1)) group = true;
+        if (!live && (results.face || results.pose)) {
+          stillPlan ??= { faceFirst: !results.pose, pose: false };
+          if (results.pose) {
+            // A small head on the left may only appear in the pose pass.
+            // If faces originally received IDs first, replay that assignment
+            // from the same worker response before merging in the poses.
+            if (results.face && stillPlan.faceFirst && !visible.length) observe({ face: results.face });
+            stillPlan.pose = true;
+          }
+        }
+        observe(result);
       }
       refresh();
     };
   }
   function update(source, state, focused, isLive, selectable = false) {
-    if (previous !== source || live !== isLive) {
-      reset(true);
-      previous = source;
-      live = isLive;
-    }
+    if (previous !== source || live !== isLive) setSource(source, isLive);
     target = state.target || 1;
     const width = source.videoWidth || source.naturalWidth || source.width;
     const height = source.videoHeight || source.naturalHeight || source.height;
@@ -88,7 +105,7 @@ export function createTracker(refresh) {
     const face =
       pose ||
       selectable ||
-      group ||
+      (group && !stillPlan) || // Keep tracking live groups and refresh a new capture.
       edits.some(
         (s) =>
           s.blush ||
@@ -100,7 +117,10 @@ export function createTracker(refresh) {
     requested = face ? ["face"] : [];
     if (
       pose ||
-      (face && (edits.some((s) => s.maskAssist) || (Object.hasOwn(result, "face") && !result.face?.length)))
+      (face &&
+        ((group && stillPlan?.pose) ||
+          edits.some((s) => s.maskAssist) ||
+          (Object.hasOwn(result, "face") && !result.face?.length)))
     )
       requested.push("pose");
     // Do not pay the model cost for browsing regular filters.
@@ -137,6 +157,13 @@ export function createTracker(refresh) {
   }
   return {
     reset: () => reset(),
+    // Only the detector choices belong in the in-memory draft, never their outputs.
+    groupPlan(source) {
+      return previous === source && !live && group ? stillPlan : null;
+    },
+    restoreGroup(still, plan) {
+      if (plan) setSource(still, false, plan);
+    },
     // A still from this camera has the same subjects. Refresh with the captured pixels.
     freeze(still) {
       reset();

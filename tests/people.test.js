@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRoster, pairPeople, focus } from "../docs/people.js";
+import { createRoster, pairPeople, focus, portraitLayers } from "../docs/people.js";
+import { regionsForState } from "../docs/regions.js";
 import { makePreset, cleanBeauty } from "../docs/presets.js";
 import { builtins, blank } from "../docs/color.js";
 
@@ -21,6 +22,28 @@ test("opposite orders of face and pose output and an unmatched head", () => {
     ],
   );
 });
+
+test("a still keeps manual edits in order when no people or just some are detected", () => {
+  const shape = { width: 24, height: 0, radius: 100 };
+  const first = { shapes: { waist: { ...shape, pin: [0.24, 0.3] }, jaw: shape } };
+  const state = { target: 2, others: { 1: first }, shapes: { free: shape } };
+  const layers = portraitLayers([], state, state, true);
+  assert.deepEqual(layers.map((p) => p.id), [1, 2]);
+  const regions = layers.flatMap((p) => regionsForState(p.settings.shapes, p.map));
+  assert.deepEqual(regions.map((r) => [r.x, r.y]), [[0.24, 0.3], [0.5, 0.5]]);
+  const found = [{ id: 2, map: { waist: [{}] } }, { id: 3, map: {} }];
+  const preview = { shapes: { eyes: shape } };
+  const partial = portraitLayers(found, state, preview, true);
+  assert.deepEqual(partial.map((p) => p.id), [1, 2, 3]);
+  assert.equal(partial[0].settings, first);
+  assert.equal(partial[1].settings, preview);
+  assert.equal(partial[1].map, found[0].map);
+  assert.equal(partial[2].settings, undefined); // Also retain unedited neighbors as guards.
+  assert.deepEqual(portraitLayers(found, state, preview, false), partial.slice(1));
+  assert.deepEqual(portraitLayers([], state, state, false), []);
+  assert.equal(found.length, 2);
+});
+
 const actor = (x, tone) => ({ x, y: 0.3, size: 0.18, colors: [tone, tone, tone] });
 test("crossing, order reversal and brief occlusion do not transfer edits to the remaining subject", () => {
   const roster = createRoster();

@@ -11,8 +11,8 @@ import { icon } from "./icons.js?v=7";
 
 import { bindPresetEditor } from "./preset-share.js?v=77";
 import { clipRecorder } from "./clip.js?v=77";
-import { createTracker } from "./tracker.js?v=75";
-import { focus, personal } from "./people.js?v=74";
+import { createTracker } from "./tracker.js?v=78";
+import { focus, personal, portraitLayers } from "./people.js?v=78";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
 import {
   starterPresets,
@@ -311,10 +311,7 @@ function groupLayers(active = state) {
   // Withhold auto-targeted portrait effects. A user can still place a manual pin.
   if (tracker.needsChoice) return [{ map: {}, settings: active }];
   if (!tracker.group) return tracker.pending && !tracker.people.length ? [] : null;
-  return tracker.people.map((person) => ({
-    ...person,
-    settings: person.id === state.target ? active : state.others[person.id],
-  }));
+  return portraitLayers(tracker.people, state, active, !stream && !!photoKey);
 }
 function choosePerson(id) {
   if (tracker.needsChoice) {
@@ -438,7 +435,13 @@ const session = editSession();
 let photoKey = null;
 function rememberPhoto() {
   if (!photoKey || stream || mode === "lab") return;
-  session.remember(photoKey, state, past, future, { tool, part, selectedFx, dials: selectedDial });
+  session.remember(photoKey, state, past, future, {
+    tool,
+    part,
+    selectedFx,
+    dials: selectedDial,
+    groupPlan: tracker.groupPlan(source),
+  });
 }
 let lastPhoto, lastIndex;
 function replaceSource(image, index) {
@@ -1865,6 +1868,7 @@ const shell = createLibrary({
     if (!shell.active) return;
     const draft = session.recall(url);
     if (draft && !preserve) {
+      tracker.restoreGroup(source, draft.panel.groupPlan);
       state = draft.state;
       past = draft.past;
       future = draft.future;

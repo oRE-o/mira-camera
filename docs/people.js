@@ -240,6 +240,20 @@ export function focus(state, id) {
   state.target = id;
 }
 
+// A still can reopen with only manual edits and no need to run a detector.
+// Empty maps keep pins and free edits, but supply no automatic coordinates.
+// A live frame or its capture must omit anyone who has left the scene.
+export function portraitLayers(people, state, active, keepMissingPins) {
+  const settings = (id) => (id === state.target ? active : state.others[id]);
+  const layers = people.map((p) => ({ ...p, settings: settings(p.id) }));
+  if (!keepMissingPins) return layers;
+  for (const id of [state.target, ...Object.keys(state.others).map(Number)]) {
+    if (!layers.some((p) => p.id === id)) layers.push({ id, map: {}, settings: settings(id) });
+  }
+  // Overlapping deformations need the same order even after switching people.
+  return layers.sort((a, b) => a.id - b.id);
+}
+
 // A small face near the foot of a full-length frame may be a spectator.
 // Use the uncropped frame so that mirror and ratio changes do not bypass the check.
 export function needsSubjectChoice(people, aspect) {

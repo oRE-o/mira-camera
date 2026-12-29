@@ -153,6 +153,106 @@ try {
   assert.equal(chunks.ok, true);
   assert.equal(chunks.bad, false);
   assert.deepEqual(chunks.calls, [["webm", 512345], 196608, 196608, 119129, ["webm", 512345], "cancel"]);
+
+  // Two group drafts. The small figure on the left is found by pose only,
+  // after the close portrait on the right has already been assigned number 1.
+  await p.goto(base + "?lang=ko&page=gallery");
+  await p.evaluate(async () => {
+    const images = await Promise.all(
+      ["royal", "rose"].map(async (name) => {
+        const image = new Image();
+        image.src = "assets/" + name + ".webp";
+        await image.decode();
+        return image;
+      }),
+    );
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 684;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(images[0], 0, 0, 568, 684);
+    ctx.drawImage(images[1], 568, 0, 456, 684);
+    const files = new DataTransfer();
+    files.items.add(new File([await new Promise((r) => c.toBlob(r))], "mixed.png", { type: "image/png" }));
+    const duo = await (await fetch("assets/duo.webp")).blob();
+    files.items.add(new File([duo], "duo.webp", { type: "image/webp" }));
+    const el = document.querySelector("#photoFile");
+    el.files = files.files;
+    el.dispatchEvent(new Event("change"));
+    window.previews = [];
+  });
+  const select = (i) => click("#portraits [data-person='" + i + "']");
+  const jpeg = async () => {
+    await click("#save");
+    const link = await wait('#download[download$=".jpg"]:visible');
+    // Read the actual download without inserting a new copy into the gallery.
+    const data = await link.evaluate(async (a) => {
+      const file = await (await fetch(a.href)).blob();
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+    });
+    assert.equal(data.startsWith("data:image/jpeg;base64,"), true);
+    await click("#close");
+    return data;
+  };
+  const remember = async (i) => {
+    await tab("adjust");
+    const file = await jpeg();
+    await p.evaluate((n) => {
+      window.previews[n] = document.querySelector("#preview").toDataURL();
+    }, i);
+    await click("#leave");
+    await wait("[data-local='" + i + "'] .draftMark");
+    return file;
+  };
+  const verify = async (i, expected) => {
+    await photo(i);
+    await wait("[data-key=a0]");
+    await p.waitForFunction((n) => document.querySelector("#preview").toDataURL() === window.previews[n], i);
+    assert.ok(expected === (await jpeg()), "Group export changed after reopening photo " + i);
+    await tab("body");
+    await wait("#portraits [data-person='2'][aria-pressed=true]");
+  };
+  await photo(0);
+  await tab("beauty");
+  await set("blush", 65);
+  await p.waitForFunction(() => document.querySelector("#faceStatus")?.textContent === "얼굴 감지됨");
+  await tab("body");
+  await click("[data-region=chest]");
+  await select(2);
+  await wait('#bgProtect[data-status="ready"]');
+  await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "자동 감지");
+  await set("width", -48);
+  const automatic = await remember(0);
+
+  await photo(1);
+  await tab("body");
+  await click("[data-region=face]");
+  await wait("#portraits [data-person='2']");
+  await wait('#bgProtect[data-status="ready"]');
+  const rect = await p.locator("#preview").boundingBox();
+  await p.touchscreen.tap(rect.x + rect.width * 0.26, rect.y + rect.height * 0.36);
+  await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "직접 지정");
+  await set("width", -47);
+  await select(2);
+  const pinned = await remember(1);
+
+  await verify(0, automatic);
+  assert.ok(await p.locator("#faces [data-person='2']").evaluate((el) => parseFloat(el.style.left) < 40));
+  assert.equal(await val("width"), "-48");
+  await click("#undo");
+  assert.equal(await val("width"), "0");
+  await click("#redo");
+  assert.equal(await val("width"), "-48");
+  await click("#leave");
+  await verify(1, pinned);
+  assert.equal(await val("width"), "0");
+  await select(1);
+  assert.equal(await val("width"), "-47");
+  console.log("Mixed-resolution group numbers, manual pins, preview pixels and JPEG bytes survived gallery changes.");
   assert.deepEqual(errors, []);
   console.log(
     "Photo-specific undo, copy colors, portrait isolation, gallery cleanup, PNG/JPG switching and bridge writes passed.",
