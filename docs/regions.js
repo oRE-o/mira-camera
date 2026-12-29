@@ -51,7 +51,8 @@ export function bodyFrame(p, aspect) {
       const i = u + side,
         j = v + side;
       if (!visible(p, i, j)) continue;
-      arms.push({ axis: [pt(i), pt(j)], span: w, confidence: Math.min(p[i][2], p[j][2]) });
+      // The distal joint identifies this segment even if another bone drops out.
+      arms.push({ end: j, axis: [pt(i), pt(j)], span: w, confidence: Math.min(p[i][2], p[j][2]) });
     }
   }
   const axis = hip && torso > 0.01 ? [s, hip] : null;

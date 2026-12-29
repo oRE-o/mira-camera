@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { bodyFrame, locate } from "./regions.js?v=71";
+import { bodyFrame, locate } from "./regions.js?v=73";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Find the lowest-cost one-to-one assignment, including unmatched rows.
@@ -96,27 +96,59 @@ function smooth(now, old) {
   if (!now || !old) return;
   for (const [key, cur] of Object.entries(now)) {
     const prev = old[key];
-    if (!prev) continue;
+    // One invalid sample must not poison every subsequent valid position.
+    if (!prev || !Number.isFinite(prev[0]) || !Number.isFinite(prev[1])) continue;
     const k = Math.min(1, 0.36 + Math.hypot(prev[0] - cur[0], prev[1] - cur[1]) * 9);
     for (let j = 0; j < 2; j++) cur[j] = prev[j] + k * (cur[j] - prev[j]);
   }
 }
+
+// Keep a borderline sleeve eligible only while it stays near the last
+// confident observation. Compare raw joints before smoothing, in source
+// width units. Weak observations never extend the deadline.
+const armThreshold = 0.55;
+function recentSleeves(pose, previous, sampledAt, aspect) {
+  const frame = bodyFrame(pose, aspect);
+  if (!frame) return;
+  const sleeves = {};
+  for (const { end, axis, confidence, span } of frame.arms) {
+    if (confidence >= armThreshold) {
+      sleeves[end] = { axis, span, until: sampledAt + 300 };
+      continue;
+    }
+    const last = previous?.[end];
+    if (!last || confidence < 0.5 || sampledAt >= last.until) continue;
+    const limit = 0.12 * Math.min(last.span, span);
+    if (axis.every(([x, y], i) => Math.hypot(x - last.axis[i][0], y - last.axis[i][1]) <= limit))
+      sleeves[end] = last;
+  }
+  return sleeves;
+}
+
 export function createRoster() {
   let tracks = [],
     counter = 0;
   return {
-    step(detections, live) {
+    clearSleeves() {
+      for (const track of tracks) track.sleeves = undefined;
+    },
+    step(detections, live, sampledAt = performance.now(), aspect = 1) {
       const assignments = assign(detections, tracks, (d, t) => score(t, d), 1.36);
       const visible = [];
       for (const [index, p] of detections.entries()) {
         const prev = tracks[assignments[index]];
         const continuous = live && prev && !prev.misses && gap(p, prev) < 0.19;
+        const sleeves =
+          live && detections.length > 1
+            ? recentSleeves(p.pose, continuous ? prev.sleeves : undefined, sampledAt, aspect)
+            : undefined;
         if (continuous) {
           smooth(p.face, prev.face);
           smooth(p.pose, prev.pose);
         }
         visible.push({
           ...p,
+          sleeves,
           id: prev?.id || ++counter,
           misses: 0,
           colors: continuous ? p.colors.map((c, i) => 0.65 * prev.colors[i] + 0.35 * c) : p.colors,
@@ -134,7 +166,7 @@ export function createRoster() {
 }
 // Model coordinates are always relative to the uncropped, unmirrored source.
 // Re-projecting makes crop, undo and mirror independent of detection order.
-export function projectPeople(people, aspect, ratio, mirror, assist = () => false) {
+export function projectPeople(people, aspect, ratio, mirror, assist = () => false, now = performance.now()) {
   const sx = Math.max(1, aspect / ratio),
     sy = Math.max(1, ratio / aspect);
   function project(points) {
@@ -146,19 +178,20 @@ export function projectPeople(people, aspect, ratio, mirror, assist = () => fals
       ]),
     );
   }
-  const projected = people.map(({ id, face, pose }) => {
+  const projected = people.map(({ id, face, pose, sleeves }) => {
     const points = project(pose);
-    return { id, face: project(face), pose: points, frame: bodyFrame(points, ratio) };
+    return { id, face: project(face), pose: points, sleeves, frame: bodyFrame(points, ratio) };
   });
   // A half-plane between waists can't protect a hand reaching across it.
-  // Use only well-observed segments. No depth ordering is inferred.
+  // Use the current projected axis, never the cached positions. No depth
+  // ordering is inferred. A slow detector cannot renew a weak observation.
   return projected.map((person) => {
     const otherArms = [];
     if (person.frame && projected.length > 1) {
       for (const other of projected) {
         if (other.id === person.id || !other.frame) continue;
         for (const arm of other.frame.arms) {
-          if (arm.confidence >= 0.55) otherArms.push(arm);
+          if (arm.confidence >= armThreshold || other.sleeves?.[arm.end]?.until > now) otherArms.push(arm);
         }
       }
     }

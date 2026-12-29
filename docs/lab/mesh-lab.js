@@ -1,8 +1,8 @@
 // Interactive research figure. Both panels use the editor's actual rasterizer.
 // These fixed sample landmarks are deliberately easy to inspect and reproduce.
 import { compareWall } from "./wall.js?v=72";
-import { compareOverlap } from "./overlap.js?v=72";
-import { locate, regionsFor } from "../regions.js?v=71";
+import { compareOverlap, compareTracking, sequence } from "./overlap.js?v=73";
+import { locate, regionsFor } from "../regions.js?v=73";
 import { reshape, warpManual } from "../renderer.js?v=72";
 import { protectLocks } from "../anchors.js?v=7";
 
@@ -85,7 +85,10 @@ export function compare(amount, useLocks = true) {
 }
 if (typeof document !== "undefined") {
   const lab = document.getElementById("warpLab");
-  const control = lab.querySelector("input[type=range]");
+  const control = lab.querySelector("#labStrength");
+  const step = lab.querySelector("#labFrame");
+  step.max = sequence.length;
+  const jitterHint = lab.querySelector(".jitterHint");
   const pin = lab.querySelector("input[type=checkbox]");
   const panels = [...lab.querySelectorAll("canvas")];
   const scenes = [...lab.querySelectorAll(".scenes button")];
@@ -131,6 +134,23 @@ if (typeof document !== "undefined") {
       run: compareWall,
       x: 80,
       y: 215,
+      zoom: true,
+    },
+  };
+  views.jitter = {
+    ...views.pair,
+    titles: ["한 장씩 판정", "연속 추적"],
+    x: 102,
+    y: 218,
+    zoom: true,
+    run() {
+      const index = Number(step.value) - 1;
+      const { confidence, time } = sequence[index];
+      const info = time + " ms · 관절 신뢰도 " + confidence + " · 허리 폭 −45";
+      lab.querySelector("output[for=labFrame]").textContent = step.value + "/" + step.max;
+      step.setAttribute("aria-valuetext", step.value + "번째 프레임 · " + info);
+      jitterHint.textContent = info;
+      return compareTracking(index);
     },
   };
   let view;
@@ -142,17 +162,19 @@ if (typeof document !== "undefined") {
     lab.querySelector(".testPin").hidden = view !== views.pin;
     lab.querySelector(".armHint").hidden = view !== views.pair;
     lab.querySelector(".wallHint").hidden = view !== views.wall;
+    control.parentElement.hidden = view === views.jitter;
+    step.parentElement.hidden = jitterHint.hidden = view !== views.jitter;
     titles.forEach((title, i) => {
       title.textContent = view.titles[i];
       panels[i].setAttribute("aria-label", title.textContent + " 결과");
-      panels[i].width = view === views.wall ? 176 : 352;
-      panels[i].height = view === views.wall ? 147 : 294;
+      panels[i].width = view.zoom ? 176 : 352;
+      panels[i].height = view.zoom ? 147 : 294;
     });
     render();
   }
   function render() {
     const both = view.run(Number(control.value), pin.checked);
-    lab.querySelector("output").textContent = control.value;
+    lab.querySelector("output[for=labStrength]").textContent = control.value;
     panels.forEach((panel, i) => {
       const { frame, stats } = both[i];
       const ctx = panel.getContext("2d");

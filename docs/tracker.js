@@ -1,5 +1,5 @@
-import { neededModels, nonzero } from "./regions.js?v=71";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=71";
+import { neededModels, nonzero } from "./regions.js?v=73";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=73";
 import { draw } from "./renderer.js?v=72";
 
 // Only one frame in flight, even when both detectors are needed.
@@ -35,7 +35,7 @@ export function createTracker(refresh) {
       group = false;
       visible = [];
       people = [];
-    }
+    } else roster.clearSleeves();
   }
   function fail() {
     failed = true;
@@ -62,7 +62,7 @@ export function createTracker(refresh) {
         const candidates = pairPeople(result, aspect);
         const ctx = input.getContext("2d");
         for (const person of candidates) person.colors = palette(ctx, person);
-        visible = roster.step(candidates, live);
+        visible = roster.step(candidates, live, lastSample, aspect);
         if (visible.some((p) => p.id !== 1)) group = true;
       }
       refresh();

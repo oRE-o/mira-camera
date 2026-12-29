@@ -164,12 +164,30 @@ try {
   await p.goto(base + "mesh.html?scene=wall#s0");
   await metrics.first().waitFor();
   assert.deepEqual(await metrics.allTextContents(), ["368 px", "137 px", "0 px", "137 px"]);
+  await click("#warpLab [data-scene=jitter]");
+  const step = p.getByRole("slider", { name: "소매 추적 프레임" });
+  assert.equal(await p.isVisible("#labStrength"), false);
+  assert.deepEqual(await metrics.allTextContents(), ["1,460 px", "3,714 px", "0 px", "3,214 px"]);
+  for (const [key, frame, sleeve] of [
+    ["Home", 1, "0 px"],
+    ["End", 10, "0 px"],
+    ["ArrowLeft", 9, "1,460 px"],
+    ["ArrowLeft", 8, "0 px"],
+    ["ArrowLeft", 7, "1,460 px"],
+    ["ArrowLeft", 6, "0 px"],
+  ]) {
+    await step.press(key);
+    await p.waitForFunction((n) => document.querySelector("output[for=labFrame]").value === n + "/10", frame);
+    assert.equal(await metrics.nth(2).textContent(), sleeve);
+  }
   await click("#warpLab [data-scene=pin]");
+  assert.equal(await step.isVisible(), false);
+  assert.equal(await p.isVisible("#labStrength"), true);
   assert.equal(await p.locator("#warpLab canvas").first().getAttribute("width"), "352");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.deepEqual(errors, []);
   console.log(
-    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy, 3 languages, crossing sleeves and wall seams passed",
+    "Mesh preview, locks, crop, mirror, undo, JPEG equality, preset privacy, 3 languages, crossing sleeves, jitter and wall seams passed",
   );
 } finally {
   await b.close();

@@ -1,7 +1,7 @@
 // Use exactly the same measured joints, including the neighbor's elbows,
 // for both images. Only the cross-person sleeve constraint changes.
-import { projectPeople, projectPerson } from "../people.js?v=71";
-import { regionsFor } from "../regions.js?v=71";
+import { createRoster, projectPeople, projectPerson } from "../people.js?v=73";
+import { regionsFor } from "../regions.js?v=73";
 import { guard, reshape } from "../renderer.js?v=72";
 
 const w = 480,
@@ -79,8 +79,37 @@ function paint() {
   }
 }
 export function compareOverlap(amount) {
+  return compareMaps(amount, [first.map, group[0].map]);
+}
+
+// Replay from the start so seeking backwards never borrows a later detection.
+export const sequence = [0.56, 0.54, 0.56, 0.54, 0.54, 0.54, 0.54, 0.56, 0.42, 0.56].map(
+  (confidence, i) => ({ confidence, time: i * 85 }),
+);
+export function compareTracking(index) {
+  const roster = createRoster();
+  let tracks;
+  for (const { time, confidence } of sequence.slice(0, index + 1)) {
+    const detections = pair.map(({ id, pose }) => ({
+      x: (pose[11][0] + pose[12][0]) / 2,
+      y: 0.16,
+      size: 0.13,
+      colors: [id * 80],
+      pose: Object.fromEntries(Object.entries(pose).map(([key, point]) => [key, [...point]])),
+    }));
+    for (const joint of [13, 15]) detections[1].pose[joint][2] = confidence;
+    tracks = roster.step(detections, true, time, w / h);
+  }
+  // Both views receive the same joints. Only the right has recent observations.
+  const single = tracks.map(({ id, pose }) => ({ id, pose }));
+  const maps = [single, tracks].map(
+    (rows) => projectPeople(rows, w / h, w / h, false, undefined, sequence[index].time)[0].map,
+  );
+  return compareMaps(-45, maps);
+}
+function compareMaps(amount, maps) {
   if (!pixels) paint();
-  return [first.map, group[0].map].map((map) => {
+  return maps.map((map) => {
     const region = regionsFor("waist", { width: amount }, map)[0];
     const frame = { width: w, height: h, data: pixels.slice() };
     // Keep the same waist-midpoint protection in both runs.
