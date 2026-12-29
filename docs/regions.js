@@ -24,11 +24,46 @@ const tilt = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 function level(a, b) {
   return a[0] < b[0] ? tilt(a, b) : tilt(b, a);
 }
-export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
+const visible = (p, ...ids) =>
+  ids.every(
+    (i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35) && Number.isFinite(p[i][0]) && Number.isFinite(p[i][1]),
+  );
+
+// Compute sleeve width from its owner's projected torso, even when that
+// torso is outside the crop but a forearm still reaches into the picture.
+export function bodyFrame(p, aspect) {
+  if (!p || !visible(p, 11, 12)) return null;
+  const pt = (i) => [p[i][0], p[i][1] / aspect];
+  // On a tight upper-body crop the model may put invisible hips several
+  // frame heights away. Never let those coordinates set the shoulder span.
+  const s = mix(pt(11), pt(12)),
+    hip = visible(p, 23, 24) ? mix(pt(23), pt(24)) : null;
+  const torso = hip ? distance(s, hip) : 0,
+    w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
+  if (!(w > 0)) return null;
+  const a = level(pt(11), pt(12));
+  const arms = [];
+  for (const side of [0, 1]) {
+    for (const [u, v] of [
+      [11, 13],
+      [13, 15],
+    ]) {
+      const i = u + side,
+        j = v + side;
+      if (!visible(p, i, j)) continue;
+      arms.push({ axis: [pt(i), pt(j)], span: w, confidence: Math.min(p[i][2], p[j][2]) });
+    }
+  }
+  const axis = hip && torso > 0.01 ? [s, hip] : null;
+  return { s, hip, torso, w, a, axis, arms };
+}
+
+export function locate({ face: f, pose: p, frame: supplied, otherArms }, aspect, maskAssist = false) {
   const map = {};
   const at = (points, k) => [points[k][0], points[k][1] / aspect];
   function put(key, [x, y], rx, ry, angle = 0, rig = {}) {
     if (x < 0 || x > 1 || y < 0 || y * aspect > 1 || rx < 0.004 || ry < 0.004 || rx > 1.5 || ry > 1.5) return;
+    if (rig.span && otherArms?.length) rig = { ...rig, arms: [...(rig.arms || []), ...otherArms] };
     map[key] ??= [];
     map[key].push({ x, y: y * aspect, rx, ry, angle, rig: { key, ...rig } });
   }
@@ -81,10 +116,7 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
   }
   if (!p) return map;
   const pt = (i) => at(p, i);
-  const good = (...ids) =>
-    ids.every(
-      (i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35) && Number.isFinite(p[i][0]) && Number.isFinite(p[i][1]),
-    );
+  const good = (...ids) => visible(p, ...ids);
   // A full-length pose can have a face too small for Face Landmarker.
   if (!map.face && good(2, 5) && (maskAssist || !good(0, 7, 8))) {
     upperFace(pt(2), pt(5), good(7, 8) ? distance(pt(7), pt(8)) : 0);
@@ -98,24 +130,9 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
     const shift = (d) => [c[0] - Math.sin(angle) * size * d, c[1] + Math.cos(angle) * size * d];
     facePoints(l, r, shift(-0.7), shift(0.72), [pt(2), pt(5)], pt(0), shift(0.29));
   }
-  if (!good(11, 12)) return map;
-  // On a tight upper-body crop the model may put invisible hips several
-  // frame heights away. Never let those coordinates set the shoulder span.
-  const s = mix(pt(11), pt(12)),
-    hip = good(23, 24) ? mix(pt(23), pt(24)) : null;
-  const torso = hip ? distance(s, hip) : 0,
-    w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
-  const a = level(pt(11), pt(12));
-  const arms = [];
-  for (const side of [0, 1]) {
-    for (const [u, v] of [
-      [11, 13],
-      [13, 15],
-    ]) {
-      if (good(u + side, v + side)) arms.push([pt(u + side), pt(v + side)]);
-    }
-  }
-  const axis = hip && torso > 0.01 ? [s, hip] : null;
+  const frame = supplied === undefined ? bodyFrame(p, aspect) : supplied;
+  if (!frame) return map;
+  const { s, hip, torso, w, a, axis, arms } = frame;
   const torsoRig = { axis, arms, span: w };
   put("shoulders", s, w * 1.13, w * 0.53, a, { axis, span: w });
   if (axis) {

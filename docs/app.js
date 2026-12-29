@@ -1,18 +1,18 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
-import { drawGuide } from "./mesh-guide.js?v=7";
+import { drawGuide } from "./mesh-guide.js?v=71";
 import { editSession } from "./session.js?v=7";
 import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=7";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=7";
 import { createLibrary } from "./library.js?v=7";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=7";
+import { draw } from "./renderer.js?v=71";
 import { icon } from "./icons.js?v=7";
 
 import { clipRecorder } from "./clip.js?v=7";
-import { createTracker } from "./tracker.js?v=7";
-import { focus, personal } from "./people.js?v=7";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=7";
+import { createTracker } from "./tracker.js?v=71";
+import { focus, personal } from "./people.js?v=71";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=71";
 import {
   starterPresets,
   makePreset,

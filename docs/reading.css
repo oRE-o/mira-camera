@@ -622,6 +622,30 @@ footer .logo {
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
+#warpLab .scenes {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: #2b2a36;
+}
+#warpLab .scenes button {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: clamp(12px, 2vw, 15px);
+  font-weight: 700;
+  background: transparent;
+  color: #ebe7f3;
+  cursor: pointer;
+}
+#warpLab .scenes button[aria-pressed=true] {background: #ffb2cd; color: #321126;}
+#warpLab .scenes button:focus-visible {outline: 2px solid #56efd3; outline-offset: 1px;}
+#warpLab .pairHint {margin: 8px 0 2px; font-size: 14px; color: #dedbea; line-height: 1.55;}
+#warpLab label[hidden], #warpLab p[hidden] {display: none;}
 #warpLab .swatches {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -633,7 +657,16 @@ footer .logo {
   margin: 12px 0 6px;
   border-radius: 14px;
 }
-#warpLab small {color: #dedbea; font-size: clamp(11px, 2.2vw, 13px);}
+#warpLab small {
+  display: grid;
+  gap: 3px;
+  color: #ccc8dc;
+  font-size: clamp(12px, 2vw, 14px);
+  font-weight: 500;
+  line-height: 1.45;
+}
+#warpLab small span {display: flex; justify-content: space-between; white-space: nowrap;}
+#warpLab small strong {font-weight: 680; color: #fff;}
 #warpLab .swatches div+div b {color: #ffaece;}
 #warpLab label {display: flex; align-items: center; gap: 9px; font-size: 14px; min-height: 40px;}
 #warpLab input {accent-color: #ff97bc;}

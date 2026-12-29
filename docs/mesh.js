@@ -16,15 +16,15 @@ function angleOf([a, b]) {
 }
 // A narrow limb can cross between mesh vertices. Protect the inner sleeve
 // at output resolution as well as damping the surrounding control points.
-function armGuard(arms, scale, span) {
+function armGuard(arms, scale) {
   if (!arms?.length) return null;
-  const inner = (span * scale * 0.085) ** 2,
-    radius = span * scale * 0.16,
-    outer = radius ** 2;
-  const bones = arms.map(([[ax, ay], [bx, by]]) => {
+  const bones = arms.map(({ axis: [[ax, ay], [bx, by]], span }) => {
+    const radius = span * scale * 0.16;
     const dx = (bx - ax) * scale,
       dy = (by - ay) * scale;
     return {
+      inner: (span * scale * 0.085) ** 2,
+      outer: radius ** 2,
       x: ax * scale,
       y: ay * scale,
       dx,
@@ -55,8 +55,8 @@ function armGuard(arms, scale, span) {
         v = y - b.y;
       const t = clamp((u * b.dx + v * b.dy) * b.inv);
       const sq = (u - b.dx * t) ** 2 + (v - b.dy * t) ** 2;
-      if (sq <= inner) return 0;
-      if (sq < outer) k = Math.min(k, ramp(inner, outer, sq));
+      if (sq <= b.inner) return 0;
+      if (sq < b.outer) k = Math.min(k, ramp(b.inner, b.outer, sq));
     }
     return k;
   }
@@ -156,7 +156,7 @@ function safeGain(vertices) {
 export function buildMesh(region, w, h, matte = null, guard = null) {
   const { rig, x, y, width, height } = region;
   if (!rig) return null;
-  const { key, axis, limb, arms, neighbor } = rig;
+  const { key, axis, limb, neighbor } = rig;
   const factor = region.radius / 100 || 1;
   const cx = x * w,
     cy = y * h;
@@ -194,6 +194,19 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
     });
     rows.push({ t, dy, centerX, centerY, spans });
   }
+  // At most four tracked people, with up to four arm segments each.
+  // Bound both initial and moved vertices before the expensive per-vertex
+  // loop. Row smoothing is a convex blend and cannot exceed the widest row.
+  let arms = rig.arms;
+  if (arms?.length) {
+    let widest = 0;
+    for (const row of rows) widest = Math.max(widest, row.spans[0], row.spans[1]);
+    const reach = Math.hypot(
+      widest * (rail[cols - 1] + Math.abs(width) * 0.0036),
+      Math.max(upper, lower) * (1 + Math.abs(height) * 0.0046),
+    );
+    arms = arms.filter((arm) => boneDistance(cx / w, cy / w, arm.axis) <= (reach + 1) / w + arm.span * 0.19);
+  }
   const vertices = [];
   for (let r = 0; r <= sections; r++) {
     const { t, dy, centerX, centerY, spans } = rows[r];
@@ -208,10 +221,11 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
       const dx = q * side;
       const px = centerX + dx * co,
         py = centerY + dx * sn;
-      // For the torso, protect visible forearms that cross the outfit.
+      // Dampen nearby vertices as well as the gaps between them.
       let weight = vertical;
       if (arms)
-        for (const bone of arms) weight *= ramp(0.064, 0.19, boneDistance(px / w, py / w, bone) / rig.span);
+        for (const arm of arms)
+          weight *= ramp(0.064, 0.19, boneDistance(px / w, py / w, arm.axis) / arm.span);
       if (neighbor) {
         const gap = boneDistance(px / w, py / w, neighbor) * w - Math.abs(dx);
         weight *= ramp(0, 0.58 * halfWidth, gap);
@@ -241,7 +255,7 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
     cx,
     cy,
     guard,
-    armMask: armGuard(arms, w, rig.span),
+    armMask: armGuard(arms, w),
   };
 }
 

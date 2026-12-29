@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { locate } from "./regions.js?v=7";
+import { bodyFrame, locate } from "./regions.js?v=71";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Find the lowest-cost one-to-one assignment, including unmatched rows.
@@ -134,7 +134,7 @@ export function createRoster() {
 }
 // Model coordinates are always relative to the uncropped, unmirrored source.
 // Re-projecting makes crop, undo and mirror independent of detection order.
-export function projectPerson(person, aspect, ratio, mirror, maskAssist = false) {
+export function projectPeople(people, aspect, ratio, mirror, assist = () => false) {
   const sx = Math.max(1, aspect / ratio),
     sy = Math.max(1, ratio / aspect);
   function project(points) {
@@ -146,8 +146,29 @@ export function projectPerson(person, aspect, ratio, mirror, maskAssist = false)
       ]),
     );
   }
-  const map = locate({ face: project(person.face), pose: project(person.pose) }, ratio, maskAssist);
-  return { id: person.id, map, anchor: map.face?.[0] || map.shoulders?.[0] };
+  const projected = people.map(({ id, face, pose }) => {
+    const points = project(pose);
+    return { id, face: project(face), pose: points, frame: bodyFrame(points, ratio) };
+  });
+  // A half-plane between waists can't protect a hand reaching across it.
+  // Use only well-observed segments. No depth ordering is inferred.
+  return projected.map((person) => {
+    const otherArms = [];
+    if (person.frame && projected.length > 1) {
+      for (const other of projected) {
+        if (other.id === person.id || !other.frame) continue;
+        for (const arm of other.frame.arms) {
+          if (arm.confidence >= 0.55) otherArms.push(arm);
+        }
+      }
+    }
+    const map = locate({ ...person, otherArms }, ratio, assist(person.id));
+    return { id: person.id, map, anchor: map.face?.[0] || map.shoulders?.[0] };
+  });
+}
+
+export function projectPerson(person, aspect, ratio, mirror, maskAssist = false) {
+  return projectPeople([person], aspect, ratio, mirror, () => maskAssist)[0];
 }
 
 // The screen edits the active person's controls. Park all other controls in

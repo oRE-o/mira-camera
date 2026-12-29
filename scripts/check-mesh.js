@@ -134,9 +134,31 @@ try {
     assert.ok(await p.isVisible("#meshView"));
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   }
+  // On narrow phones the two counters must never wrap a lone "px".
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.goto(base + "mesh.html?scene=pair#s0");
+  const metrics = p.locator("#warpLab small strong");
+  await metrics.first().waitFor();
+  assert.deepEqual(await metrics.allTextContents(), ["1,460 px", "3,714 px", "0 px", "3,214 px"]);
+  assert.equal(await p.isVisible("#warpLab .testPin"), false);
+  assert.ok(
+    await p
+      .locator("#warpLab small span")
+      .evaluateAll((rows) =>
+        rows.every((el) => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight < 27),
+      ),
+  );
+  await p.locator("#labStrength").press("End");
+  await p.waitForFunction(() => document.querySelector("#warpLab output").value === "100");
+  assert.equal(await metrics.nth(2).textContent(), "0 px");
+  await click("#warpLab .scenes button:first-child");
+  assert.equal(await p.isVisible("#warpLab .testPin"), true);
+  await click("#warpLab .scenes button:last-child");
+  assert.equal(await p.isVisible("#warpLab .pairHint"), true);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.deepEqual(errors, []);
   console.log(
-    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy and 3 languages passed",
+    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy, 3 languages and crossing sleeves passed",
   );
 } finally {
   await b.close();

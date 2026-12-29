@@ -1,7 +1,8 @@
 // Interactive research figure. Both panels use the editor's actual rasterizer.
 // These fixed sample landmarks are deliberately easy to inspect and reproduce.
-import { locate, regionsFor } from "../regions.js?v=7";
-import { reshape, warpManual } from "../renderer.js?v=7";
+import { compareOverlap } from "./overlap.js?v=71";
+import { locate, regionsFor } from "../regions.js?v=71";
+import { reshape, warpManual } from "../renderer.js?v=71";
 import { protectLocks } from "../anchors.js?v=7";
 
 const w = 480,
@@ -86,22 +87,54 @@ if (typeof document !== "undefined") {
   const control = lab.querySelector("input[type=range]");
   const pin = lab.querySelector("input[type=checkbox]");
   const panels = [...lab.querySelectorAll("canvas")];
+  const scenes = [...lab.querySelectorAll(".scenes button")];
+  const titles = panels.map((panel) => panel.parentElement.querySelector("b"));
+  const measurements = panels.map((panel) => {
+    const container = panel.parentElement.querySelector("small");
+    return [0, 1].map(() => {
+      const line = document.createElement("span");
+      const value = document.createElement("strong");
+      const label = document.createTextNode("");
+      line.append(label, value);
+      container.append(line);
+      return { label, value };
+    });
+  });
+  const captions = [titles.map((title) => title.textContent), ["중심 거리만", "소매도 보호"]];
+  let overlap = new URLSearchParams(location.search).get("scene") === "pair";
+  function choose(value) {
+    overlap = value;
+    scenes.forEach((button, i) => {
+      button.setAttribute("aria-pressed", String(Boolean(i) === overlap));
+    });
+    lab.querySelector(".testPin").hidden = overlap;
+    lab.querySelector(".pairHint").hidden = !overlap;
+    titles.forEach((title, i) => {
+      title.textContent = captions[Number(overlap)][i];
+      panels[i].setAttribute("aria-label", title.textContent + " 결과");
+    });
+    render();
+  }
   function render() {
-    const both = compare(Number(control.value), pin.checked);
+    const amount = Number(control.value);
+    const both = overlap ? compareOverlap(amount) : compare(amount, pin.checked);
     lab.querySelector("output").textContent = control.value;
     panels.forEach((panel, i) => {
       const { frame, stats } = both[i];
       const ctx = panel.getContext("2d");
-      ctx.putImageData(new ImageData(frame.data, w, h), -64, -122);
-      if (i && pin.checked) {
+      ctx.putImageData(new ImageData(frame.data, w, h), overlap ? -26 : -64, overlap ? -145 : -122);
+      if (!overlap && i && pin.checked) {
         ctx.beginPath();
         ctx.arc(303 - 64, cy - 122, 0.041 * w, 0, Math.PI * 2);
         ctx.strokeStyle = "#56efd3";
         ctx.lineWidth = 3;
         ctx.stroke();
       }
-      const out = panel.parentElement.querySelector("small");
-      out.textContent = "소매 " + stats.sleeve.toLocaleString("ko") + " px · 단추 " + stats.button + " px";
+      const [sleeve, detail] = measurements[i];
+      sleeve.label.data = "소매 ";
+      sleeve.value.textContent = stats.sleeve.toLocaleString("ko") + " px";
+      detail.label.data = overlap ? "옷 " : "단추 ";
+      detail.value.textContent = (overlap ? stats.subject : stats.button).toLocaleString("ko") + " px";
     });
   }
   let raf;
@@ -109,5 +142,8 @@ if (typeof document !== "undefined") {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(render);
   };
-  render();
+  scenes.forEach((button, i) => {
+    button.onclick = () => choose(Boolean(i));
+  });
+  choose(overlap);
 }

@@ -146,7 +146,7 @@ function wrap(title, content) {
   return (
     '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     title +
-    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=7"></head><body>' +
+    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=71"></head><body>' +
     content +
     "</body></html>"
   );

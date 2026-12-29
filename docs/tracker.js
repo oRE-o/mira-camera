@@ -1,6 +1,6 @@
-import { neededModels, nonzero } from "./regions.js?v=7";
-import { createRoster, pairPeople, palette, projectPerson, needsSubjectChoice } from "./people.js?v=7";
-import { draw } from "./renderer.js?v=7";
+import { neededModels, nonzero } from "./regions.js?v=71";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=71";
+import { draw } from "./renderer.js?v=71";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {
@@ -78,17 +78,9 @@ export function createTracker(refresh) {
     const width = source.videoWidth || source.naturalWidth || source.width;
     const height = source.videoHeight || source.naturalHeight || source.height;
     aspect = width / height;
-    people = visible
-      .map((p) =>
-        projectPerson(
-          p,
-          aspect,
-          state.ratio || aspect,
-          state.mirror,
-          p.id === target ? state.maskAssist : state.others?.[p.id]?.maskAssist,
-        ),
-      )
-      .filter((p) => Object.keys(p.map).length);
+    people = projectPeople(visible, aspect, state.ratio || aspect, state.mirror, (id) =>
+      id === target ? state.maskAssist : state.others?.[id]?.maskAssist,
+    ).filter((p) => Object.keys(p.map).length);
     const edits = [state, ...Object.values(state.others || {})];
     const pose = edits.some((s) => neededModels(s.shapes, s === state ? focused : null).includes("pose"));
     const face =

@@ -1,9 +1,9 @@
 import { projectLocks, protectLocks } from "./anchors.js?v=7";
-import { buildMesh, warpMesh } from "./mesh.js?v=7";
+import { buildMesh, warpMesh } from "./mesh.js?v=71";
 import { matteAt } from "./smart.js";
 import { recolor } from "./color.js";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=7";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=71";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.
