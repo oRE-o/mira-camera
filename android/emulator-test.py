@@ -18,10 +18,16 @@ def adb(*args):
 def shell(*args):
     return adb("shell", *args).decode(errors="replace").strip()
 
+# Pull evidence from the accessibility tree and exported file. GPU readback
+# through screencap can crash the headless emulator on shared CI runners.
+checkpoint = None
+
 def screen(name):
-    (out/(name+".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+    global checkpoint
+    checkpoint = name
 
 def scan():
+    global checkpoint
     # On a cold emulator WebView may still be loading or resizing the window.
     target = "/data/local/tmp/mira-window.xml"
     message = shell("uiautomator", "dump", target)
@@ -30,7 +36,11 @@ def scan():
         return []
     content = adb("exec-out", "cat", target)
     try:
-        return list(ET.fromstring(content).iter("node"))
+        rows = list(ET.fromstring(content).iter("node"))
+        if checkpoint and len(rows) > 4:
+            (out/(checkpoint+".xml")).write_bytes(content)
+            checkpoint = None
+        return rows
     except ET.ParseError:
         print("Waiting for complete UI tree", content[:90])
         return []
@@ -73,6 +83,7 @@ try:
     assert len(files)==1 and re.fullmatch("Mira-[0-9]+[.]jpg",files[0]),files
     data=adb("exec-out","cat","/sdcard/Pictures/Mira/"+files[0])
     assert data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9") and len(data)>10000
+    (out/"gallery-output.jpg").write_bytes(data)
     print("Offline sample exported to MediaStore",len(data),"bytes")
     # Verify the system chooser, then cancel. Never choose a recipient.
     find("Share","공유","共有",tap=True)
@@ -103,9 +114,7 @@ try:
     screen("08-imported")
     print("Opened the saved photo via the system document picker")
 except Exception:
-    try:
-        screen("error")
-    except subprocess.SubprocessError:
+    if shell("getprop","sys.boot_completed") != "1":
         print("Android emulator disconnected")
         raise
     print("\n".join(shell("logcat","-d","-t","700").splitlines()[-20:]))
