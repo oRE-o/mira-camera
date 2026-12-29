@@ -45,8 +45,8 @@ def scan():
         print("Waiting for complete UI tree", content[:90])
         return []
 
-def find(*names, tap=False):
-    for _ in range(12):
+def find(*names, tap=False, attempts=12, optional=False):
+    for _ in range(attempts):
         rows=scan()
         for row in rows:
             label=(row.get("text") or row.get("content-desc") or "").strip()
@@ -56,8 +56,10 @@ def find(*names, tap=False):
                     x1,y1,x2,y2=map(int,re.findall(r"\d+",row.get("bounds")))
                     shell("input","tap",str((x1+x2)//2),str((y1+y2)//2))
                     time.sleep(1)
-                return
+                return True
         time.sleep(2)
+    if optional:
+        return False
     print("Visible controls:",[r.get("text") or r.get("content-desc") for r in rows][:65])
     raise AssertionError(names)
 
@@ -86,7 +88,12 @@ try:
     data=adb("exec-out","cat","/sdcard/Pictures/Mira/"+files[0])
     assert data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9") and len(data)>10000
     (out/"gallery-output.jpg").write_bytes(data)
-    print("Offline sample exported to MediaStore",len(data),"bytes")
+    # A file on disk is not sufficient. The gallery must see a published image.
+    listing=shell("content","query","--uri","content://media/external/images/media",
+                  "--projection","_display_name:is_pending:mime_type:relative_path")
+    row=next((line for line in listing.splitlines() if files[0] in line), "")
+    assert all(text in row for text in ("is_pending=0", "image/jpeg", "Pictures/Mira")), listing[:500]
+    print("Offline sample exported to MediaStore",len(data),"bytes",row)
     # Verify the system chooser, then cancel. Never choose a recipient.
     find("Share","공유","共有",tap=True)
     for _ in range(10):
@@ -110,7 +117,20 @@ try:
     find("Import photos","기기에서 가져오기","端末から選ぶ",tap=True)
     time.sleep(2)
     screen("07-picker")
-    find(files[0], files[0][:-4], tap=True)
+    names=(files[0], files[0][:-4])
+    if not find(*names, tap=True, attempts=3, optional=True):
+        # DocumentsUI can cache an empty Recent list on a fresh install.
+        # Browse the image collection just as a user would, without passing
+        # a URI directly to the app or bypassing the system chooser.
+        print("Browsing the gallery because the output was missing in Recent")
+        find("Show roots",tap=True)
+        screen("07b-roots")
+        find("Images",tap=True)
+        screen("07c-images")
+        if not find(*names, tap=True, attempts=2, optional=True):
+            find("Mira",tap=True)
+            screen("07d-album")
+            find(*names, tap=True)
     time.sleep(3)
     find("Save","저장","保存")
     screen("08-imported")
