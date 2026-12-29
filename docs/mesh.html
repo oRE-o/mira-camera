@@ -4,8 +4,9 @@
 </div><div class="art"><img alt="" src="assets/royal.webp"><img alt="" src="assets/masked.webp"><img alt="" src="assets/lilac.webp"></div></div><div class="resources"><a href="index.html?try=mesh&amp;lang=ko">메쉬 보정 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">소매와 단추가 얼마나 움직일까</a><a href="#s1">미라에서 써보기</a><a href="#s2">직접 움직여 본 편집 도구</a><a href="#s3">앱마다 공개한 내용이 다르다</a><a href="#s4">배경 보호와 배경 복원은 어떻게 다를까</a><a href="#s5">어떤 방법을 고를까</a><a href="#s6">미라가 사진 한 장을 처리하는 순서</a><a href="#s7">검증한 범위</a><a href="#s8">얼마나 걸릴까</a></div></aside><article><section id="s0"><h2>소매와 단추가 얼마나 움직일까</h2>
 <div id="warpLab">
   <div class="scenes" role="group" aria-label="비교할 장면">
-    <button type="button" aria-pressed="true">소매와 단추</button>
-    <button type="button" aria-pressed="false">친구와 팔 겹침</button>
+    <button type="button" data-scene="pin" aria-pressed="true">단추 고정</button>
+    <button type="button" data-scene="pair" aria-pressed="false">친구 소매</button>
+    <button type="button" data-scene="wall" aria-pressed="false">배경 선</button>
   </div>
   <div class="swatches">
     <div><b>0.6 · 타원</b><canvas width="352" height="294" aria-label="기존 타원 변형 결과"></canvas><small></small></div>
@@ -13,15 +14,17 @@
   </div>
   <label class="testStrength">허리 폭<input aria-label="허리 폭" id="labStrength" type="range" min="-100" max="100" value="-45" step="1"><output for="labStrength">-45</output></label>
   <label class="testPin"><input type="checkbox" checked>오른쪽 단추에 고정점 놓기</label>
-  <p class="pairHint" hidden>보라색 옷의 허리 폭을 바꿔 보세요. 주황색은 옆 사람의 소매예요.</p>
+  <p class="pairHint armHint" hidden>보라색 옷의 허리 폭을 바꿔 보세요. 주황색은 옆 사람의 소매예요.</p>
+  <p class="pairHint wallHint" hidden>왼쪽 옷선을 확대했어요. 허리를 줄일 때 세로선이 하나 더 생기는지 보세요.</p>
 </div>
-<script type="module" src="lab/mesh-lab.js?v=71"></script>
-<p><strong>소매와 단추</strong>에서 주황색은 팔, 흰 점은 단추다. 폭을 바꾸고 오른쪽 단추의 고정점을 껐다 켜 보자. 아래 숫자는 각 영역에서 원본과 RGB가 다른 픽셀 수다. 녹색 표시선은 세지 않는다. 0으로 돌리면 두 결과가 원본과 같아진다.</p>
+<script type="module" src="lab/mesh-lab.js?v=72"></script>
+<p><strong>단추 고정</strong>에서 주황색은 팔, 흰 점은 단추다. 폭을 바꾸고 오른쪽 단추의 고정점을 껐다 켜 보자. 아래 숫자는 각 영역에서 원본과 RGB가 다른 픽셀 수다. 녹색 표시선은 세지 않는다. 0으로 돌리면 두 결과가 원본과 같아진다.</p>
 <p>양쪽 모두 같은 480 × 640 격자와 기준점, 같은 슬라이더 값을 쓴다. 왼쪽은 0.6의 타원 변형, 오른쪽은 0.7의 실제 메쉬 코드를 실행한다. 같은 숫자가 두 방법에서 같은 허리 둘레를 뜻하지는 않는다. 두 방식의 차이를 보려고 이 그림에서는 배경 분리를 껐다.</p>
 <p><strong>폭 −45에서의 결과</strong>를 보면 왼쪽 소매에서 1,085픽셀이 달라졌다. 오른쪽 메쉬의 첫 구현도 429픽셀을 움직였다. 삼각형 사이에 낀 팔을 놓쳐 출력 픽셀에서도 팔꿈치와 손목 사이를 보호하도록 고쳤다. 수정 뒤 이 도형의 소매에서 달라진 픽셀은 0개다. 단추는 고정 전 223개, 고정 후 0개다. 실제 사진에서는 추정한 관절 위치와 옷의 넓이가 달라질 수 있다.</p>
-<p><a href="mesh.html?scene=pair#s0"><strong>친구와 팔 겹침</strong></a>을 누르면 두 사람이 나란히 선 장면으로 바뀐다. 오른쪽 사람이 보라색 옷 앞으로 팔을 뻗었다. 두 화면 모두 같은 메쉬로 왼쪽 사람의 허리만 바꾼다. 왼쪽 화면에서는 두 허리의 중간선에 가까워질수록 보정이 약해진다. 중간선을 넘은 친구의 소매가 여전히 휜다.</p>
+<p><a href="mesh.html?scene=pair#s0"><strong>친구 소매</strong></a>를 누르면 두 사람이 나란히 선 장면으로 바뀐다. 오른쪽 사람이 보라색 옷 앞으로 팔을 뻗었다. 두 화면 모두 같은 메쉬로 왼쪽 사람의 허리만 바꾼다. 왼쪽 화면에서는 두 허리의 중간선에 가까워질수록 보정이 약해진다. 중간선을 넘은 친구의 소매가 여전히 휜다.</p>
 <p>오른쪽 화면은 옆 사람의 어깨와 팔꿈치, 손목을 연결한다. 그 사람의 체격에 맞춰 팔 주변을 고정하고 바깥으로 갈수록 힘을 푼다. <strong>폭 −45</strong>에서 소매의 변화는 1,460픽셀에서 0픽셀로 줄었고, 보라색 옷은 3,214픽셀이 바뀌었다. 두 숫자는 원본과 색이 다른 픽셀 수다. 폭의 양이나 실제 사진의 인식 정확도를 뜻하지 않는다.</p>
 <p>이 보호는 관절을 찾은 인물의 자동 체형 보정에 적용된다. 관절의 신뢰도가 낮으면 그 구간을 건너뛴다. 사진 한 장에서 팔이 몸의 앞에 있는지 뒤에 있는지 판정하지는 않는다. 뒤쪽 팔이 겹치면 원하는 부위도 덜 움직일 수 있다. 넓은 소매나 손에 든 소품은 사진에 고정점을 추가해 보자.</p>
+<p><a href="mesh.html?scene=wall#s0"><strong>배경 선</strong></a>에서는 타일 앞에 선 사람의 왼쪽 옷선을 확대했다. 허리 폭을 −45로 맞춰 보자. 옷 폭은 양쪽 모두 159픽셀에서 137픽셀로 줄어든다. 왼쪽에는 원래 벽에 없던 검은 곡선이 하나 더 생긴다. 오른쪽에서는 그 선을 줄이고 가로 줄눈은 이어지게 했다. 아래의 <a href="#s4">배경 보호 실험</a>에서 측정 방법과 한계를 확인할 수 있다.</p>
 </section><section id="s1"><h2>미라에서 써보기</h2>
 <div class="gallery"><figure><a href="shots/mesh.jpg"><img alt="양옆의 옷선" src="shots/mesh.jpg"></a><figcaption><b>24</b>양옆의 옷선</figcaption></figure><figure><a href="shots/pins.jpg"><img alt="버클 고정" src="shots/pins.jpg"></a><figcaption><b>25</b>버클 고정</figcaption></figure><figure><a href="shots/legmesh.jpg"><img alt="각 다리의 관절" src="shots/legmesh.jpg"></a><figcaption><b>26</b>각 다리의 관절</figcaption></figure></div><ol>
 <li><a href="index.html?try=mesh&amp;lang=ko">허리 보정 예제</a>를 열고 <strong>폭</strong>을 움직인다. 오른쪽 그물 아이콘으로 망의 안쪽 선을 켜거나 끈다. 허벅지를 고르면 두 다리에 서로 다른 망이 생긴다.</li>
@@ -80,7 +83,9 @@
 <p>앱별 설명과 개발자 문서는 위 기능의 근거다. 이 자료로 각 앱의 내부 변형식이나 특정 논문 채택 여부까지 알 수는 없다. 특히 Effect House의 얼굴 도구를 틱톡 영상 전체의 체형 보정 방식으로 일반화할 수 없다.</p>
 </section><section id="s4"><h2>배경 보호와 배경 복원은 어떻게 다를까</h2>
 <p>허리 뒤에 타일 벽이 있다고 해 보자. 허리가 가늘어지면 원래 옷에 가려져 있던 줄눈이 드러나야 한다. 이미 보이는 벽을 고정하는 일과 안 보이던 줄눈을 그리는 일에는 서로 다른 정보가 필요하다.</p>
-<p><a href="https://www.meitu.com/en/media/353">메이투의 공식 소개</a>는 빠른 체형 보정과 배경 복구 기능을 설명한다. 미라 0.7은 사진에서 인물일 확률을 구하고, 변형 전후 모두 배경으로 보이는 픽셀을 그대로 둔다. 몸을 넓히면 옷선이 배경을 덮을 수 있다. 줄어든 옷선 옆에는 주변 색이 늘어날 수 있다. 줄눈을 새로 잇거나 가려진 글자를 복구하지는 않는다.</p>
+<p><a href="https://www.meitu.com/en/media/353">메이투의 공식 소개</a>는 빠른 체형 보정과 배경 복구 기능을 설명한다. 미라는 변형 전후 모두 배경으로 판단한 픽셀을 그대로 둔다. 몸을 넓히면 옷선이 배경을 덮을 수 있다. 문제는 몸을 줄일 때다. 0.7.1까지는 드러난 부분에 옆의 색을 옮겨 왔다. 가까운 문틀이나 타일 선까지 딸려 들어올 수 있었다.</p>
+<p><strong>0.7.2의 배경 보호</strong>는 옷이 물러난 방향을 보고 가로 또는 세로로 같은 줄을 살핀다. 배경에서 최대 아홉 곳을 골라 비슷한 색이 충분히 모이면 그 색으로 딸려온 줄무늬를 누른다. 다른 인물이 나오면 탐색을 멈춘다. 표본이 부족하거나 색이 제각각이면 원래 방식으로 색을 읽는다. 같은 줄에서 이어지는 무늬는 살리기 쉽지만 복잡한 벽화나 가려졌던 글자까지 알아낼 수는 없다.</p>
+<p><strong>실험 방법</strong>은 다음과 같다. <a href="mesh.html?scene=wall#s0">배경 선 예제</a>는 480 × 640 도형의 같은 인물 마스크와 같은 메쉬를 두 번 쓴다. 원래 옷이 있던 자리 중 가로 줄눈을 제외하고 검은 선의 색이 들어온 픽셀을 센다. 폭 −45에서 368개가 0개로 줄었다. 옷 폭은 확대 전 전체 그림의 허리 중앙 가로줄에서 잰다. 실제 사진은 마스크 경계가 불분명하거나 무늬가 더 넓어서 같은 결과가 나오지 않을 수 있다. <a href="https://github.com/oRE-o/mira-camera/blob/main/docs/resample.js">계산 코드</a>와 <a href="https://github.com/oRE-o/mira-camera/blob/main/tests/background.test.js">검사 방법</a>을 공개했다.</p>
 <p>공개된 기술 문서에서는 설계의 차이도 읽을 수 있다. 다음 두 출원은 방법을 설명하는 자료다. 제품에 적용됐는지, 어떤 버전에 들어갔는지는 이 자료로 확인할 수 없다.</p>
 <ul>
 <li><a href="https://patents.google.com/patent/CN111415306A/en">바이트댄스의 사진 보정 출원 CN111415306A</a>는 어깨와 골반의 기준점으로 가슴의 좌우 영역을 나눠 조절한다. 미라는 현재 상체를 가로지르는 하나의 망을 쓰고 양쪽 옷선까지의 거리를 각각 읽는다. 옆으로 선 자세에서 중심선과 옷 장식이 어디까지 보존되는지가 두 접근을 구분하는 시험이 된다.</li>
@@ -139,6 +144,6 @@
 <td>7.65 ms</td>
 </tr>
 </tbody></table>
-<p>Apple Silicon Mac과 Node.js 26.0.0에서 <a href="https://github.com/oRE-o/mira-camera/blob/main/scripts/bench-mesh.js">측정 스크립트</a>를 실행한 한 사례다. 같은 합성 입력에 폭 −45, 길이 +15, 배경 보호를 적용하고 12회 예열 뒤 60번 쟀다. 타원과 메쉬의 변형 모양은 다르다. 모델 추론, 카메라, 색 처리, 화면 출력은 빠져 있어 휴대폰의 실제 프레임 수를 알려 주지는 않는다.</p>
+<p>위 표는 0.7.0 당시 Apple Silicon Mac과 Node.js 26.0.0에서 <a href="https://github.com/oRE-o/mira-camera/blob/main/scripts/bench-mesh.js">측정 스크립트</a>를 실행한 한 사례다. 같은 합성 입력에 폭 −45, 길이 +15, 배경 보호를 적용하고 12회 예열 뒤 60번 쟀다. 타원과 메쉬의 변형 모양은 다르다. 모델 추론, 카메라, 색 처리, 화면 출력은 빠져 있어 휴대폰의 실제 프레임 수를 알려 주지는 않는다.</p>
 <p><a href="https://github.com/oRE-o/mira-camera/blob/main/docs/mesh.js">메쉬 계산</a> · <a href="https://github.com/oRE-o/mira-camera/blob/main/docs/anchors.js">고정점 계산</a> · <a href="https://github.com/oRE-o/mira-camera/blob/main/tests/mesh.test.js">자동 검사</a></p>
 </section></article></div></main><footer><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" >필터 규격</a><a href="mesh.html" aria-current="page">메쉬</a></footer></body></html>

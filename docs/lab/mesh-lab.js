@@ -1,8 +1,9 @@
 // Interactive research figure. Both panels use the editor's actual rasterizer.
 // These fixed sample landmarks are deliberately easy to inspect and reproduce.
-import { compareOverlap } from "./overlap.js?v=71";
+import { compareWall } from "./wall.js?v=72";
+import { compareOverlap } from "./overlap.js?v=72";
 import { locate, regionsFor } from "../regions.js?v=71";
-import { reshape, warpManual } from "../renderer.js?v=71";
+import { reshape, warpManual } from "../renderer.js?v=72";
 import { protectLocks } from "../anchors.js?v=7";
 
 const w = 480,
@@ -100,41 +101,74 @@ if (typeof document !== "undefined") {
       return { label, value };
     });
   });
-  const captions = [titles.map((title) => title.textContent), ["중심 거리만", "소매도 보호"]];
-  let overlap = new URLSearchParams(location.search).get("scene") === "pair";
-  function choose(value) {
-    overlap = value;
-    scenes.forEach((button, i) => {
-      button.setAttribute("aria-pressed", String(Boolean(i) === overlap));
+  const views = {
+    pin: {
+      titles: titles.map((title) => title.textContent),
+      fields: [
+        ["소매", "sleeve"],
+        ["단추", "button"],
+      ],
+      run: compare,
+      x: 64,
+      y: 122,
+    },
+    pair: {
+      titles: ["중심 거리만", "소매도 보호"],
+      fields: [
+        ["소매", "sleeve"],
+        ["옷", "subject"],
+      ],
+      run: compareOverlap,
+      x: 26,
+      y: 145,
+    },
+    wall: {
+      titles: ["기존 보호", "줄눈 보호"],
+      fields: [
+        ["겹친 선", "copies"],
+        ["옷 폭", "span"],
+      ],
+      run: compareWall,
+      x: 80,
+      y: 215,
+    },
+  };
+  let view;
+  function choose(name) {
+    view = Object.hasOwn(views, name) ? views[name] : views.pin;
+    scenes.forEach((button) => {
+      button.setAttribute("aria-pressed", String(views[button.dataset.scene] === view));
     });
-    lab.querySelector(".testPin").hidden = overlap;
-    lab.querySelector(".pairHint").hidden = !overlap;
+    lab.querySelector(".testPin").hidden = view !== views.pin;
+    lab.querySelector(".armHint").hidden = view !== views.pair;
+    lab.querySelector(".wallHint").hidden = view !== views.wall;
     titles.forEach((title, i) => {
-      title.textContent = captions[Number(overlap)][i];
+      title.textContent = view.titles[i];
       panels[i].setAttribute("aria-label", title.textContent + " 결과");
+      panels[i].width = view === views.wall ? 176 : 352;
+      panels[i].height = view === views.wall ? 147 : 294;
     });
     render();
   }
   function render() {
-    const amount = Number(control.value);
-    const both = overlap ? compareOverlap(amount) : compare(amount, pin.checked);
+    const both = view.run(Number(control.value), pin.checked);
     lab.querySelector("output").textContent = control.value;
     panels.forEach((panel, i) => {
       const { frame, stats } = both[i];
       const ctx = panel.getContext("2d");
-      ctx.putImageData(new ImageData(frame.data, w, h), overlap ? -26 : -64, overlap ? -145 : -122);
-      if (!overlap && i && pin.checked) {
+      ctx.putImageData(new ImageData(frame.data, w, h), -view.x, -view.y);
+      if (view === views.pin && i && pin.checked) {
         ctx.beginPath();
-        ctx.arc(303 - 64, cy - 122, 0.041 * w, 0, Math.PI * 2);
+        ctx.arc(303 - view.x, cy - view.y, 0.041 * w, 0, Math.PI * 2);
         ctx.strokeStyle = "#56efd3";
         ctx.lineWidth = 3;
         ctx.stroke();
       }
-      const [sleeve, detail] = measurements[i];
-      sleeve.label.data = "소매 ";
-      sleeve.value.textContent = stats.sleeve.toLocaleString("ko") + " px";
-      detail.label.data = overlap ? "옷 " : "단추 ";
-      detail.value.textContent = (overlap ? stats.subject : stats.button).toLocaleString("ko") + " px";
+      view.fields.forEach(([title, key], j) => {
+        const line = measurements[i][j];
+        line.label.data = title + " ";
+        line.value.textContent = stats[key].toLocaleString("ko") + " px";
+      });
     });
   }
   let raf;
@@ -142,8 +176,8 @@ if (typeof document !== "undefined") {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(render);
   };
-  scenes.forEach((button, i) => {
-    button.onclick = () => choose(Boolean(i));
+  scenes.forEach((button) => {
+    button.onclick = () => choose(button.dataset.scene);
   });
-  choose(overlap);
+  choose(new URLSearchParams(location.search).get("scene"));
 }

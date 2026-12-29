@@ -1,7 +1,8 @@
 <div id="warpLab">
   <div class="scenes" role="group" aria-label="비교할 장면">
-    <button type="button" aria-pressed="true">소매와 단추</button>
-    <button type="button" aria-pressed="false">친구와 팔 겹침</button>
+    <button type="button" data-scene="pin" aria-pressed="true">단추 고정</button>
+    <button type="button" data-scene="pair" aria-pressed="false">친구 소매</button>
+    <button type="button" data-scene="wall" aria-pressed="false">배경 선</button>
   </div>
   <div class="swatches">
     <div><b>0.6 · 타원</b><canvas width="352" height="294" aria-label="기존 타원 변형 결과"></canvas><small></small></div>
@@ -9,6 +10,7 @@
   </div>
   <label class="testStrength">허리 폭<input aria-label="허리 폭" id="labStrength" type="range" min="-100" max="100" value="-45" step="1"><output for="labStrength">-45</output></label>
   <label class="testPin"><input type="checkbox" checked>오른쪽 단추에 고정점 놓기</label>
-  <p class="pairHint" hidden>보라색 옷의 허리 폭을 바꿔 보세요. 주황색은 옆 사람의 소매예요.</p>
+  <p class="pairHint armHint" hidden>보라색 옷의 허리 폭을 바꿔 보세요. 주황색은 옆 사람의 소매예요.</p>
+  <p class="pairHint wallHint" hidden>왼쪽 옷선을 확대했어요. 허리를 줄일 때 세로선이 하나 더 생기는지 보세요.</p>
 </div>
-<script type="module" src="lab/mesh-lab.js?v=71"></script>
+<script type="module" src="lab/mesh-lab.js?v=72"></script>

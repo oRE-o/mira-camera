@@ -153,12 +153,23 @@ try {
   assert.equal(await metrics.nth(2).textContent(), "0 px");
   await click("#warpLab .scenes button:first-child");
   assert.equal(await p.isVisible("#warpLab .testPin"), true);
-  await click("#warpLab .scenes button:last-child");
-  assert.equal(await p.isVisible("#warpLab .pairHint"), true);
+  await click("#warpLab [data-scene=pair]");
+  assert.equal(await p.isVisible("#warpLab .armHint"), true);
+  await click("#warpLab [data-scene=wall]");
+  assert.equal(await p.isVisible("#warpLab .armHint"), false);
+  assert.equal(await p.isVisible("#warpLab .wallHint"), true);
+  await p.locator("#labStrength").press("Home");
+  await p.waitForFunction(() => document.querySelector("#warpLab output").value === "-100");
+  assert.deepEqual(await metrics.allTextContents(), ["728 px", "107 px", "0 px", "107 px"]);
+  await p.goto(base + "mesh.html?scene=wall#s0");
+  await metrics.first().waitFor();
+  assert.deepEqual(await metrics.allTextContents(), ["368 px", "137 px", "0 px", "137 px"]);
+  await click("#warpLab [data-scene=pin]");
+  assert.equal(await p.locator("#warpLab canvas").first().getAttribute("width"), "352");
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
   assert.deepEqual(errors, []);
   console.log(
-    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy, 3 languages and crossing sleeves passed",
+    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy, 3 languages, crossing sleeves and wall seams passed",
   );
 } finally {
   await b.close();

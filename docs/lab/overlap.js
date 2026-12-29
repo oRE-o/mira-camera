@@ -2,7 +2,7 @@
 // for both images. Only the cross-person sleeve constraint changes.
 import { projectPeople, projectPerson } from "../people.js?v=71";
 import { regionsFor } from "../regions.js?v=71";
-import { guard, reshape } from "../renderer.js?v=71";
+import { guard, reshape } from "../renderer.js?v=72";
 
 const w = 480,
   h = 640;

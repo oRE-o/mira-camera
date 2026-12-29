@@ -1,3 +1,4 @@
+import { tileSampler } from "./resample.js?v=72";
 // A cage is local to one projected feature. Source positions (x,y) and
 // deformed positions (u,v) are in pixels, including for non-square crops.
 const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
@@ -261,8 +262,8 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
 
 // Inverse piecewise-affine rasterization. The immutable tile also makes
 // shared triangle edges deterministic: every write samples the same source.
-export function warpMesh(frame, mesh, matte = null) {
-  const { width: w, height: h, data } = frame;
+export function warpMesh(frame, mesh, matte = null, fillGaps = true) {
+  const { width: w, height: h } = frame;
   const { vertices, indices, gain, guard, cx, cy, armMask } = mesh;
   if (!gain) return;
   let left = w,
@@ -280,10 +281,7 @@ export function warpMesh(frame, mesh, matte = null) {
   right = Math.min(w, Math.ceil(right) + 2);
   bottom = Math.min(h, Math.ceil(bottom) + 2);
   if (right <= left || bottom <= top) return;
-  const stride = 4 * (right - left);
-  const src = new Uint8ClampedArray(stride * (bottom - top));
-  for (let y = top; y < bottom; y++)
-    src.set(data.subarray(4 * (y * w + left), 4 * (y * w + right)), (y - top) * stride);
+  const sample = tileSampler(frame, left, top, right, bottom, matte, fillGaps);
   for (let i = 0; i < indices.length; i += 3) {
     const a = vertices[indices[i]],
       b = vertices[indices[i + 1]],
@@ -312,24 +310,7 @@ export function warpMesh(frame, mesh, matte = null) {
         if (Math.abs(dx) + Math.abs(dy) < 1e-5) continue;
         const u = clamp(x - dx, left, right - 1),
           v = clamp(y - dy, top, bottom - 1);
-        let opacity = matte ? matte(x, y) : 1;
-        if (opacity < 1) opacity = Math.max(opacity, matte(u, v));
-        if (!opacity) continue;
-        const ox = u | 0,
-          oy = v | 0,
-          fx = u - ox,
-          fy = v - oy;
-        const p = (oy - top) * stride + 4 * (ox - left),
-          q = ox < right - 1 ? p + 4 : p;
-        const step = oy < bottom - 1 ? stride : 0;
-        const dst = 4 * (y * w + x),
-          from = (y - top) * stride + 4 * (x - left);
-        for (let j = 0; j < 3; j++) {
-          const sample =
-            (1 - fy) * ((1 - fx) * src[p + j] + fx * src[q + j]) +
-            fy * ((1 - fx) * src[p + step + j] + fx * src[q + step + j]);
-          data[dst + j] = src[from + j] + opacity * (sample - src[from + j]);
-        }
+        sample(x, y, u, v);
       }
     }
   }

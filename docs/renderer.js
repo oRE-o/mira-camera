@@ -1,5 +1,6 @@
+import { tileSampler } from "./resample.js?v=72";
 import { projectLocks, protectLocks } from "./anchors.js?v=7";
-import { buildMesh, warpMesh } from "./mesh.js?v=71";
+import { buildMesh, warpMesh } from "./mesh.js?v=72";
 import { matteAt } from "./smart.js";
 import { recolor } from "./color.js";
 
@@ -38,7 +39,7 @@ export function reshape(frame, region, protect, matte) {
 // User-placed regions have no tracked anatomy. Retain the free-form brush.
 export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protect, matte) {
   if (!width && !height) return;
-  const { width: w, height: h, data: d } = frame;
+  const { width: w, height: h } = frame;
   rx *= w;
   ry *= w;
   const cx = x * w,
@@ -51,11 +52,8 @@ export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protec
     top = Math.max(0, Math.floor(cy - by) - 1);
   const right = Math.min(w, Math.ceil(cx + bx) + 2),
     bottom = Math.min(h, Math.ceil(cy + by) + 2);
-  const span = (right - left) * 4;
-  if (!span || bottom <= top) return;
-  const src = new Uint8ClampedArray(span * (bottom - top));
-  for (let j = top; j < bottom; j++)
-    src.set(d.subarray((j * w + left) * 4, (j * w + right) * 4), (j - top) * span);
+  if (right <= left || bottom <= top) return;
+  const sample = tileSampler(frame, left, top, right, bottom, matte);
   for (let j = top; j < bottom; j++) {
     for (let i = left; i < right; i++) {
       const dx = (i - cx) * co + (j - cy) * sn,
@@ -66,25 +64,7 @@ export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protec
       if (!k) continue;
       const xx = Math.min(right - 1, Math.max(left, i - k * (dx * width * co - dy * height * sn)));
       const yy = Math.min(bottom - 1, Math.max(top, j - k * (dx * width * sn + dy * height * co)));
-      // Composite the moved foreground over stationary background. The
-      // union lets an expanded silhouette cover the background, and uses
-      // adjacent pixels for the thin strip exposed by a contracted silhouette.
-      const opacity = matte ? Math.max(matte(i, j), matte(xx, yy)) : 1;
-      if (!opacity) continue;
-      const a = xx | 0,
-        b = yy | 0,
-        f = xx - a,
-        g = yy - b;
-      const p = (b - top) * span + 4 * (a - left),
-        q = a < right - 1 ? p + 4 : p,
-        step = b < bottom - 1 ? span : 0;
-      for (let c = 0; c < 3; c++) {
-        const dst = 4 * (j * w + i) + c;
-        const value =
-          (1 - g) * ((1 - f) * src[p + c] + f * src[q + c]) +
-          g * ((1 - f) * src[p + c + step] + f * src[q + c + step]);
-        d[dst] += opacity * (value - d[dst]);
-      }
+      sample(i, j, xx, yy);
     }
   }
 }
