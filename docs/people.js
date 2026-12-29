@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { bodyFrame, locate } from "./regions.js?v=74";
+import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=712";
 import { matchEyes } from "./eyes.js?v=74";
 const noAssist = () => false;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -108,12 +108,11 @@ function smooth(now, old) {
 // Keep a borderline sleeve eligible only while it stays near the last
 // confident observation. Compare raw joints before smoothing, in source
 // width units. Weak observations never extend the deadline.
-const armThreshold = 0.55;
 function recentSleeves(pose, previous, sampledAt, aspect) {
   const frame = bodyFrame(pose, aspect);
   if (!frame) return;
   const sleeves = {};
-  for (const { end, axis, confidence, span } of frame.arms) {
+  for (const { end, axis, confidence, span } of [...frame.arms, ...frame.hands]) {
     if (confidence >= armThreshold) {
       sleeves[end] = { axis, span, until: sampledAt + 300 };
       continue;
@@ -143,10 +142,9 @@ export function createRoster() {
       for (const [index, p] of detections.entries()) {
         const prev = tracks[assignments[index]];
         const continuous = live && prev && !prev.misses && gap(p, prev) < 0.19;
-        const sleeves =
-          live && detections.length > 1
-            ? recentSleeves(p.pose, continuous ? prev.sleeves : undefined, sampledAt, aspect)
-            : undefined;
+        const sleeves = live
+          ? recentSleeves(p.pose, continuous ? prev.sleeves : undefined, sampledAt, aspect)
+          : undefined;
         if (continuous) {
           smooth(p.face, prev.face);
           smooth(p.pose, prev.pose);
@@ -197,16 +195,18 @@ export function projectPeople(people, aspect, ratio, mirror, assist = noAssist, 
   // Use the current projected axis, never the cached positions. No depth
   // ordering is inferred. A slow detector cannot renew a weak observation.
   return projected.map((person) => {
-    const otherArms = [];
+    const otherArms = [],
+      otherHands = [];
     if (person.frame && projected.length > 1) {
       for (const other of projected) {
         if (other.id === person.id || !other.frame) continue;
-        for (const arm of other.frame.arms) {
-          if (arm.confidence >= armThreshold || other.sleeves?.[arm.end]?.until > now) otherArms.push(arm);
-        }
+        for (const arm of other.frame.arms)
+          if (protectsLimb(arm, other.sleeves, now)) otherArms.push(arm);
+        for (const hand of other.frame.hands)
+          if (protectsLimb(hand, other.sleeves, now)) otherHands.push(hand);
       }
     }
-    const map = locate({ ...person, otherArms, mirror, now }, ratio, assist(person.id));
+    const map = locate({ ...person, otherArms, otherHands, mirror, now }, ratio, assist(person.id));
     return { id: person.id, map, anchor: map.face?.[0] || map.shoulders?.[0] };
   });
 }

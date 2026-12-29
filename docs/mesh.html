@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사진 속 관절과 옷선을 따라 움직이는 메쉬 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=71"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" >필터 규격</a><a href="mesh.html" aria-current="page">메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.7 &nbsp; &nbsp; 메쉬</small><h1>사진 속 관절과 옷선을 따라 움직이는 메쉬</h1>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사진 속 관절과 옷선을 따라 움직이는 메쉬 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=712"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" >필터 규격</a><a href="mesh.html" aria-current="page">메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.7 &nbsp; &nbsp; 메쉬</small><h1>사진 속 관절과 옷선을 따라 움직이는 메쉬</h1>
 <p>어깨를 기울이고 한쪽 무릎을 굽힌 사진을 떠올려 보자. 허리를 줄이면 양옆의 옷선은 따라와야 한다. 옆으로 늘어뜨린 팔과 등 뒤의 문틀, 친구의 재킷은 그대로 있어야 한다. 미라가 0.7에서 풀려는 문제다.</p>
 <p><a href="index.html?try=mesh&amp;lang=ko">메쉬를 켠 편집기</a> · <a href="#s0">같은 도형으로 비교하기</a></p>
 </div><div class="art"><img alt="" src="assets/royal.webp"><img alt="" src="assets/masked.webp"><img alt="" src="assets/lilac.webp"></div></div><div class="resources"><a href="index.html?try=mesh&amp;lang=ko">메쉬 보정 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">소매와 단추가 얼마나 움직일까</a><a href="#s1">미라에서 써보기</a><a href="#s2">직접 움직여 본 편집 도구</a><a href="#s3">앱마다 공개한 내용이 다르다</a><a href="#s4">배경 보호와 배경 복원은 어떻게 다를까</a><a href="#s5">어떤 방법을 고를까</a><a href="#s6">미라가 사진 한 장을 처리하는 순서</a><a href="#s7">검증한 범위</a><a href="#s8">얼마나 걸릴까</a><a href="#s9">마스크를 쓰고 고개를 기울일 때</a></div></aside><article><section id="s0"><h2>소매와 단추가 얼마나 움직일까</h2>
@@ -6,6 +6,7 @@
   <div class="scenes" role="group" aria-label="비교할 장면">
     <button type="button" data-scene="pin" aria-pressed="true">단추 고정</button>
     <button type="button" data-scene="pair" aria-pressed="false">친구 소매</button>
+    <button type="button" data-scene="lap" aria-pressed="false">무릎</button>
     <button type="button" data-scene="wall" aria-pressed="false">배경 선</button>
     <button type="button" data-scene="jitter" aria-pressed="false">떨림</button>
   </div>
@@ -13,20 +14,23 @@
     <div><b>0.6 · 타원</b><canvas width="352" height="294" aria-label="기존 타원 변형 결과"></canvas><small></small></div>
     <div><b>0.7 · 메쉬</b><canvas width="352" height="294" aria-label="관절 기반 메쉬 변형 결과"></canvas><small></small></div>
   </div>
-  <label class="testStrength">허리 폭<input aria-label="허리 폭" id="labStrength" type="range" min="-100" max="100" value="-45" step="1"><output for="labStrength">-45</output></label>
+  <label class="testStrength"><span id="widthLabel">허리 폭</span><input aria-labelledby="widthLabel" id="labStrength" type="range" min="-100" max="100" value="-45" step="1"><output for="labStrength">-45</output></label>
   <label class="testStrength" hidden>프레임<input aria-label="소매 추적 프레임" id="labFrame" type="range" min="1" max="10" value="2" step="1"><output for="labFrame"></output></label>
   <label class="testPin"><input type="checkbox" checked>오른쪽 단추에 고정점 놓기</label>
   <p class="pairHint armHint" hidden>보라색 옷의 허리 폭을 바꿔 보세요. 주황색은 옆 사람의 소매예요.</p>
+  <p class="pairHint lapHint" hidden>주황색 소매와 초록색 장갑이 바지 위에 있어요. 허벅지 폭을 바꿔 장갑의 마름모와 소매 끝을 비교해 보세요.</p>
   <p class="pairHint wallHint" hidden>왼쪽 옷선을 확대했어요. 허리를 줄일 때 세로선이 하나 더 생기는지 보세요.</p>
   <p class="pairHint jitterHint" hidden></p>
 </div>
-<script type="module" src="lab/mesh-lab.js?v=73"></script>
+<script type="module" src="lab/mesh-lab.js?v=712"></script>
 <p><strong>단추 고정</strong>에서 주황색은 팔, 흰 점은 단추다. 폭을 바꾸고 오른쪽 단추의 고정점을 껐다 켜 보자. 아래 숫자는 각 영역에서 원본과 RGB가 다른 픽셀 수다. 녹색 표시선은 세지 않는다. 0으로 돌리면 두 결과가 원본과 같아진다.</p>
 <p>양쪽 모두 같은 480 × 640 격자와 기준점, 같은 슬라이더 값을 쓴다. 왼쪽은 0.6의 타원 변형, 오른쪽은 0.7의 실제 메쉬 코드를 실행한다. 같은 숫자가 두 방법에서 같은 허리 둘레를 뜻하지는 않는다. 두 방식의 차이를 보려고 이 그림에서는 배경 분리를 껐다.</p>
 <p><strong>폭 −45에서의 결과</strong>를 보면 왼쪽 소매에서 1,085픽셀이 달라졌다. 오른쪽 메쉬의 첫 구현도 429픽셀을 움직였다. 삼각형 사이에 낀 팔을 놓쳐 출력 픽셀에서도 팔꿈치와 손목 사이를 보호하도록 고쳤다. 수정 뒤 이 도형의 소매에서 달라진 픽셀은 0개다. 단추는 고정 전 223개, 고정 후 0개다. 실제 사진에서는 추정한 관절 위치와 옷의 넓이가 달라질 수 있다.</p>
 <p><a href="mesh.html?scene=pair#s0"><strong>친구 소매</strong></a>를 누르면 두 사람이 나란히 선 장면으로 바뀐다. 오른쪽 사람이 보라색 옷 앞으로 팔을 뻗었다. 두 화면 모두 같은 메쉬로 왼쪽 사람의 허리만 바꾼다. 왼쪽 화면에서는 두 허리의 중간선에 가까워질수록 보정이 약해진다. 중간선을 넘은 친구의 소매가 여전히 휜다.</p>
 <p>오른쪽 화면은 옆 사람의 어깨와 팔꿈치, 손목을 연결한다. 그 사람의 체격에 맞춰 팔 주변을 고정하고 바깥으로 갈수록 힘을 푼다. <strong>폭 −45</strong>에서 소매의 변화는 1,460픽셀에서 0픽셀로 줄었고, 보라색 옷은 3,214픽셀이 바뀌었다. 두 숫자는 원본과 색이 다른 픽셀 수다. 폭의 양이나 실제 사진의 인식 정확도를 뜻하지 않는다.</p>
 <p>이 보호는 관절을 찾은 인물의 자동 체형 보정에 적용된다. 관절의 신뢰도가 낮으면 그 구간을 건너뛴다. 사진 한 장에서 팔이 몸의 앞에 있는지 뒤에 있는지 판정하지는 않는다. 뒤쪽 팔이 겹치면 원하는 부위도 덜 움직일 수 있다. 넓은 소매나 손에 든 소품은 사진에 고정점을 추가해 보자.</p>
+<p><a href="mesh.html?scene=lap#s0"><strong>무릎</strong></a>에서는 허벅지 위에 장갑 낀 손을 올렸다. 허벅지 폭을 −45로 줄이면 다리 메쉬만 쓸 때 주황색 소매에서 1,282픽셀, 초록색 장갑에서 532픽셀이 달라진다. 손과 소매를 보호한 뒤에는 두 곳 모두 0개다. 바지는 여전히 3,286픽셀이 바뀐다. 양쪽 그림은 관절을 미리 정해 둔 같은 도형이다.</p>
+<p>미라는 허벅지와 종아리를 조정할 때 본인과 옆 사람의 팔을 함께 확인한다. <a href="https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker">자세 모델의 기준점</a> 중 손목에서 검지와 새끼손가락 사이로 이어지는 구간을 이용해 손목을 꺾은 방향까지 따라간다. 추가 모델은 쓰지 않는다. 손가락 하나하나의 경계는 알 수 없고, 손이 가려지거나 기준점이 크게 어긋나면 손 보호를 건너뛴다.</p>
 <p><a href="mesh.html?scene=jitter#s0"><strong>떨림</strong></a>에서 1번과 2번 프레임을 오가며 주황색 소매 끝을 보자. 팔은 그대로 두고 관절 신뢰도만 0.56에서 0.54로 바꿨다. 매번 0.55를 기준으로 판단하면 소매가 안쪽으로 당겨졌다 돌아온다. 오른쪽은 직전까지 보이던 팔을 잠깐 더 보호한다.</p>
 <p>이 예제는 <strong>85 ms 간격으로 만든 10장의 도형</strong>이다. 7번에서는 감지 값이 낮아진 채로 시간이 지나 보호가 풀린다. 8번에서 팔을 다시 찾고, 9번에서 신뢰도가 0.42로 떨어지면 바로 해제한다. 숫자는 확대 전 전체 그림에서 원본과 색이 달라진 픽셀 수다.</p>
 <p><a href="mesh.html?scene=wall#s0"><strong>배경 선</strong></a>에서는 타일 앞에 선 사람의 왼쪽 옷선을 확대했다. 허리 폭을 −45로 맞춰 보자. 옷 폭은 양쪽 모두 159픽셀에서 137픽셀로 줄어든다. 왼쪽에는 원래 벽에 없던 검은 곡선이 하나 더 생긴다. 오른쪽에서는 그 선을 줄이고 가로 줄눈은 이어지게 했다. 아래의 <a href="#s4">배경 보호 실험</a>에서 측정 방법과 한계를 확인할 수 있다.</p>

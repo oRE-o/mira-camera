@@ -12,9 +12,9 @@ import { icon } from "./icons.js?v=7";
 import { bindPresetEditor } from "./preset-share.js?v=711";
 import { createPresetStore } from "./preset-store.js?v=711";
 import { clipRecorder } from "./clip.js?v=711";
-import { createTracker } from "./tracker.js?v=79";
-import { focus, personal, portraitLayers } from "./people.js?v=78";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
+import { createTracker } from "./tracker.js?v=712";
+import { focus, personal, portraitLayers } from "./people.js?v=712";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=712";
 import {
   starterPresets,
   makePreset,

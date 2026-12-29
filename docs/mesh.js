@@ -195,7 +195,7 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
     });
     rows.push({ t, dy, centerX, centerY, spans });
   }
-  // At most four tracked people, with up to four arm segments each.
+  // At most four tracked people, with up to six arm and hand segments each.
   // Bound both initial and moved vertices before the expensive per-vertex
   // loop. Row smoothing is a convex blend and cannot exceed the widest row.
   let arms = rig.arms;

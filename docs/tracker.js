@@ -1,5 +1,5 @@
-import { neededModels, nonzero } from "./regions.js?v=74";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=78";
+import { neededModels, nonzero } from "./regions.js?v=712";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=712";
 import { draw } from "./renderer.js?v=75";
 
 // Only one frame in flight, even when both detectors are needed.
@@ -65,7 +65,7 @@ export function createTracker(refresh) {
     refresh();
   }
   function start() {
-    worker = new Worker(new URL("./detect.worker.js?v=7", import.meta.url));
+    worker = new Worker(new URL("./detect.worker.js?v=712", import.meta.url));
     worker.onerror = fail;
     worker.onmessage = ({ data: { id, results } }) => {
       clearTimeout(watchdog);

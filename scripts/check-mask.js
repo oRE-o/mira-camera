@@ -15,7 +15,7 @@ try {
   const result = await page.evaluate(async () => {
     const { draw } = await import("./renderer.js");
     const { pairPeople, palette, createRoster, projectPeople } = await import("./people.js");
-    const worker = new Worker("./detect.worker.js");
+    const worker = new Worker("./detect.worker.js?v=712");
     const image = new Image();
     image.src = "assets/masked.webp";
     await image.decode();
@@ -51,6 +51,10 @@ try {
         worker.onerror = (e) => reject(new Error(e.message));
         worker.postMessage({ id: i, input: bitmap, kinds: ["face", "pose"], live: true }, [bitmap]);
       });
+      for (const pose of detections.pose || []) {
+        for (const i of [17, 18, 19, 20])
+          if (pose[i]?.length !== 3 || !pose[i].every(Number.isFinite)) throw new Error("Missing hand landmark " + i);
+      }
       const time = i * 85;
       const [reference, raw, aligned] = runs.map((roster, index) => {
         const frame = structuredClone(detections);

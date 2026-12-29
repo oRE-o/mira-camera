@@ -30,6 +30,10 @@ const visible = (p, ...ids) =>
   ids.every(
     (i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35) && Number.isFinite(p[i][0]) && Number.isFinite(p[i][1]),
   );
+export const armThreshold = 0.55;
+export function protectsLimb(segment, history, now) {
+  return segment.confidence >= armThreshold || (segment.confidence >= 0.5 && history?.[segment.end]?.until > now);
+}
 
 // Compute sleeve width from its owner's projected torso, even when that
 // torso is outside the crop but a forearm still reaches into the picture.
@@ -44,7 +48,8 @@ export function bodyFrame(p, aspect) {
     w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
   if (!(w > 0)) return null;
   const a = level(pt(11), pt(12));
-  const arms = [];
+  const arms = [],
+    hands = [];
   for (const side of [0, 1]) {
     for (const [u, v] of [
       [11, 13],
@@ -56,13 +61,33 @@ export function bodyFrame(p, aspect) {
       // The distal joint identifies this segment even if another bone drops out.
       arms.push({ end: j, axis: [pt(i), pt(j)], span: w, confidence: Math.min(p[i][2], p[j][2]) });
     }
+    // Pose landmarks give a coarse palm direction. A short capsule from
+    // the wrist to the middle of the index and pinky also covers a bent
+    // wrist, where extending the forearm axis would miss the hand.
+    const wrist = 15 + side,
+      pinky = 17 + side,
+      index = 19 + side;
+    if (!visible(p, wrist, pinky, index)) continue;
+    const start = pt(wrist),
+      end = mix(pt(pinky), pt(index)),
+      spread = distance(pt(pinky), pt(index));
+    if (distance(start, end) > 0.5 * w || spread > 0.3 * w) continue;
+    // The sleeve guard's inner radius is 8.5% of span, so six times the
+    // spread gives approximately half the finger gap on each side. Bound
+    // this estimate by the shoulder span when the hand turns or opens.
+    hands.push({
+      end: index,
+      axis: [start, end],
+      span: Math.min(w * 1.25, Math.max(w * 0.82, spread * 6)),
+      confidence: Math.min(p[wrist][2], p[pinky][2], p[index][2]),
+    });
   }
   const axis = hip && torso > 0.01 ? [s, hip] : null;
-  return { s, hip, torso, w, a, axis, arms };
+  return { s, hip, torso, w, a, axis, arms, hands };
 }
 
 export function locate(
-  { face: f, pose: p, frame: supplied, otherArms, eyeFit, mirror, now },
+  { face: f, pose: p, frame: supplied, otherArms, otherHands, sleeves, eyeFit, mirror, now },
   aspect,
   maskAssist = false,
 ) {
@@ -155,6 +180,10 @@ export function locate(
       torsoRig,
     );
   }
+  // Only the leg meshes need these extra anchors. Keep the owner's arms
+  // editable and let put() add sleeves belonging to other people as usual.
+  const legGuards = [...arms, ...frame.hands].filter((part) => protectsLimb(part, sleeves, now));
+  if (otherHands?.length) legGuards.push(...otherHands);
   for (const side of [0, 1]) {
     for (const [key, from, to, rx, mid] of [
       ["arms", 11, 13, 0.32, 0.53],
@@ -171,6 +200,7 @@ export function locate(
         limb: true,
         mid,
         neighbor,
+        arms: key === "arms" ? undefined : legGuards,
         span: w,
       });
     }

@@ -1,6 +1,7 @@
 // Interactive research figure. Both panels use the editor's actual rasterizer.
 // These fixed sample landmarks are deliberately easy to inspect and reproduce.
 import { compareWall } from "./wall.js?v=72";
+import { compareLap } from "./lap.js?v=712";
 import { compareOverlap, compareTracking, sequence } from "./overlap.js?v=73";
 import { locate, regionsFor } from "../regions.js?v=73";
 import { reshape, warpManual } from "../renderer.js?v=72";
@@ -125,6 +126,17 @@ if (typeof document !== "undefined") {
       x: 26,
       y: 145,
     },
+    lap: {
+      titles: ["다리 메쉬", "손·소매 보호"],
+      fields: [
+        ["소매", "sleeve"],
+        ["장갑", "glove"],
+      ],
+      run: compareLap,
+      x: 68,
+      y: 312,
+      zoom: true,
+    },
     wall: {
       titles: ["기존 보호", "줄눈 보호"],
       fields: [
@@ -160,6 +172,8 @@ if (typeof document !== "undefined") {
       button.setAttribute("aria-pressed", String(views[button.dataset.scene] === view));
     });
     lab.querySelector(".testPin").hidden = view !== views.pin;
+    lab.querySelector("#widthLabel").textContent = view === views.lap ? "허벅지 폭" : "허리 폭";
+    lab.querySelector(".lapHint").hidden = view !== views.lap;
     lab.querySelector(".armHint").hidden = view !== views.pair;
     lab.querySelector(".wallHint").hidden = view !== views.wall;
     control.parentElement.hidden = view === views.jitter;
