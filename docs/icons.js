@@ -1,4 +1,8 @@
 const paths = {
+  copyColor:
+    '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5v-.5A2.5 2.5 0 0 0 12.5 2H6a3 3 0 0 0-3 3v8a3 3 0 0 0 2 2.8M12 14h4m-2-2v4"/>',
+  pasteColor:
+    '<rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M9 14l2 2 4-5"/>',
   shield: '<path d="M12 2 3.5 5.8V11q.1 7 8.5 11 8.4-4 8.5-11V5.8Z"/><path d="m8 11.5 3 3 5-5"/>',
   mask: '<path d="M5 8.4 12 6l7 2.4v8Q12 22 5 16.4Z"/><path d="M5 9C0 5 0 15 5 15M19 9c5-4 5 6 0 6M8 11h8m-7 3h6"/>',
   size: '<path d="M3 9V3h6m6 18h6v-6M3 3l6 6m6 6 6 6m-6-18h6v6M9 21H3v-6m0 6 6-6m6-6 6-6"/>',

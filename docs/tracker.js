@@ -1,5 +1,5 @@
 import { neededModels, nonzero } from "./regions.js?v=6";
-import { createRoster, pairPeople, palette, projectPerson } from "./people.js?v=6";
+import { createRoster, pairPeople, palette, projectPerson, needsSubjectChoice } from "./people.js?v=6";
 import { draw } from "./renderer.js?v=6";
 
 // Only one frame in flight, even when both detectors are needed.
@@ -21,9 +21,13 @@ export function createTracker(refresh) {
     target = 1,
     group = false,
     aspect = 1;
+  let confirmed = null;
+  const needsChoice = () =>
+    !live && !group && needsSubjectChoice(visible, aspect) && confirmed !== visible[0].id;
   const unavailable = new Set();
   function reset(clear = false) {
     generation++;
+    confirmed = null;
     result = {};
     lastSample = 0;
     if (clear) {
@@ -160,7 +164,14 @@ export function createTracker(refresh) {
       if (failed || unavailable.has("mask")) return "failed";
       return result.mask ? "ready" : "loading";
     },
+    get needsChoice() {
+      return needsChoice();
+    },
+    confirm(id) {
+      if (needsChoice() && visible[0].id === id) confirmed = id;
+    },
     get map() {
+      if (needsChoice()) return {};
       return people.find((p) => p.id === target)?.map || {};
     },
     get pending() {

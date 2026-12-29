@@ -1,0 +1,131 @@
+// Tests use bundled samples and an isolated profile, never a personal gallery.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { mkdir, readFile } from "node:fs/promises";
+const base = process.env.MIRA_URL || "http://127.0.0.1:4173/";
+await mkdir("tmp/qa", { recursive: true });
+const b = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || "chrome",
+  args: ["--disable-gpu"],
+});
+try {
+  const p = await b.newPage({
+    locale: "ko-KR",
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  p.setDefaultTimeout(20000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const click = (sel) => p.locator(sel).click();
+  const wait = (sel) => p.waitForSelector(sel);
+  const val = (k) => p.inputValue("[data-key=" + k + "]");
+  const set = (k, n) =>
+    p.locator("[data-key=" + k + "]").evaluate((el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event("input"));
+      el.dispatchEvent(new Event("change"));
+    }, n);
+  const tab = (k) => click("button[data-tool=" + k + "]");
+  const photo = async (i) => {
+    await click("[data-local='" + i + "']");
+    await wait('body[data-page=studio][data-sample="-1"]');
+    await p.waitForTimeout(450);
+  };
+  const menu = async (k) => {
+    await click("#editorMenu");
+    await click("[data-do=" + k + "]");
+  };
+  const shot = async (n) => {
+    await p.waitForTimeout(230);
+    await p.screenshot({ path: "tmp/qa/" + n + ".jpg", quality: 90 });
+  };
+  await p.goto(base + "?lang=ko&page=gallery");
+  await p.setInputFiles("#photoFile", ["docs/assets/masked.webp", "docs/assets/duo.webp"]);
+  await photo(0);
+  await tab("adjust");
+  await set("a0", 14);
+  await set("a1", 7);
+  await tab("body");
+  await click("[data-region=face]");
+  await wait("#regions i");
+  await set("size", -19);
+  await menu("copyColors");
+  await click("#leave");
+  await wait(".draftMark");
+  await shot("recent-edits");
+  await photo(1);
+  await tab("body");
+  await wait("#faces button");
+  await click("#faces [data-person='2']");
+  await set("width", 11);
+  await menu("pasteColors");
+  assert.equal(await val("width"), "11");
+  await tab("adjust");
+  assert.equal(await val("a0"), "14");
+  await click("#undo");
+  assert.equal(await val("a0"), "0");
+  await click("#redo");
+  assert.equal(await val("a1"), "7");
+  await click("#leave");
+  await wait("[data-local='1'] .draftMark");
+  await photo(0);
+  await wait("[data-key=size]");
+  assert.equal(await val("width"), "-19");
+  await click("#undo");
+  assert.equal(await val("width"), "0");
+  await tab("adjust");
+  assert.equal(await val("a0"), "14");
+  await click("#save");
+  await wait("#download");
+  await shot("export-choices");
+  await click('[data-quality="2"]');
+  await click('[data-quality="1"]');
+  await click('[data-quality="2"]');
+  await wait('#download[download$=".png"]:visible');
+  const [download] = await Promise.all([p.waitForEvent("download"), click("#download")]);
+  const bytes = await readFile(await download.path());
+  assert.equal(bytes.readUInt32BE(0), 0x89504e47);
+  await click('[data-quality="1"]');
+  await wait('#download[download$=".jpg"]:visible');
+  assert.match(await p.innerText(".fileDetails"), /1280 px/);
+  await click("#close");
+  await click("#leave");
+  await wait("[data-go=clear]");
+  await click("[data-go=clear]");
+  await click("#clearFiles");
+  assert.equal(await p.locator("[data-local]").count(), 0);
+  assert.equal(await p.locator(".draftMark").count(), 0);
+  // A fake, write-only sink tests bounded video chunks and cancellation.
+  const chunks = await p.evaluate(async () => {
+    const { writeFile } = await import("./export.js?v=6");
+    const calls = [];
+    const sink = {
+      begin: (ext, n) => {
+        calls.push([ext, n]);
+        return true;
+      },
+      append: (chunk) => {
+        calls.push(atob(chunk).length);
+        return true;
+      },
+      finish: () => true,
+      cancel: () => calls.push("cancel"),
+    };
+    const file = new Blob([new Uint8Array(512345)]);
+    const ok = await writeFile(sink, file, "webm");
+    sink.append = () => false;
+    const bad = await writeFile(sink, file, "webm");
+    return { ok, bad, calls };
+  });
+  assert.equal(chunks.ok, true);
+  assert.equal(chunks.bad, false);
+  assert.deepEqual(chunks.calls, [["webm", 512345], 196608, 196608, 119129, ["webm", 512345], "cancel"]);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Photo-specific undo, copy colors, portrait isolation, gallery cleanup, PNG/JPG switching and bridge writes passed.",
+  );
+} finally {
+  await b.close();
+}

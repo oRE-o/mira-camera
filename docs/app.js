@@ -1,3 +1,4 @@
+import { editSession } from "./session.js?v=6";
 import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=6";
@@ -240,7 +241,7 @@ new ResizeObserver(fit).observe($("workspace"));
 function render() {
   cancelAnimationFrame(paint);
   paint = requestAnimationFrame(() => {
-    if (!source || !$("studio") || $("studio").hidden) return;
+    if (!source || $("studio").hidden) return;
     const visible = mode === "lab" ? labState() : state;
     tracker.update(source, visible, regionChoice(), !!stream, canSelect());
     draw(
@@ -290,6 +291,8 @@ function groupLayers(active = state) {
     [active, ...Object.values(state.others)].some((s) => Object.values(s.shapes).some(nonzero))
   )
     return [];
+  // Withhold auto-targeted portrait effects. A user can still place a manual pin.
+  if (tracker.needsChoice) return [{ map: {}, settings: active }];
   if (!tracker.group) return tracker.pending && !tracker.people.length ? [] : null;
   return tracker.people.map((person) => ({
     ...person,
@@ -297,6 +300,11 @@ function groupLayers(active = state) {
   }));
 }
 function choosePerson(id) {
+  if (tracker.needsChoice) {
+    tracker.confirm(id);
+    update();
+    return;
+  }
   if (id === state.target) return;
   focus(state, id);
   comparing = false;
@@ -309,7 +317,8 @@ $("clearPerson").onclick = () =>
   });
 function refreshPeople() {
   const people = tracker.people.filter((p) => p.anchor);
-  const open = tracker.group && canSelect();
+  const choose = tracker.needsChoice;
+  const open = (tracker.group || choose) && canSelect();
   const visible = open && !comparing;
   const faces = $("faces"),
     bar = $("people"),
@@ -324,11 +333,15 @@ function refreshPeople() {
     }
     return;
   }
-  $("applyColor").hidden = tool !== "mix";
-  $("clearPerson").hidden = tool === "mix";
+  $("applyColor").hidden = choose || tool !== "mix";
+  $("clearPerson").hidden = choose || tool === "mix";
   const id = state.target;
   const present = people.some((p) => p.id === id);
-  $("who").textContent = present ? t("인물 {n} 보정", id) : t("{n}번 찾는 중", id);
+  $("who").textContent = choose
+    ? t("보정할 얼굴이면 눌러 주세요.")
+    : present
+      ? t("인물 {n} 보정", id)
+      : t("{n}번 찾는 중", id);
   if (tool === "beauty")
     document.querySelector("#panel .hint").textContent = t("얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.");
   if (tool === "body") $("wipeBody").textContent = t("부위 모두 초기화");
@@ -338,7 +351,7 @@ function refreshPeople() {
     for (const el of [...list.children]) if (!wanted.includes(el.dataset.person)) el.remove();
   for (const person of people) {
     const { x, y, rx, ry } = person.anchor;
-    const active = person.id === id;
+    const active = !choose && person.id === id;
     const size = Math.max(0.056, Math.min(0.72, rx * (person.map.face ? 1.61 : 0.72)));
     const sel = '[data-person="' + person.id + '"]';
     let ring = faces.querySelector(sel),
@@ -351,7 +364,7 @@ function refreshPeople() {
         el.setAttribute("aria-label", t("인물 {n} 선택", person.id));
         el.onclick = () => choosePerson(person.id);
         const badge = document.createElement("b");
-        badge.textContent = person.id;
+        badge.textContent = choose ? "?" : person.id;
         el.append(badge);
       }
       const thumb = document.createElement("canvas");
@@ -361,6 +374,7 @@ function refreshPeople() {
       const later = [...portraits.children].find((el) => +el.dataset.person > person.id);
       portraits.insertBefore(pic, later || null);
     }
+    pic.querySelector("b").textContent = ring.querySelector("b").textContent = choose ? "?" : person.id;
     press(pic, active);
     press(ring, active);
     const ratio = canvas.width / canvas.height;
@@ -400,10 +414,17 @@ function refreshPeople() {
 function labState() {
   return { ...state, strength: 100 };
 }
+const session = editSession();
+let photoKey = null;
+function rememberPhoto() {
+  if (!photoKey || stream || mode === "lab") return;
+  session.remember(photoKey, state, past, future, { tool, part, selectedFx, dials: selectedDial });
+}
 let lastPhoto, lastIndex;
 function replaceSource(image, index) {
   $("withColor").checked = false;
   source = lastPhoto = image;
+  photoKey = index === -1 && image.src.startsWith("blob:") ? image.src : null;
   sample = lastIndex = index;
   body.dataset.sample = String(index);
   comparing = false;
@@ -416,6 +437,7 @@ function replaceSource(image, index) {
   update();
 }
 async function loadImage(url, index) {
+  rememberPhoto();
   const id = ++loadId;
   try {
     const img = new Image();
@@ -426,6 +448,7 @@ async function loadImage(url, index) {
     replaceSource(img, index);
     return true;
   } catch {
+    if (id !== loadId) return;
     toast("사진을 열 수 없어요. JPG 또는 PNG를 선택해 주세요.");
     return false;
   }
@@ -529,6 +552,7 @@ async function camera() {
     };
     return;
   }
+  if (!stream) rememberPhoto();
   if (stream) front = !front;
   else beforeCamera = JSON.parse(snapshot());
   stopVideo(false);
@@ -720,6 +744,7 @@ function snapVideoOnly() {
   stopVideo(false);
   tracker.freeze(still);
   beforeCamera = null;
+  photoKey = null;
   source = lastPhoto = still;
   sample = lastIndex = -1;
 }
@@ -1028,6 +1053,8 @@ function smartControl(id, symbol, text, on) {
 }
 function autoEdit() {
   if (!source) return;
+  if (tracker.needsChoice && tool !== "adjust" && !(tool === "body" && currentRegion().pin))
+    return toast("보정할 얼굴이면 눌러 주세요.");
   if (tool === "adjust") {
     const cv = document.createElement("canvas");
     draw(cv, source, { ratio: state.ratio, mirror: state.mirror }, null, true, 112);
@@ -1295,7 +1322,7 @@ function refreshRegions() {
   press(bg, state.protect && tracker.maskStatus !== "failed");
   bg.setAttribute("aria-busy", String(tracker.maskStatus === "loading"));
   bg.title = tracker.maskStatus === "failed" ? t("배경 보호를 사용할 수 없어요.") : t("배경 보호");
-  status.textContent = t(label);
+  status.textContent = tracker.needsChoice && !s.pin ? t("인물 확인") : t(label);
   status.classList.toggle("locked", !!boxes.length);
   $("placeNote").textContent =
     tracker.maskStatus === "failed"
@@ -1778,12 +1805,31 @@ const shell = createLibrary({
   popup,
   translate,
   saveSet: () => openStudio(),
+  edited: (key) => session.has(key),
+  clearEdits() {
+    session.clear();
+    photoKey = null;
+  },
+  canCopy: () => mode !== "lab",
+  canPaste: () => mode !== "lab" && session.canPaste,
+  copyColors() {
+    session.copy(state);
+    toast("필터와 색 조정을 복사했어요.");
+  },
+  pasteColors() {
+    if (!session.canPaste) return;
+    change(() => {
+      session.paste(state);
+    });
+    toast("색감을 적용했어요. 인물 보정은 그대로예요.");
+  },
   lab: () => changeMode("lab"),
   pause() {
     cancelTimer();
     loadId++;
     if (stream) stopVideo();
     else streamID++;
+    rememberPhoto();
     if (body.classList.contains("zoom")) $("full").click();
   },
   preview(cv, index) {
@@ -1801,9 +1847,20 @@ const shell = createLibrary({
     const image = url || "assets/" + samples[pick] + ".webp";
     if (!(await loadImage(image, url ? -1 : pick))) return;
     if (!shell.active) return;
+    const draft = session.recall(url);
+    if (draft && !preserve) {
+      state = draft.state;
+      past = draft.past;
+      future = draft.future;
+      mode = "edit";
+      tool = draft.panel.tool;
+      part = draft.panel.part;
+      selectedFx = draft.panel.selectedFx;
+      Object.assign(selectedDial, draft.panel.dials);
+    }
     if (!preserve) {
       mode = "edit";
-      tool = choice || "filters";
+      tool = choice || (draft ? tool : "filters");
       if (choice === "duo") tool = "beauty";
       if (choice === "face" || (!choice && pick === 6)) {
         part = "face";
@@ -1820,7 +1877,9 @@ const shell = createLibrary({
       }
       const entry = starterPresets.find((e) => e.id === preset) || archive.get(preset);
       if (entry) {
+        const prior = snapshot();
         restoreSettings(entry);
+        if (draft) record(prior);
         tool = "mix";
         inLibrary = entry.id.startsWith("user");
       }

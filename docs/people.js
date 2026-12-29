@@ -174,3 +174,11 @@ export function focus(state, id) {
   delete state.others[id];
   state.target = id;
 }
+
+// A small face near the foot of a full-length frame may be a spectator.
+// Use the uncropped frame so that mirror and ratio changes do not bypass the check.
+export function needsSubjectChoice(people, aspect) {
+  if (people.length !== 1) return false;
+  const p = people[0];
+  return p.size < 0.17 && p.y * aspect > 0.57;
+}

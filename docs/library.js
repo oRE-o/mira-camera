@@ -90,6 +90,7 @@ export function createLibrary(api) {
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls.clear();
     photos.length = 0;
+    api.clearEdits();
   }
   function addPhoto(src) {
     photos.unshift(src);
@@ -102,7 +103,8 @@ export function createLibrary(api) {
     return items
       .map((key) => {
         const own = typeof key === "string";
-        const label = own ? t("내 사진") : t(api.labels[key]);
+        const edited = own && api.edited(key);
+        const label = own ? t(edited ? "편집 기록이 있는 사진" : "내 사진") : t(api.labels[key]);
         const src = own ? key : "assets/" + api.samples[key] + ".webp";
         return (
           '<button class="libPhoto" ' +
@@ -111,6 +113,7 @@ export function createLibrary(api) {
           label +
           '">' +
           img(src, label) +
+          (edited ? '<i class="draftMark">' + icon("edit") + "</i>" : "") +
           (key === 5 || key === 6 ? "<i>" + icon(key === 5 ? "group" : "mask") + "</i>" : "") +
           "</button>"
         );
@@ -475,6 +478,8 @@ export function createLibrary(api) {
         : (edit
             ? row("home", "home", "홈") +
               row("gallery", "gallery", "갤러리") +
+              (api.canCopy() ? row("copyColors", "copyColor", "색감 복사") : "") +
+              (api.canPaste() ? row("pasteColors", "pasteColor", "색감 붙여넣기") : "") +
               row("make", "lab", "필터 랩") +
               row("saveSet", "layers", "지금 보정 저장")
             : "") +
@@ -526,6 +531,8 @@ export function createLibrary(api) {
         drawPage();
         return;
       }
+      if (act === "copyColors") api.copyColors();
+      if (act === "pasteColors") api.pasteColors();
       if (act === "make") api.lab();
       if (act === "gallery" || act === "home") visit(act);
     };

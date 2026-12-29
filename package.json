@@ -11,7 +11,8 @@
     "check:presets": "node scripts/check-presets.js",
     "check:people": "node scripts/check-people.js",
     "check:ui": "node scripts/check-ui.js",
-    "check:smart": "node scripts/check-smart.js"
+    "check:smart": "node scripts/check-smart.js",
+    "check:workflow": "node scripts/check-workflow.js"
   },
   "devDependencies": {
     "marked": "18.4.4",

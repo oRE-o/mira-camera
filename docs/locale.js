@@ -2,6 +2,13 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+보정할 얼굴이면 눌러 주세요.|Tap this face to confirm.|補正する顔ならタップ
+인물 확인|Confirm face|顔を確認
+편집 기록이 있는 사진|Photo with edits|編集履歴のある写真
+색감 복사|Copy colors|色をコピー
+색감 붙여넣기|Paste colors|色をペースト
+필터와 색 조정을 복사했어요.|Filter and adjustments copied.|フィルターと色調整をコピーしました。
+색감을 적용했어요. 인물 보정은 그대로예요.|Colors applied. Portrait edits kept.|色を適用しました。人物の補正はそのままです。
 고화질|High quality|高画質
 작은 파일|Compact|軽量
 무손실|Lossless|ロスレス
