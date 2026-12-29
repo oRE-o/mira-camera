@@ -10,9 +10,9 @@ import { draw } from "./renderer.js?v=72";
 import { icon } from "./icons.js?v=7";
 
 import { clipRecorder } from "./clip.js?v=7";
-import { createTracker } from "./tracker.js?v=73";
-import { focus, personal } from "./people.js?v=73";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=73";
+import { createTracker } from "./tracker.js?v=74";
+import { focus, personal } from "./people.js?v=74";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
 import {
   starterPresets,
   makePreset,

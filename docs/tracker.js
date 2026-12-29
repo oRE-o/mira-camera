@@ -1,5 +1,5 @@
-import { neededModels, nonzero } from "./regions.js?v=73";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=73";
+import { neededModels, nonzero } from "./regions.js?v=74";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=74";
 import { draw } from "./renderer.js?v=72";
 
 // Only one frame in flight, even when both detectors are needed.
@@ -19,6 +19,7 @@ export function createTracker(refresh) {
     visible = [],
     people = [],
     target = 1,
+    assist,
     group = false,
     aspect = 1;
   let confirmed = null;
@@ -35,7 +36,7 @@ export function createTracker(refresh) {
       group = false;
       visible = [];
       people = [];
-    } else roster.clearSleeves();
+    } else roster.clearHistory();
   }
   function fail() {
     failed = true;
@@ -62,7 +63,7 @@ export function createTracker(refresh) {
         const candidates = pairPeople(result, aspect);
         const ctx = input.getContext("2d");
         for (const person of candidates) person.colors = palette(ctx, person);
-        visible = roster.step(candidates, live, lastSample, aspect);
+        visible = roster.step(candidates, live, lastSample, aspect, assist);
         if (visible.some((p) => p.id !== 1)) group = true;
       }
       refresh();
@@ -78,9 +79,10 @@ export function createTracker(refresh) {
     const width = source.videoWidth || source.naturalWidth || source.width;
     const height = source.videoHeight || source.naturalHeight || source.height;
     aspect = width / height;
-    people = projectPeople(visible, aspect, state.ratio || aspect, state.mirror, (id) =>
-      id === target ? state.maskAssist : state.others?.[id]?.maskAssist,
-    ).filter((p) => Object.keys(p.map).length);
+    assist = (id) => (id === target ? state.maskAssist : state.others?.[id]?.maskAssist);
+    people = projectPeople(visible, aspect, state.ratio || aspect, state.mirror, assist).filter(
+      (p) => Object.keys(p.map).length,
+    );
     const edits = [state, ...Object.values(state.others || {})];
     const pose = edits.some((s) => neededModels(s.shapes, s === state ? focused : null).includes("pose"));
     const face =

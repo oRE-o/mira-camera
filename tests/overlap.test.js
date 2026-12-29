@@ -190,7 +190,7 @@ test("sleeve history belongs to one bone of one live person and never to a photo
     if (missing === "shoulder") frame[1].pose[12][2] = 0.2;
     if (missing === "pose") delete frame[1].pose;
     if (missing === "person") frame.pop();
-    if (missing === "reset") roster.clearSleeves();
+    if (missing === "reset") roster.clearHistory();
     const lost = roster.step(frame, missing !== "still", 85, 0.75);
     assert.deepEqual(segments(lost, 85), [], missing);
     assert.deepEqual(segments(roster.step(actors(0.54), true, 170, 0.75), 170), [], missing);

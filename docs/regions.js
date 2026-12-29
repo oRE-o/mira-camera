@@ -1,3 +1,5 @@
+import { faceEyes, poseEyes } from "./eyes.js?v=74";
+
 // Centers use frame fractions. Both radii use fractions of frame width.
 // The axes follow the line of the eyes, shoulders or the individual limb.
 export const parts = {
@@ -59,7 +61,11 @@ export function bodyFrame(p, aspect) {
   return { s, hip, torso, w, a, axis, arms };
 }
 
-export function locate({ face: f, pose: p, frame: supplied, otherArms }, aspect, maskAssist = false) {
+export function locate(
+  { face: f, pose: p, frame: supplied, otherArms, eyeFit, mirror, now },
+  aspect,
+  maskAssist = false,
+) {
   const map = {};
   const at = (points, k) => [points[k][0], points[k][1] / aspect];
   function put(key, [x, y], rx, ry, angle = 0, rig = {}) {
@@ -88,20 +94,16 @@ export function locate({ face: f, pose: p, frame: supplied, otherArms }, aspect,
   }
   // A cloth or medical mask can obscure the lower landmarks. Use only
   // upper-face geometry for the face ellipse; never infer hidden lip/nose edits.
-  function upperFace(left, right, earWidth = 0) {
-    const eyes = distance(left, right);
-    if (eyes < 0.011 || eyes > 0.63) return false;
+  function upperFace({ left, right, width: w }) {
     const a = level(left, right);
-    const w = Math.max(eyes * 2.1, Math.min(earWidth, eyes * 2.55));
     const c = mix(left, right);
     const offset = (d) => [c[0] - Math.sin(a) * w * d, c[1] + Math.cos(a) * w * d];
     put("face", offset(0.13), w * 0.95, w * 1.1, a);
     for (const e of [left, right]) put("eyes", e, w * 0.21, w * 0.155, a);
-    return !!map.face;
   }
   if (f && maskAssist) {
-    const pt = (i) => at(f, i);
-    upperFace(mix(pt(33), pt(133)), mix(pt(263), pt(362)), distance(pt(234), pt(454)));
+    const eyes = faceEyes(f, aspect);
+    if (eyes) upperFace(eyes);
   }
   if (f && !maskAssist) {
     const pt = (i) => at(f, i);
@@ -119,8 +121,9 @@ export function locate({ face: f, pose: p, frame: supplied, otherArms }, aspect,
   const pt = (i) => at(p, i);
   const good = (...ids) => visible(p, ...ids);
   // A full-length pose can have a face too small for Face Landmarker.
-  if (!map.face && good(2, 5) && (maskAssist || !good(0, 7, 8))) {
-    upperFace(pt(2), pt(5), good(7, 8) ? distance(pt(7), pt(8)) : 0);
+  if (!map.face && (maskAssist || !good(0, 7, 8))) {
+    const eyes = poseEyes(p, aspect, maskAssist ? eyeFit : undefined, mirror, now);
+    if (eyes) upperFace(eyes);
   }
   if (!map.face && !maskAssist && good(0, 2, 5, 7, 8)) {
     const l = pt(7),

@@ -1,5 +1,7 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { bodyFrame, locate } from "./regions.js?v=73";
+import { bodyFrame, locate } from "./regions.js?v=74";
+import { matchEyes } from "./eyes.js?v=74";
+const noAssist = () => false;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Find the lowest-cost one-to-one assignment, including unmatched rows.
@@ -129,10 +131,13 @@ export function createRoster() {
   let tracks = [],
     counter = 0;
   return {
-    clearSleeves() {
-      for (const track of tracks) track.sleeves = undefined;
+    clearHistory() {
+      for (const track of tracks) {
+        track.sleeves = undefined;
+        track.eyeFit = undefined;
+      }
     },
-    step(detections, live, sampledAt = performance.now(), aspect = 1) {
+    step(detections, live, sampledAt = performance.now(), aspect = 1, assist = noAssist) {
       const assignments = assign(detections, tracks, (d, t) => score(t, d), 1.36);
       const visible = [];
       for (const [index, p] of detections.entries()) {
@@ -146,19 +151,25 @@ export function createRoster() {
           smooth(p.face, prev.face);
           smooth(p.pose, prev.pose);
         }
+        const id = prev?.id || ++counter;
+        const eyeFit =
+          live && assist(id) ? matchEyes(p, continuous ? prev.eyeFit : undefined, aspect, sampledAt) : undefined;
         visible.push({
           ...p,
           sleeves,
-          id: prev?.id || ++counter,
+          eyeFit,
+          id,
           misses: 0,
           colors: continuous ? p.colors.map((c, i) => 0.65 * prev.colors[i] + 0.35 * c) : p.colors,
           vx: continuous ? (p.x - prev.x) * 0.7 : 0,
           vy: continuous ? (p.y - prev.y) * 0.7 : 0,
         });
       }
+      // Re-identification only needs the head position, size and palette.
+      // Drop landmark and calibration history on the first missed sample.
       const absent = tracks
         .filter((t, j) => !assignments.includes(j) && t.misses < 18)
-        .map((t) => ({ ...t, misses: t.misses + 1, vx: 0, vy: 0 }));
+        .map(({ id, x, y, size, colors, misses }) => ({ id, x, y, size, colors, misses: misses + 1, vx: 0, vy: 0 }));
       tracks = [...visible, ...absent.slice(0, 4)];
       return visible.sort((a, b) => a.id - b.id);
     },
@@ -166,7 +177,7 @@ export function createRoster() {
 }
 // Model coordinates are always relative to the uncropped, unmirrored source.
 // Re-projecting makes crop, undo and mirror independent of detection order.
-export function projectPeople(people, aspect, ratio, mirror, assist = () => false, now = performance.now()) {
+export function projectPeople(people, aspect, ratio, mirror, assist = noAssist, now = performance.now()) {
   const sx = Math.max(1, aspect / ratio),
     sy = Math.max(1, ratio / aspect);
   function project(points) {
@@ -178,9 +189,9 @@ export function projectPeople(people, aspect, ratio, mirror, assist = () => fals
       ]),
     );
   }
-  const projected = people.map(({ id, face, pose, sleeves }) => {
+  const projected = people.map(({ id, face, pose, sleeves, eyeFit }) => {
     const points = project(pose);
-    return { id, face: project(face), pose: points, sleeves, frame: bodyFrame(points, ratio) };
+    return { id, face: project(face), pose: points, sleeves, eyeFit, frame: bodyFrame(points, ratio) };
   });
   // A half-plane between waists can't protect a hand reaching across it.
   // Use the current projected axis, never the cached positions. No depth
@@ -195,7 +206,7 @@ export function projectPeople(people, aspect, ratio, mirror, assist = () => fals
         }
       }
     }
-    const map = locate({ ...person, otherArms }, ratio, assist(person.id));
+    const map = locate({ ...person, otherArms, mirror, now }, ratio, assist(person.id));
     return { id: person.id, map, anchor: map.face?.[0] || map.shoulders?.[0] };
   });
 }
