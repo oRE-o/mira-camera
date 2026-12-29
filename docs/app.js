@@ -1,14 +1,15 @@
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=5";
-import { createLibrary } from "./library.js?v=5";
+import { t, lang } from "./locale.js?v=6";
+import { createLibrary } from "./library.js?v=6";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=5";
-import { icon } from "./icons.js?v=5";
+import { draw } from "./renderer.js?v=6";
+import { icon } from "./icons.js?v=6";
 
-import { clipRecorder } from "./clip.js?v=5";
-import { createTracker } from "./tracker.js?v=5";
-import { focus, personal } from "./people.js?v=5";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=5";
+import { clipRecorder } from "./clip.js?v=6";
+import { createTracker } from "./tracker.js?v=6";
+import { focus, personal } from "./people.js?v=6";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=6";
 import {
   starterPresets,
   makePreset,
@@ -158,6 +159,17 @@ function translate() {
 const localName = (entry) => (entry.id?.startsWith("pack") ? t(entry.name) : entry.name);
 function toast(text) {
   clearTimeout(notice);
+  if ($("dialog").open) {
+    let note = $("dialogNote");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "dialogNote";
+      note.role = "status";
+      $("content").append(note);
+    }
+    note.textContent = t(text);
+    return;
+  }
   $("message").textContent = t(text);
   $("message").classList.add("show");
   notice = setTimeout(() => $("message").classList.remove("show"), 2800);
@@ -448,6 +460,7 @@ const clip = clipRecorder(
         t("영상 다운로드") +
         "</a>",
     );
+    bindCopy($("clipFile"), blob, null, toast);
   },
   toast,
 );
@@ -1158,6 +1171,12 @@ function addCustom(look) {
   );
 }
 function download(file, name) {
+  if (androidFiles()) {
+    writeFile(androidFiles(), file, name.split(".").pop().toLowerCase()).then((ok) =>
+      toast(ok ? "다운로드 폴더에 저장했어요." : "저장에 실패했어요. 여유 공간을 확인해 주세요."),
+    );
+    return;
+  }
   const url = URL.createObjectURL(file),
     a = document.createElement("a");
   a.href = url;
@@ -1596,7 +1615,12 @@ function openStudio(incoming = null) {
     );
   };
   const link = (item) =>
-    linkFor(item, location.protocol === "https:" ? location.href : "https://ore-o.github.io/mira-camera/");
+    linkFor(
+      item,
+      location.protocol === "https:" && !androidFiles()
+        ? location.href
+        : "https://ore-o.github.io/mira-camera/",
+    );
   const file = (item) =>
     new File(
       [JSON.stringify(item, null, 2)],
@@ -1743,54 +1767,7 @@ $("save").onclick = () => {
     exportLayers,
     exportMatte,
   );
-  result.toBlob(
-    (blob) => {
-      if (!blob) return toast("사본을 만들 수 없어요.");
-      saveUrl = URL.createObjectURL(blob);
-      popup(
-        "사진 저장",
-        '<img alt="' +
-          t("편집 결과") +
-          '" class="result" src="' +
-          saveUrl +
-          '"><p>JPG · ' +
-          result.width +
-          " × " +
-          result.height +
-          "<br>" +
-          t("휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.") +
-          '</p><a id="download" class="wide pink" href="' +
-          saveUrl +
-          '" download="Mira-' +
-          Date.now() +
-          '.jpg">' +
-          icon("save") +
-          " " +
-          t("사본 다운로드") +
-          "</a>",
-      );
-      $("download").onclick = () => {
-        shell.keep(blob);
-        $("download").onclick = null;
-      };
-      const file = new File([blob], $("download").download, { type: "image/jpeg" });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        const share = document.createElement("button");
-        share.className = "wide";
-        share.innerHTML = icon("share") + t("공유");
-        share.onclick = async () => {
-          try {
-            await navigator.share({ files: [file] });
-          } catch (err) {
-            if (err.name !== "AbortError") $("download").click();
-          }
-        };
-        $("content").append(share);
-      }
-    },
-    "image/jpeg",
-    0.95,
-  );
+  showExport(result, { popup, keep: shell.keep, notify: toast });
 };
 const shell = createLibrary({
   samples,
@@ -1854,6 +1831,21 @@ const shell = createLibrary({
 $("leave").onclick = () => shell.back();
 $("editorMenu").onclick = () => shell.menu("edit");
 $("pickAgain").onclick = $("album").onclick = () => shell.open();
+if (androidFiles()) {
+  window.miraBack = () => {
+    if ($("dialog").open) {
+      $("dialog").close();
+      return true;
+    }
+    if (clip.active) {
+      clip.stop();
+      return true;
+    }
+    if (body.dataset.page === "home") return false;
+    shell.back();
+    return true;
+  };
+}
 const params = new URLSearchParams(location.search);
 const demo = params.get("try");
 const page = params.get("page");

@@ -2,6 +2,16 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+고화질|High quality|高画質
+작은 파일|Compact|軽量
+무손실|Lossless|ロスレス
+갤러리에 저장|Save to gallery|ギャラリーに保存
+저장 중…|Saving…|保存中…
+갤러리에 저장했어요.|Saved to gallery.|ギャラリーに保存しました。
+다운로드 폴더에 저장했어요.|Saved to Downloads.|ダウンロードに保存しました。
+저장에 실패했어요. 여유 공간을 확인해 주세요.|Could not save. Check free space.|保存できません。空き容量をご確認ください。
+사본 준비 중…|Preparing copy…|コピーを準備中…
+공유할 수 없어요. 사본을 저장해 주세요.|Sharing unavailable. Save a copy instead.|共有できません。コピーを保存してください。
 자동|Auto|自動
 크기|Size|サイズ
 마스크|Mask|マスク

@@ -1,0 +1,37 @@
+name: Android emulator check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build with an ephemeral test key
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
+          bash android/build.sh
+      - name: Install, edit a bundled sample and verify gallery output
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sudo setfacl -m u:"$USER":rw /dev/kvm || sudo chown "$USER" /dev/kvm
+          echo no | avdmanager create avd -n mira_test --package "system-images;android-35;google_apis;x86_64" --device pixel_5 --force
+          emulator -avd mira_test -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -cores 2 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          export ANDROID_SERIAL=emulator-5554
+          timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == "1" ]]; do sleep 4; done' || { tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell input keyevent 82
+          adb install output/android/*.apk
+          python3 android/emulator-test.py
+      - name: Save emulator screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-android
+          path: tmp/virtual-android
+          retention-days: 3
+          if-no-files-found: ignore

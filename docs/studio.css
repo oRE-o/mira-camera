@@ -938,3 +938,81 @@ body.zoom #pickAgain {
     padding: 0;
   }
 }
+#exportSheet .result {
+  display: block;
+  height: clamp(140px, 37dvh, 360px);
+  background: #151419;
+  object-fit: contain;
+  margin-bottom: 15px;
+}
+.qualityRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.qualityRow button {
+  height: 61px;
+  border: 1px solid #403a47;
+  border-radius: 15px;
+  flex-direction: column;
+  gap: 3px;
+  background: #29272e;
+  color: #e8e5ed;
+}
+.qualityRow button[aria-pressed="true"] {
+  border-color: var(--pink);
+  background: #412632;
+  color: var(--pink);
+}
+.qualityRow b {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.qualityRow span {
+  font-size: 12px;
+  font-weight: 500;
+}
+#exportSheet .fileDetails {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: #ccc4d2;
+}
+.saveActions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.saveActions .wide {
+  margin: 0;
+  gap: 6px;
+}
+.saveActions #shareFile {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 16px;
+  background: #36313c;
+}
+#dialogNote {
+  font-size: 14px;
+  color: var(--pink);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #exportSheet {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    column-gap: 15px;
+  }
+  #exportSheet .result {
+    height: 170px;
+    grid-row: 1 / 4;
+    margin: 0;
+  }
+  dialog:has(#exportSheet) {
+    max-width: 630px;
+  }
+}

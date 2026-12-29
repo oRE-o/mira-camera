@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { locate } from "./regions.js?v=5";
+import { locate } from "./regions.js?v=6";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Find the lowest-cost one-to-one assignment, including unmatched rows.
