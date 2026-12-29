@@ -56,7 +56,15 @@ const button = (id, name, label, cls = "") =>
   '">' +
   icon(name) +
   "</button>";
-const press = (el, value) => el.setAttribute("aria-pressed", String(value));
+// Live previews refresh many times a second. Replacing unchanged status text
+// can queue the same announcement on every frame.
+function setText(el, value) {
+  if (el.textContent !== value) el.textContent = value;
+}
+function press(el, value) {
+  const next = String(value);
+  if (el.getAttribute("aria-pressed") !== next) el.setAttribute("aria-pressed", next);
+}
 const snapshot = () => JSON.stringify(state);
 function read(key) {
   try {
@@ -155,6 +163,8 @@ function translate() {
   document.documentElement.lang = lang;
   document.title = "Mira · " + t("사진 편집");
   for (const apply of uiText) apply();
+  for (const el of $all("[data-person]"))
+    el.setAttribute("aria-label", t("인물 {n} 선택", el.dataset.person));
   for (const key of ["save", "original", "clip"]) {
     $(key).textContent = t({ save: "저장", original: "원본", clip: "무음 녹화" }[key]);
   }
@@ -263,17 +273,20 @@ function render() {
     refreshRegions();
     const faceStatus = $("faceStatus");
     if (faceStatus)
-      faceStatus.textContent = tracker.group
-        ? tracker.map.face
-          ? t("인물 {n} 선택됨", state.target)
-          : t("선택한 얼굴을 찾는 중…")
-        : state.blush || state.glitter
+      setText(
+        faceStatus,
+        tracker.group
           ? tracker.map.face
-            ? t("얼굴 감지됨")
-            : tracker.pending
-              ? t("얼굴 찾는 중…")
-              : t("얼굴을 찾지 못했어요.")
-          : "";
+            ? t("인물 {n} 선택됨", state.target)
+            : t("선택한 얼굴을 찾는 중…")
+          : state.blush || state.glitter
+            ? tracker.map.face
+              ? t("얼굴 감지됨")
+              : tracker.pending
+                ? t("얼굴 찾는 중…")
+                : t("얼굴을 찾지 못했어요.")
+            : "",
+      );
 
     body.classList.toggle("comparing", comparing);
     press($("compare"), comparing);
@@ -340,14 +353,17 @@ function refreshPeople() {
   $("clearPerson").hidden = choose || tool === "mix";
   const id = state.target;
   const present = people.some((p) => p.id === id);
-  $("who").textContent = choose
-    ? t("보정할 얼굴이면 눌러 주세요.")
-    : present
-      ? t("인물 {n} 보정", id)
-      : t("{n}번 찾는 중", id);
+  setText(
+    $("who"),
+    choose
+      ? t("보정할 얼굴이면 눌러 주세요.")
+      : present
+        ? t("인물 {n} 보정", id)
+        : t("{n}번 찾는 중", id),
+  );
   if (tool === "beauty")
-    document.querySelector("#panel .hint").textContent = t("얼굴이나 썸네일을 눌러 사람을 바꿔 보세요.");
-  if (tool === "body") $("wipeBody").textContent = t("부위 모두 초기화");
+    setText(document.querySelector("#panel .hint"), t("얼굴이나 썸네일을 눌러 사람을 바꿔 보세요."));
+  if (tool === "body") setText($("wipeBody"), t("부위 모두 초기화"));
   if (!visible) return;
   const wanted = people.map((person) => String(person.id));
   for (const list of [faces, portraits])
@@ -366,9 +382,7 @@ function refreshPeople() {
         el.dataset.person = person.id;
         el.setAttribute("aria-label", t("인물 {n} 선택", person.id));
         el.onclick = () => choosePerson(person.id);
-        const badge = document.createElement("b");
-        badge.textContent = choose ? "?" : person.id;
-        el.append(badge);
+        el.append(document.createElement("b"));
       }
       const thumb = document.createElement("canvas");
       thumb.width = thumb.height = 96;
@@ -377,7 +391,9 @@ function refreshPeople() {
       const later = [...portraits.children].find((el) => +el.dataset.person > person.id);
       portraits.insertBefore(pic, later || null);
     }
-    pic.querySelector("b").textContent = ring.querySelector("b").textContent = choose ? "?" : person.id;
+    const badge = choose ? "?" : String(person.id);
+    setText(pic.querySelector("b"), badge);
+    setText(ring.querySelector("b"), badge);
     press(pic, active);
     press(ring, active);
     const ratio = canvas.width / canvas.height;
@@ -1392,7 +1408,7 @@ function refreshRegions() {
   press(bg, state.protect && tracker.maskStatus !== "failed");
   bg.setAttribute("aria-busy", String(tracker.maskStatus === "loading"));
   bg.title = tracker.maskStatus === "failed" ? t("배경 보호를 사용할 수 없어요.") : t("배경 보호");
-  status.textContent = tracker.needsChoice && !s.pin ? t("인물 확인") : t(label);
+  setText(status, tracker.needsChoice && !s.pin ? t("인물 확인") : t(label));
   status.classList.toggle("locked", !!boxes.length);
   $("placeNote").textContent =
     tracker.maskStatus === "failed"

@@ -152,6 +152,8 @@ try {
     [390, 844, "ko"],
     [430, 932, "ja"],
     [768, 1024, "en"],
+    [568, 320, "ja"],
+    [640, 360, "en"],
     [844, 390, "ko"],
     [1366, 850, "ko"],
   ]) {
@@ -170,9 +172,21 @@ try {
     await tab("body");
     await check();
     assert.ok(await p.locator("#preview").evaluate((el) => el.clientHeight > 98), "height " + w);
+    if (h <= 390) {
+      for (const tool of ["stars", "adjust", "filters"]) {
+        await tab(tool);
+        await p.waitForFunction(() => document.querySelector("#preview").clientHeight > 120);
+        await check();
+      }
+      const cover = p.locator(".looks .cover").first();
+      assert.ok(await cover.evaluate((el) => el.clientWidth >= 48), "filter thumbnail " + w);
+      await click("button[data-mode=lab]");
+      await p.waitForFunction(() => document.querySelector("#preview").clientHeight > 120);
+      await check();
+    }
   }
   assert.deepEqual(errors, []);
-  console.log("Camera lifecycle and 7 compact, tablet, landscape and desktop layouts passed");
+  console.log("Camera lifecycle and 9 compact, tablet, landscape and desktop layouts passed");
 } finally {
   await browser.close();
 }

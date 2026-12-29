@@ -205,8 +205,34 @@ try {
     () => parseFloat(document.querySelector("#faces [data-person='1']")?.style.left) > 55,
   );
   await set("blush", 71);
-  await focus(2);
+  const second = p.locator("#portraits [data-person='2']");
+  await second.press("Space");
+  await active(2);
+  await frames();
+  // Watch actual live redraws. Replacing identical text in a status region
+  // can repeatedly interrupt a screen reader even if the pixels look right.
+  await p.evaluate(() => {
+    window.announcements = [];
+    window.watchPeople = new MutationObserver((changes) => {
+      for (const { target } of changes) window.announcements.push(target.id || target.tagName);
+    });
+    for (const el of document.querySelectorAll("#who, #faceStatus, #portraits, #faces"))
+      window.watchPeople.observe(el, {
+        childList: true,
+        subtree: true,
+        attributeFilter: ["aria-label", "aria-pressed"],
+      });
+  });
   await set("blush", 13);
+  await frames();
+  assert.deepEqual(
+    await p.evaluate(() => {
+      window.watchPeople.disconnect();
+      return window.announcements;
+    }),
+    [],
+  );
+  assert.ok(await second.evaluate((el) => el === document.activeElement));
   await focus(1);
   await active(1);
   await p.evaluate(() => window.movePeople([-1, 1]));
@@ -222,7 +248,19 @@ try {
   await focus(2);
   assert.equal(await val("blush"), "13");
   await shot("duo-crossed");
+  await p.setViewportSize({ width: 320, height: 568 });
+  await tab("body");
+  await frames();
+  // The shutter's transparent gradient used to intercept the mirror button.
+  const mirror = p.locator("#mirror");
+  const mirrored = await mirror.getAttribute("aria-pressed");
+  await mirror.tap();
+  assert.notEqual(await mirror.getAttribute("aria-pressed"), mirrored);
+  await mirror.tap();
+  await tab("beauty");
+  await active(2);
   await click("#snap");
+  await p.setViewportSize({ width: 390, height: 844 });
   await tab("beauty");
   await active(2);
   await p.waitForTimeout(500);
@@ -289,6 +327,80 @@ try {
   }
   await shot("four");
   console.log("Four independently editable people passed");
+
+  // Change language without reloading the existing face buttons, then rotate
+  // the same photo. Viewport overflow alone misses a zero-height preview.
+  for (const [lang, name] of [
+    ["ja", "人物4を選択"],
+    ["en", "Select person 4"],
+    ["ko", "인물 4 선택"],
+  ]) {
+    await click("#editorMenu");
+    await click("[data-do=lang]");
+    await click("[data-lang=" + lang + "]");
+    await frames();
+    for (const id of ["#portraits", "#faces"])
+      assert.equal(await p.locator(id).getByRole("button", { name, exact: true }).count(), 1);
+    for (const [width, height] of [
+      [320, 568],
+      [568, 320],
+    ]) {
+      await p.setViewportSize({ width, height });
+      for (const tool of ["beauty", "body", "mix"]) {
+        await tab(tool);
+        await frames();
+        const result = await p.evaluate(() => {
+          const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+          const stage = box("#stage");
+          const preview = box("#preview");
+          const buttons = [
+            ...document.querySelectorAll("#portraits button, #applyColor, #clearPerson"),
+          ].filter((el) => el.offsetHeight);
+          const reachable = (el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+          };
+          return {
+            preview: Math.min(preview.width, preview.height) >= 160,
+            targets:
+              buttons.length === 5 &&
+              buttons.every((el) => {
+                const r = el.getBoundingClientRect();
+                return (
+                  r.width >= 44 &&
+                  r.height >= 44 &&
+                  r.left >= stage.left &&
+                  r.right <= stage.right &&
+                  r.top >= stage.top &&
+                  r.bottom <= stage.bottom &&
+                  reachable(el)
+                );
+              }),
+            markers: [...document.querySelectorAll("#faces [aria-pressed=false] b")].every(reachable),
+          };
+        });
+        assert.deepEqual(result, { preview: true, targets: true, markers: true }, lang + width + tool);
+        if (tool === "beauty") {
+          await p.locator("#portraits").getByRole("button", { name, exact: true }).tap();
+          await active(4);
+          assert.equal(await val("blush"), "84");
+        } else if (tool === "body") {
+          await p.locator("#portraits [data-person='3']").press("Enter");
+          await active(3);
+          const range = p.locator(".range:not([hidden]) input");
+          const value = Number(await range.inputValue());
+          await range.press("ArrowRight");
+          assert.equal(Number(await range.inputValue()), value + 1);
+        } else {
+          const withColor = p.locator("#withColor");
+          const checked = await withColor.isChecked();
+          await p.locator("#applyColor").tap();
+          assert.equal(await withColor.isChecked(), !checked);
+        }
+      }
+    }
+  }
+  console.log("Live focus, localized controls, touch targets and four-person rotation passed");
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

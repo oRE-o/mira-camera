@@ -68,6 +68,12 @@
 #editorBar #redo:disabled {
   opacity: 0.32;
 }
+#workspace {
+  container: preview / size;
+}
+#viewfinder {
+  position: relative;
+}
 #workspace #inspect {
   display: flex;
   flex-direction: column;
@@ -530,16 +536,21 @@ body[data-mode="camera"] #pickAgain {
     font-size: 12px;
     flex: none;
   }
-  body[data-tool="body"]:not([data-mode="lab"]) #studio main {
-    grid-template-rows: minmax(0, 1fr) 218px var(--foot);
+  /* Only the stacked layout uses these sizes. The same tools sit beside the
+     preview in landscape, where reserving bottom rows can erase the photo. */
+  body[data-tool="body"] #studio main {
+    --tray: 218px;
   }
-  body:is([data-tool="adjust"], [data-tool="stars"], [data-tool="beauty"]):not([data-mode="lab"])
-    #studio
-    main {
-    grid-template-rows: minmax(0, 1fr) 182px var(--foot);
+  body:is([data-tool="adjust"], [data-tool="stars"], [data-tool="beauty"]) #studio main {
+    --tray: 182px;
+  }
+  body[data-tool="mix"] #studio main {
+    --tray: clamp(202px, 28dvh, 250px);
   }
   body[data-mode="lab"] #studio main {
-    grid-template-rows: minmax(0, 1fr) min(306px, 49dvh) 0;
+    --tray: min(306px, 49dvh);
+    --foot: 0px;
+    --rail: 0px;
   }
   #studio #allFromLab {
     height: 32px;
@@ -559,10 +570,6 @@ body[data-mode="camera"] #pickAgain {
   }
   #studio #people {
     height: 50px;
-  }
-  #studio #people #portraits button {
-    width: 34px;
-    height: 34px;
   }
   dialog {
     width: 100%;
@@ -724,8 +731,11 @@ body.zoom #pickAgain {
   #studio #tools {
     justify-content: start;
     gap: 4px;
+    padding: 5px 0;
   }
   #studio #tools button {
+    width: 100%;
+    min-width: 0;
     height: 43px;
     gap: 3px;
     font-size: 10px;
@@ -734,8 +744,12 @@ body.zoom #pickAgain {
     width: 20px;
     height: 20px;
   }
-  #studio #tools {
-    padding: 5px 0;
+  #studio #tools button[aria-pressed="true"]::before {
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 20px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -870,6 +884,23 @@ body.zoom #pickAgain {
   }
 }
 @container panel (max-width: 300px) {
+  #studio .categories {
+    justify-content: flex-start;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #studio .shapeInfo {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  #studio .shapeInfo #placeNote {
+    order: 1;
+    flex-basis: 100%;
+  }
+  #studio #placeNote:empty {
+    display: none;
+  }
   #studio .smartBar .smart {
     width: 37px;
     justify-content: center;
@@ -914,8 +945,13 @@ body.zoom #pickAgain {
     margin: 0;
   }
 }
-@media (max-height: 650px) and (orientation: portrait) {
-  body[data-mode="edit"][data-tool="body"] #studio .onphoto {
+/* On short previews dock controls to the workspace edges. The image, pins and
+   face frames still share a single clipped coordinate system. */
+@container preview (max-height: 310px) {
+  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #viewfinder {
+    position: static;
+  }
+  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto {
     top: 5px;
     left: 4px;
     transform: none;
@@ -923,19 +959,25 @@ body.zoom #pickAgain {
     flex-direction: column;
     padding: 1px;
   }
-  body[data-mode="edit"][data-tool="body"] #studio .onphoto button {
+  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto button {
     width: 35px;
     height: 32px;
     font-size: 10px;
   }
-}
-
-@media (max-height: 650px) and (orientation: portrait) {
-  body[data-mode="edit"][data-tool="body"] #studio .onphoto #ratio {
+  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto #ratio {
     min-width: 0;
     font-size: 9px;
     width: 40px;
     padding: 0;
+  }
+  #workspace #inspect {
+    top: 5px;
+    right: 4px;
+    gap: 4px;
+  }
+  #workspace #lockStrip {
+    left: 4px;
+    bottom: 4px;
   }
 }
 #exportSheet .result {
