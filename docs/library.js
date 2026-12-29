@@ -1,5 +1,5 @@
 import { icon } from "./icons.js?v=7";
-import { t, lang, languages, setLanguage } from "./locale.js?v=77";
+import { t, lang, languages, setLanguage } from "./locale.js?v=79";
 const $ = (id) => document.getElementById(id);
 const root = $("libraryApp");
 const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';

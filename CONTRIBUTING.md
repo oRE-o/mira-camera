@@ -22,6 +22,7 @@ npm test
 npm run check:presets
 npm run check:sharing
 npm run check:people
+npm run check:camera
 npm run check:ui
 npm run check:smart
 npm run check:workflow

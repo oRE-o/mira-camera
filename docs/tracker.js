@@ -40,6 +40,7 @@ export function createTracker(refresh) {
     } else roster.clearHistory();
   }
   function setSource(source, isLive, plan = null) {
+    if (live) input.width = 1;
     reset(true);
     previous = source;
     live = isLive;
@@ -91,7 +92,10 @@ export function createTracker(refresh) {
     };
   }
   function update(source, state, focused, isLive, selectable = false) {
-    if (previous !== source || live !== isLive) setSource(source, isLive);
+    // The same video element can point to different lenses. Never reuse
+    // the previous camera's group, person numbers or in-flight detections.
+    const key = isLive ? source.srcObject?.id ?? source : source;
+    if (previous !== key || live !== isLive) setSource(key, isLive);
     target = state.target || 1;
     const width = source.videoWidth || source.naturalWidth || source.width;
     const height = source.videoHeight || source.naturalHeight || source.height;
@@ -162,7 +166,9 @@ export function createTracker(refresh) {
       return previous === source && !live && group ? stillPlan : null;
     },
     restoreGroup(still, plan) {
-      if (plan) setSource(still, false, plan);
+      // Even a single-person draft must invalidate late live detections
+      // when leaving the studio before another preview can be drawn.
+      setSource(still, false, plan);
     },
     // A still from this camera has the same subjects. Refresh with the captured pixels.
     freeze(still) {

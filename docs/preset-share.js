@@ -1,6 +1,6 @@
 import { safeName } from "./color.js?v=75";
-import { androidFiles } from "./export.js?v=77";
-import { t } from "./locale.js?v=77";
+import { androidFiles } from "./export.js?v=79";
+import { t } from "./locale.js?v=79";
 import { linkFor } from "./presets.js?v=75";
 
 function asFile(item) {

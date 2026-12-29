@@ -1,4 +1,4 @@
-import { t } from "./locale.js?v=77";
+import { t } from "./locale.js?v=79";
 // The preview canvas contains the processed image only. It has no UI or microphone track.
 export function clipRecorder(canvas, button, done, notify) {
   let rec, clock;

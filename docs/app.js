@@ -1,17 +1,17 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
 import { drawGuide } from "./mesh-guide.js?v=75";
 import { editSession } from "./session.js?v=7";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=77";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=79";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=77";
-import { createLibrary } from "./library.js?v=77";
+import { t, lang } from "./locale.js?v=79";
+import { createLibrary } from "./library.js?v=79";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
 import { draw } from "./renderer.js?v=75";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor } from "./preset-share.js?v=77";
-import { clipRecorder } from "./clip.js?v=77";
-import { createTracker } from "./tracker.js?v=78";
+import { bindPresetEditor } from "./preset-share.js?v=79";
+import { clipRecorder } from "./clip.js?v=79";
+import { createTracker } from "./tracker.js?v=79";
 import { focus, personal, portraitLayers } from "./people.js?v=78";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
 import {
@@ -255,7 +255,7 @@ new ResizeObserver(fit).observe($("workspace"));
 function render() {
   cancelAnimationFrame(paint);
   paint = requestAnimationFrame(() => {
-    if (!source || $("studio").hidden) return;
+    if (!source || $("studio").hidden || switchingLens()) return;
     const visible = mode === "lab" ? labState() : state;
     tracker.update(source, visible, regionChoice(), !!stream, canSelect());
     draw(
@@ -438,25 +438,39 @@ function labState() {
 }
 const session = editSession();
 let photoKey = null;
-function rememberPhoto() {
-  if (!photoKey || stream || mode === "lab") return;
-  session.remember(photoKey, state, past, future, {
+function photoPanel() {
+  return {
     tool,
     part,
     selectedFx,
-    dials: selectedDial,
+    dials: { ...selectedDial },
     groupPlan: tracker.groupPlan(source),
-  });
+  };
 }
-let lastPhoto, lastIndex;
+function rememberPhoto(panel = photoPanel()) {
+  if (!photoKey || stream || mode === "lab") return;
+  session.remember(photoKey, state, past, future, panel);
+}
+function restoreEdits(draft) {
+  tracker.restoreGroup(source, draft.panel.groupPlan);
+  state = draft.state;
+  past = draft.past;
+  future = draft.future;
+  before = undefined;
+  tool = draft.panel.tool;
+  part = draft.panel.part;
+  selectedFx = draft.panel.selectedFx;
+  Object.assign(selectedDial, draft.panel.dials);
+}
 function replaceSource(image, index) {
   $("withColor").checked = false;
   placingLocks = false;
-  source = lastPhoto = image;
+  source = image;
   photoKey = index === -1 && image.src.startsWith("blob:") ? image.src : null;
-  sample = lastIndex = index;
+  sample = index;
   body.dataset.sample = String(index);
   comparing = false;
+  before = undefined;
   past = [];
   future = [];
   const selected = current();
@@ -467,8 +481,8 @@ function replaceSource(image, index) {
   update();
 }
 async function loadImage(url, index) {
-  rememberPhoto();
   const id = ++loadId;
+  const cameraAtStart = streamID;
   try {
     const img = url instanceof Image ? url : new Image();
     if (typeof url === "string") {
@@ -476,7 +490,10 @@ async function loadImage(url, index) {
       await img.decode();
     }
     if (id !== loadId) return;
-    if (stream) stopVideo(false);
+    rememberPhoto();
+    // Invalidate an earlier permission request, but let a newer camera
+    // request finish if the initial sample was still decoding.
+    if (stream || streamID === cameraAtStart) stopVideo(false);
     replaceSource(img, index);
     return true;
   } catch {
@@ -545,26 +562,54 @@ document.addEventListener(
   true,
 );
 let beforeCamera;
+function parkPhoto() {
+  const panel = photoPanel();
+  rememberPhoto(panel);
+  // Home draws its resume card synchronously, before the next animation frame.
+  // Keep just a small copy of the preceding still, never a live frame.
+  const thumb = document.createElement("canvas");
+  const scale = Math.min(1, 256 / Math.max(canvas.width, canvas.height));
+  thumb.width = Math.max(1, Math.round(canvas.width * scale));
+  thumb.height = Math.max(1, Math.round(canvas.height * scale));
+  thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  beforeCamera = { source, state, past, future, panel, thumb };
+  // Live sliders, mirrors and pin removal must not mutate the parked photo.
+  state = JSON.parse(snapshot());
+}
+function releaseFeed() {
+  if (!video.srcObject) return;
+  video.srcObject.getTracks().forEach((track) => {
+    track.stop();
+  });
+  video.srcObject = null;
+}
+// During a lens change the previous session is still cancelable, but the
+// video element has no usable frame until the new input starts playing.
+const switchingLens = () => !!stream && video.srcObject !== stream;
+function syncCapture() {
+  const pending = switchingLens();
+  $("capture").setAttribute("aria-busy", String(pending));
+  for (const id of ["snap", "clip", "save", "ratio"]) $(id).disabled = pending;
+}
 function stopVideo(restore = true) {
   clip.stop();
   streamID++;
   cancelTimer();
-  if (stream) {
-    stream.getTracks().forEach((t) => {
-      t.stop();
-    });
-    stream = null;
-    video.srcObject = null;
-    source = lastPhoto;
-    sample = lastIndex;
-    if (restore && source) {
-      if (beforeCamera) state = beforeCamera;
-      beforeCamera = null;
-      past = [];
-      future = [];
-      update();
-    }
-  }
+  releaseFeed();
+  stream = null;
+  syncCapture();
+  const draft = beforeCamera;
+  beforeCamera = null;
+  if (!draft || !restore) return;
+  source = draft.source;
+  restoreEdits(draft);
+  comparing = false;
+  $("faces").replaceChildren();
+  $("portraits").replaceChildren();
+  canvas.width = draft.thumb.width;
+  canvas.height = draft.thumb.height;
+  canvas.getContext("2d").drawImage(draft.thumb, 0, 0);
+  update();
 }
 async function camera() {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -584,11 +629,13 @@ async function camera() {
     };
     return;
   }
-  if (!stream) rememberPhoto();
+  // A lens switch releases the sensor, but keeps the original photo parked
+  // until the replacement starts or the user leaves the camera.
   if (stream) front = !front;
-  else beforeCamera = JSON.parse(snapshot());
-  stopVideo(false);
+  cancelTimer();
   const id = ++streamID;
+  releaseFeed();
+  syncCapture();
   try {
     const result = await navigator.mediaDevices.getUserMedia({
       video: {
@@ -604,12 +651,23 @@ async function camera() {
       });
       return;
     }
-    loadId++; // Ignore a sample still decoding when the camera takes over.
-    stream = result;
-    video.srcObject = stream;
+    result.getVideoTracks()[0]?.addEventListener(
+      "ended",
+      () => {
+        if (id === streamID) stopVideo();
+      },
+      { once: true },
+    );
+    video.srcObject = result;
     await video.play();
     if (id !== streamID) return;
+    // A permission prompt can outlive edits on the still. Snapshot at handoff.
+    if (!beforeCamera) parkPhoto();
+    loadId++;
+    stream = result;
     source = video;
+    syncCapture();
+    before = undefined;
     state = { ...state, mirror: front, target: 1, others: {}, locks: [] };
     $("withColor").checked = false;
     // Pins were set for the previous photo. Keep the shape values and re-acquire on the camera.
@@ -631,7 +689,6 @@ async function camera() {
   } catch {
     if (id === streamID) {
       stopVideo();
-      update();
       toast("카메라 권한과 연결을 확인해 주세요. 사진 열기도 가능해요.");
     }
   }
@@ -640,7 +697,7 @@ $("live").onclick = camera;
 $("off").onclick = () => stopVideo();
 window.addEventListener("pagehide", () => stopVideo());
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && stream) stopVideo();
+  if (document.hidden && (stream || video.srcObject)) stopVideo();
 });
 function cancelTimer() {
   clearInterval(countdown);
@@ -751,17 +808,17 @@ $("full").onclick = () => {
 
 function changeMode(next) {
   if (next === mode) return;
-  cancelTimer();
-  if (stream) snapVideoOnly();
-  else streamID++;
+  if (stream?.active) snapVideoOnly();
+  else stopVideo();
   if (next === "lab") {
+    rememberPhoto();
     lab = [...(current().values || blank)];
     labName = current().values ? current().name.slice(0, 25) + " Mix" : "My Look";
     if (current().table) toast("색상표는 역변환하지 않고 새 필터로 시작해요.");
   }
   mode = next;
   comparing = false;
-  tool = "filters";
+  if (next !== "camera" || !photoKey) tool = "filters";
   update();
 }
 function snapVideoOnly() {
@@ -775,10 +832,9 @@ function snapVideoOnly() {
   still.getContext("2d").drawImage(video, 0, 0);
   stopVideo(false);
   tracker.freeze(still);
-  beforeCamera = null;
   photoKey = null;
-  source = lastPhoto = still;
-  sample = lastIndex = -1;
+  source = still;
+  sample = -1;
 }
 for (const b of $all("nav [data-mode]"))
   b.onclick = () => {
@@ -1102,7 +1158,7 @@ function filters() {
         if (!state.strength || look.group === "내 필터") state.strength = 100;
       });
     const cv = b.querySelector("canvas");
-    if (cv && source) {
+    if (cv && source && !switchingLens()) {
       cv.width = cv.height = 160;
       const w = source.videoWidth || source.naturalWidth || source.width,
         h = source.videoHeight || source.naturalHeight || source.height,
@@ -1849,10 +1905,8 @@ const shell = createLibrary({
   },
   lab: () => changeMode("lab"),
   pause() {
-    cancelTimer();
     loadId++;
-    if (stream) stopVideo();
-    else streamID++;
+    stopVideo();
     rememberPhoto();
     if (body.classList.contains("zoom")) $("full").click();
   },
@@ -1872,18 +1926,8 @@ const shell = createLibrary({
     if (!(await loadImage(image, url ? -1 : pick))) return;
     if (!shell.active) return;
     const draft = session.recall(url);
-    if (draft && !preserve) {
-      tracker.restoreGroup(source, draft.panel.groupPlan);
-      state = draft.state;
-      past = draft.past;
-      future = draft.future;
-      mode = "edit";
-      tool = draft.panel.tool;
-      part = draft.panel.part;
-      selectedFx = draft.panel.selectedFx;
-      Object.assign(selectedDial, draft.panel.dials);
-    }
     if (!preserve) {
+      if (draft) restoreEdits(draft);
       mode = "edit";
       tool = choice || (draft ? tool : "filters");
       if (choice === "duo") tool = "beauty";

@@ -238,6 +238,7 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 색감|Color|色
 프리셋 가져오기|Import preset|プリセットを読み込む
 현재 보정 공유|Share edits|補正設定を共有
+이 프리셋 삭제|Delete this preset|このプリセットを削除
 이 프리셋을 삭제할까요?|Delete this preset?|プリセットを削除しますか？
 지금 편집 중인 사진은 유지됩니다.|Your current edit will stay.|編集中の写真は残ります。
 삭제|Delete|削除
