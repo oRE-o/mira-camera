@@ -1511,15 +1511,18 @@ body.zoom #regions {
 .setTabs button {
   font-size: 14px;
   color: #b3afbc;
-  height: 39px;
+  height: 44px;
+  min-width: 44px;
+  gap: 4px;
 }
 .setTabs button[aria-pressed="true"] {
   color: var(--pink);
   border-bottom: 2px solid;
 }
-#trash {
-  margin-left: auto;
-  width: 34px;
+body[data-tool="mix"]:not([data-mode="lab"]) .panelTop :is(#trash, #sendSet, #import) {
+  width: 44px;
+  height: 44px;
+  flex: none;
 }
 #trash svg {
   width: 18px;
@@ -1530,6 +1533,7 @@ body.zoom #regions {
   align-content: start;
   gap: 17px 14px;
   overflow: auto;
+  scroll-padding: 5px 10px;
   padding: 15px var(--pad);
   scrollbar-width: thin;
   scrollbar-color: #40404a transparent;
@@ -1712,18 +1716,21 @@ body.zoom #regions {
   body[data-tool="mix"] .panelTop h2 {
     display: none;
   }
-  body[data-tool="mix"] .panelTop {
+  body[data-tool="mix"] #studio .panelTop {
     position: absolute;
     right: 0;
     top: 0;
+    height: 44px;
+    padding: 0 5px 0 0;
+    gap: 0;
   }
   body[data-tool="mix"] #panel {
     position: relative;
   }
   .setTabs {
-    height: 39px;
+    height: 44px;
     gap: 14px;
-    padding-right: 90px;
+    padding-right: 138px;
   }
   .setTabs button {
     font-size: 13px;

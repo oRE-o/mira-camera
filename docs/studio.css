@@ -854,6 +854,24 @@ body.zoom #pickAgain {
 #studio #panel {
   container: panel / inline-size;
 }
+@container panel (max-width: 350px) {
+  /* Sharing remains in the full-width action row below the cards. */
+  #studio #sendSet {
+    display: none;
+  }
+  #studio .setTabs {
+    padding-inline: 8px 94px;
+    gap: 8px;
+  }
+}
+@container panel (max-width: 295px) {
+  #studio .setTabs button {
+    font-size: 12px;
+  }
+  #studio #library span {
+    display: none;
+  }
+}
 #studio .smartBar button {
   flex-shrink: 0;
 }
@@ -980,9 +998,61 @@ body.zoom #pickAgain {
     bottom: 4px;
   }
 }
-dialog:has(#presetEditor) #close {
+dialog:has(#presetEditor, #removePreset) #close {
   width: 44px;
   height: 44px;
+  flex: none;
+}
+#removePreset .miniLook {
+  gap: 14px;
+  margin-top: 10px;
+  padding: 10px;
+  background: #292930;
+  border-radius: 18px;
+}
+#removePreset canvas {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+#removeName {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#removeDetails {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  color: #d3cdd9;
+}
+#removeNote {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #d3cdd9;
+}
+#confirmDelete {
+  background: #ff9fae;
+  color: #380014;
+  font-weight: 700;
+}
+@media (max-height: 420px) {
+  dialog:has(#removePreset) {
+    max-width: min(490px, 98vw);
+    margin: auto;
+    padding: 8px 16px 16px;
+    border-radius: 20px;
+  }
+  dialog:has(#removePreset)::before {
+    display: none;
+  }
+  #removePreset .miniLook {
+    margin-top: 4px;
+  }
+  #removeNote {
+    margin: 9px 0;
+  }
 }
 #presetEditor .keep {
   min-height: 44px;

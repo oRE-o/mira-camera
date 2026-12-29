@@ -244,7 +244,9 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 이 프리셋 삭제|Delete this preset|このプリセットを削除
 이 프리셋을 삭제할까요?|Delete this preset?|プリセットを削除しますか？
 지금 편집 중인 사진은 유지됩니다.|Your current edit will stay.|編集中の写真は残ります。
+취소|Cancel|キャンセル
 삭제|Delete|削除
+프리셋 목록이 바뀌어 다시 불러왔어요.|Your presets changed. The list has been refreshed.|プリセットが変更されたため、一覧を更新しました。
 브라우저에 삭제를 반영할 수 없어요.|Could not remove this from browser storage.|ブラウザの保存領域から削除できませんでした。
 지금 보정을 첫 프리셋으로 저장해 보세요.|Save these edits as your first preset.|今の補正を最初のプリセットに保存しましょう。
 지금 보정 저장|Save preset|今の補正を保存

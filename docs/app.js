@@ -1,16 +1,17 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
 import { drawGuide } from "./mesh-guide.js?v=75";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=710";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=711";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=710";
-import { createLibrary } from "./library.js?v=710";
+import { t, lang } from "./locale.js?v=711";
+import { createLibrary } from "./library.js?v=711";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
 import { draw } from "./renderer.js?v=75";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor } from "./preset-share.js?v=710";
-import { clipRecorder } from "./clip.js?v=710";
+import { bindPresetEditor } from "./preset-share.js?v=711";
+import { createPresetStore } from "./preset-store.js?v=711";
+import { clipRecorder } from "./clip.js?v=711";
 import { createTracker } from "./tracker.js?v=79";
 import { focus, personal, portraitLayers } from "./people.js?v=78";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
@@ -196,7 +197,10 @@ function popup(title, html) {
 }
 $("close").onclick = () => $("dialog").close();
 $("dialog").onclose = () => {
-  if (!$("dialog").open) $("presetEditor")?.remove();
+  if (!$("dialog").open) {
+    $("presetEditor")?.remove();
+    $("removePreset")?.remove();
+  }
   if (saveUrl) {
     $("content").replaceChildren();
     URL.revokeObjectURL(saveUrl);
@@ -1569,15 +1573,11 @@ function regionPanel() {
     });
   $("captureSet").onclick = () => openStudio();
 }
-const archive = new Map();
-const presets = [];
-let seq = 0;
-for (const item of read("presets")) {
-  try {
-    const entry = { ...parsePreset(item), item, id: "user" + seq++ };
-    presets.push(entry);
-    archive.set(entry.id, entry);
-  } catch {}
+const presetStore = createPresetStore();
+const { archive, presets } = presetStore;
+function selectedPreset() {
+  if (!state.pack || (!tracker.group && state.pack !== state.look)) return null;
+  return presets.find((p) => p.id === state.pack) ?? starterPresets.find((p) => p.id === state.pack);
 }
 function restoreSettings(entry) {
   const s = settingsFor(entry);
@@ -1592,18 +1592,11 @@ function applySet(entry) {
   });
 }
 function storeSet(item) {
-  const entry = { ...parsePreset(item), item, id: "user" + seq++ };
-  presets.unshift(entry);
-  archive.set(entry.id, entry);
-  const ok = write(
-    "presets",
-    presets.map((p) => p.item),
-  );
-
+  const entry = presetStore.add(item);
   $("dialog").close();
   inLibrary = true;
   applySet(entry);
-  toast(ok ? "내 프리셋에 저장했어요." : "브라우저 저장 공간이 부족해요. 파일로 내려받아 주세요.");
+  toast(entry.temporary ? "브라우저 저장 공간이 부족해요. 파일로 내려받아 주세요." : "내 프리셋에 저장했어요.");
 }
 function summary(settings) {
   const tags = ["색감"];
@@ -1615,12 +1608,53 @@ function summary(settings) {
   for (const [fx, amount] of Object.entries(settings.effects)) if (amount) tags.push(effectLabels[fx]);
   return tags.map((key) => t(key));
 }
+function confirmPresetRemoval(entry) {
+  // A group's shared color and the selected person's preset can differ.
+  // Keep this exact card through the entire confirmation, including retries.
+  const cover = document.querySelector(".mixCard[aria-pressed=true] canvas");
+  const details = [t("강도") + " " + entry.settings.strength + "%"];
+  if (tracker.group) details.unshift(t("인물 {n} 보정", state.target));
+  popup(
+    "이 프리셋을 삭제할까요?",
+    '<div id="removePreset"><div class="miniLook"><canvas aria-hidden="true"></canvas><div>' +
+      '<bdi id="removeName">' +
+      escapeText(entry.name) +
+      '</bdi><small id="removeDetails">' +
+      details.join(" · ") +
+      '</small></div></div><p id="removeNote" role="status">' +
+      t("지금 편집 중인 사진은 유지됩니다.") +
+      '</p><div class="saveActions"><button id="cancelDelete" class="wide">' +
+      t("취소") +
+      '</button><button id="confirmDelete" class="wide" aria-describedby="removeName removeDetails removeNote">' +
+      t("삭제") +
+      "</button></div></div>",
+  );
+  const preview = $("removePreset").querySelector("canvas");
+  if (cover) {
+    preview.width = cover.width;
+    preview.height = cover.height;
+    preview.getContext("2d").drawImage(cover, 0, 0);
+  } else preview.hidden = true;
+  $("cancelDelete").onclick = () => $("dialog").close();
+  $("confirmDelete").onclick = () => {
+    const result = presetStore.remove(entry);
+    if (result === "failed") {
+      $("removeNote").textContent = t("브라우저에 삭제를 반영할 수 없어요.");
+      return;
+    }
+    $("dialog").close();
+    update();
+    $("library")?.focus({ preventScroll: true });
+    if (result === "changed") toast("프리셋 목록이 바뀌어 다시 불러왔어요.");
+  };
+}
 function mixPanel() {
-  const activeId = tracker.group || state.pack === state.look ? state.pack : null;
+  const selected = selectedPreset();
   const entries = inLibrary ? presets : starterPresets;
+  const removable = inLibrary && presets.includes(selected);
   const card = (entry) =>
     '<button class="mixCard" aria-pressed="' +
-    (entry.id === activeId) +
+    (entry === selected) +
     '" data-preset="' +
     entry.id +
     '">' +
@@ -1628,7 +1662,7 @@ function mixPanel() {
     (entry.cover
       ? '<img src="assets/' + entry.cover + '.webp" alt="">'
       : '<canvas aria-hidden="true"></canvas>') +
-    (entry.id === activeId ? "<i>" + icon("check") + "</i>" : "") +
+    (entry === selected ? "<i>" + icon("check") + "</i>" : "") +
     "</div><span>" +
     escapeText(localName(entry)) +
     "</span><small>" +
@@ -1637,7 +1671,9 @@ function mixPanel() {
   $("panel").innerHTML =
     heading(
       "프리셋",
-      button("import", "upload", "프리셋 가져오기") + button("sendSet", "share", "현재 보정 공유"),
+      (removable ? button("trash", "trash", "이 프리셋 삭제") : "") +
+        button("import", "upload", "프리셋 가져오기") +
+        button("sendSet", "share", "현재 보정 공유"),
     ) +
     '<div class="setTabs"><button id="packs" aria-pressed="' +
     !inLibrary +
@@ -1647,11 +1683,9 @@ function mixPanel() {
     inLibrary +
     '">' +
     t("내 프리셋") +
-    " " +
+    "<span>" +
     presets.length +
-    "</button>" +
-    (presets.some((p) => p.id === activeId) ? button("trash", "trash", "이 프리셋 삭제") : "") +
-    "</div>" +
+    "</span></button></div>" +
     '<div class="mixCards">' +
     (entries.map(card).join("") ||
       '<button class="empty" id="firstSet">' + t("지금 보정을 첫 프리셋으로 저장해 보세요.") + "</button>") +
@@ -1677,30 +1711,10 @@ function mixPanel() {
   $("captureSet").onclick = () => openStudio();
   if ($("firstSet")) $("firstSet").onclick = () => openStudio();
   $("linkSet").onclick = $("sendSet").onclick = () => openStudio();
-  if ($("trash"))
-    $("trash").onclick = () => {
-      popup(
-        "이 프리셋을 삭제할까요?",
-        "<p>" +
-          escapeText(localName(current())) +
-          " · " +
-          t("지금 편집 중인 사진은 유지됩니다.") +
-          '</p><button id="confirmDelete" class="wide pink">' +
-          t("삭제") +
-          "</button>",
-      );
-      $("confirmDelete").onclick = () => {
-        const idx = presets.findIndex((p) => p.id === activeId);
-        if (idx !== -1) presets.splice(idx, 1);
-        const ok = write(
-          "presets",
-          presets.map((p) => p.item),
-        );
-        $("dialog").close();
-        update();
-        if (!ok) toast("브라우저에 삭제를 반영할 수 없어요.");
-      };
-    };
+  if (removable) {
+    $("trash").setAttribute("aria-label", t("이 프리셋 삭제") + " · " + selected.name);
+    $("trash").onclick = () => confirmPresetRemoval(selected);
+  }
   for (const b of $all("[data-preset]")) {
     const entry = entries.find((e) => e.id === b.dataset.preset);
     b.onclick = () => applySet(entry);
@@ -1709,15 +1723,16 @@ function mixPanel() {
       draw(cv, source, { ...entry.settings, ratio: 1, mirror: state.mirror }, entry, false, 180);
   }
 }
+function suggestedPresetName() {
+  if (mode === "lab") return labName.trim() || "My Look";
+  const preset = selectedPreset();
+  if (preset) return localName(preset);
+  if (tracker.group) return t("인물 {n} 보정", state.target);
+  return current().settings ? localName(current()) : current().name.slice(0, 26) + " Mix";
+}
 function openStudio(incoming = null) {
   const fromLab = mode === "lab";
-  const defaultName =
-    incoming?.name ??
-    (fromLab
-      ? labName.trim() || "My Look"
-      : current().settings
-        ? localName(current())
-        : current().name.slice(0, 26) + " Mix");
+  const defaultName = incoming?.name ?? suggestedPresetName();
   // Snapshot once. Editing the name or inclusion setting should not rebuild a 3D LUT.
   let initial, preview;
   try {
@@ -1806,6 +1821,15 @@ function receiveLink() {
 }
 window.addEventListener("hashchange", receiveLink);
 
+// Keep the checkmark and the card under the delete action together when
+// switching people or rotating between the strip and the two-column grid.
+function revealPreset() {
+  document.querySelector('.mixCard[aria-pressed="true"]')?.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+  });
+}
+new ResizeObserver(revealPreset).observe($("panel"));
 function update() {
   const cards = document.querySelector(".mixCards");
   const sx = cards?.scrollLeft || 0,
@@ -1843,6 +1867,7 @@ function update() {
     next.scrollLeft = sx;
     next.scrollTop = sy;
   }
+  if (tool === "mix") revealPreset();
   setupDials();
   bindRanges();
   syncHistory();

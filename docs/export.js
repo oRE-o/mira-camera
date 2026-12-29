@@ -1,4 +1,4 @@
-import { t } from "./locale.js?v=710";
+import { t } from "./locale.js?v=711";
 import { icon } from "./icons.js?v=7";
 
 export function androidFiles() {

@@ -202,6 +202,71 @@ try {
   console.log(
     "Selective beauty, face, chest, shared color, undo, mirror, JPG export and preset isolation passed",
   );
+
+  // Person 1 supplies the shared color. Person 2 wears a different saved
+  // look. Its name, confirmation and actual removal must all use the same ID.
+  const savePreset = async (name) => {
+    await click("#captureSet");
+    await p.fill("#setName", name);
+    await click("#keepSet");
+  };
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("mira.presets")));
+  const cover = (selector) => p.locator(selector).evaluate((canvas) => canvas.toDataURL());
+  await savePreset("Group & Gold");
+  await focus(2);
+  await p.uncheck("#withColor");
+  const personal = "Eyes & Moon";
+  await savePreset(personal);
+  await click("#linkSet");
+  assert.equal(await p.inputValue("#setName"), personal);
+  await click("#close");
+  await click("#packs");
+  assert.equal(await p.locator("#trash").count(), 0);
+  await click("#library");
+  await p.setViewportSize({ width: 568, height: 320 });
+  await frames();
+  const edits = await pixels();
+  const [individual, shared] = await stored();
+  assert.equal(individual.name, personal);
+  assert.equal(shared.name, "Group & Gold");
+  const card = await cover(".mixCard[aria-pressed=true] canvas");
+  const trash = p.getByRole("button", { name: "이 프리셋 삭제 · " + personal, exact: true });
+  await trash.tap();
+  assert.equal(await p.innerText("#removeName"), personal);
+  assert.match(await p.innerText("#removeDetails"), /인물 2/);
+  assert.ok((await cover("#removePreset canvas")) === card);
+  await click("#cancelDelete");
+  assert.deepEqual(await stored(), [individual, shared]);
+  await trash.tap();
+
+  // A failed write must leave the dialog retryable. Between attempts, a
+  // different tab could add another preset with the same display name.
+  await p.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key !== "mira.presets") return write.call(this, key, value);
+      Storage.prototype.setItem = write;
+      throw new DOMException("Full", "QuotaExceededError");
+    };
+  });
+  await click("#confirmDelete");
+  assert.equal(await p.isVisible("#confirmDelete"), true);
+  assert.match(await p.innerText("#removeNote"), /삭제를 반영할 수 없어요/);
+  assert.equal(await p.locator(".mixCard").count(), 2);
+  assert.deepEqual(await stored(), [individual, shared]);
+  const extra = { ...individual, strength: 23 };
+  await p.evaluate((items) => localStorage.setItem("mira.presets", JSON.stringify(items)), [
+    extra,
+    individual,
+    shared,
+  ]);
+  await click("#confirmDelete");
+  assert.deepEqual(await stored(), [extra, shared]);
+  assert.equal(await p.locator("#trash").count(), 0);
+  assert.ok((await pixels()).every((v, i) => v === edits[i]), "deletion changed a person's edit");
+  await focus(1);
+  assert.equal(await p.innerText(".mixCard[aria-pressed=true] span"), shared.name);
+  console.log("Group preset names, cancel, retry, same-name additions and unchanged portrait pixels passed");
   for (const [width, height] of [
     [320, 568],
     [430, 932],
