@@ -50,6 +50,7 @@ export function bindCopy(anchor, blob, keep, notify, onSaved) {
       event.preventDefault();
       return;
     }
+    anchor.closest("dialog")?.querySelector("#dialogNote")?.remove();
     if (bridge) {
       working = true;
       const label = anchor.innerHTML;
@@ -83,8 +84,110 @@ const choices = [
   ["png", 2560, "무손실"],
 ];
 
-export function showExport(canvas, { popup, keep, notify }) {
+function mediaActions(id) {
+  const label = t("공유");
+  return (
+    '<div class="saveActions"><a id="' +
+    id +
+    '" class="wide pink" hidden></a><button id="shareFile" title="' +
+    label +
+    '" aria-label="' +
+    label +
+    '" hidden>' +
+    icon("share") +
+    "</button></div>"
+  );
+}
+
+// Web Share gets the exact file shown in the preview. In the Android app,
+// only the ticket returned after saving to the gallery can open the chooser.
+function bindMedia(sheet, blob, ext, url, { keep, notify }) {
   const bridge = androidFiles();
+  const dialog = sheet.closest("dialog");
+  dialog.querySelector("#dialogNote")?.remove();
+  const video = blob.type.startsWith("video/");
+  const link = sheet.querySelector(".saveActions a");
+  const share = sheet.querySelector("#shareFile");
+  const label = icon("save") + t(bridge ? "갤러리에 저장" : video ? "영상 다운로드" : "사본 다운로드");
+  const current = () => sheet.isConnected && dialog.open && !link.hidden && link.href === url;
+  link.href = url;
+  link.download = "Mira-" + Date.now() + "." + ext;
+  link.innerHTML = label;
+  link.removeAttribute("aria-disabled");
+  link.hidden = false;
+  share.hidden = true;
+  share.disabled = false;
+  share.onclick = null;
+  bindCopy(link, blob, keep, notify, (ticket) => {
+    const method = video ? "shareVideo" : "sharePhoto";
+    if (!current() || !bridge?.[method]) return;
+    share.hidden = false;
+    share.onclick = () => {
+      if (!current() || bridge[method](ticket)) return;
+      // A deleted gallery item can't be shared. Offer an explicit save again.
+      share.hidden = true;
+      link.innerHTML = label;
+      link.removeAttribute("aria-disabled");
+      notify("공유할 수 없어요. 사본을 저장해 주세요.");
+    };
+  });
+  if (bridge) return;
+  let files;
+  try {
+    if (!navigator.share || !navigator.canShare) return;
+    files = [new File([blob], link.download, { type: blob.type })];
+    if (!navigator.canShare({ files })) return;
+  } catch {
+    return;
+  }
+  share.hidden = false;
+  share.onclick = async () => {
+    if (share.disabled || !current()) return;
+    dialog.querySelector("#dialogNote")?.remove();
+    share.disabled = true;
+    try {
+      await navigator.share({ files });
+    } catch (error) {
+      if (current() && error?.name !== "AbortError") notify("공유할 수 없어요. 사본을 저장해 주세요.");
+    } finally {
+      if (current()) share.disabled = false;
+    }
+  };
+}
+
+export function showClip(blob, ext, { popup, notify }) {
+  popup(
+    "영상 저장",
+    '<section id="clipSheet"><video class="result" playsinline muted controls aria-label="' +
+      t("편집 결과") +
+      '"></video><div class="fileDetails"></div>' +
+      mediaActions("clipFile") +
+      "</section>",
+  );
+  const sheet = document.getElementById("clipSheet");
+  const player = sheet.querySelector("video");
+  const url = URL.createObjectURL(blob);
+  player.src = url;
+  sheet.querySelector(".fileDetails").textContent = [
+    t("무음"),
+    ext.toUpperCase(),
+    fileSize(blob.size),
+  ].join(" · ");
+  bindMedia(sheet, blob, ext, url, { notify });
+  sheet.closest("dialog").addEventListener(
+    "close",
+    () => {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      URL.revokeObjectURL(url);
+      sheet.remove();
+    },
+    { once: true },
+  );
+}
+
+export function showExport(canvas, { popup, keep, notify }) {
   const dialog = document.getElementById("dialog");
   let version = 0,
     url;
@@ -106,16 +209,9 @@ export function showExport(canvas, { popup, keep, notify }) {
       t("편집 결과") +
       '" class="result"><div class="qualityRow">' +
       options +
-      '</div><div class="fileDetails" role="status"></div><div class="saveActions"><a id="download" class="wide pink" hidden>' +
-      icon("save") +
-      t(bridge ? "갤러리에 저장" : "사본 다운로드") +
-      '</a><button id="shareFile" title="' +
-      t("공유") +
-      '" aria-label="' +
-      t("공유") +
-      '" hidden>' +
-      icon("share") +
-      "</button></div></section>",
+      '</div><div class="fileDetails" role="status"></div>' +
+      mediaActions("download") +
+      "</section>",
   );
   const sheet = document.getElementById("exportSheet");
   const details = sheet.querySelector(".fileDetails");
@@ -159,30 +255,9 @@ export function showExport(canvas, { popup, keep, notify }) {
         }
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(blob);
-        picture.src = link.href = url;
-        link.download = "Mira-" + Date.now() + "." + ext;
-        link.innerHTML = icon("save") + t(bridge ? "갤러리에 저장" : "사본 다운로드");
-        link.removeAttribute("aria-disabled");
+        picture.src = url;
         details.textContent = c.width + " × " + c.height + " px  ·  " + fileSize(blob.size);
-        bindCopy(link, blob, keep, notify, (ticket) => {
-          if (job !== version || !bridge?.sharePhoto) return;
-          share.hidden = false;
-          share.onclick = () => {
-            if (!bridge.sharePhoto(ticket)) notify("공유할 수 없어요. 사본을 저장해 주세요.");
-          };
-        });
-        link.hidden = false;
-        const file = new File([blob], link.download, { type: mime });
-        if (!bridge && navigator.share && navigator.canShare?.({ files: [file] })) {
-          share.hidden = false;
-          share.onclick = async () => {
-            try {
-              await navigator.share({ files: [file] });
-            } catch (e) {
-              if (e.name !== "AbortError") notify("공유할 수 없어요. 사본을 저장해 주세요.");
-            }
-          };
-        }
+        bindMedia(sheet, blob, ext, url, { keep, notify });
       },
       mime,
       id === 1 ? 0.82 : 0.95,

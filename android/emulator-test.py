@@ -123,6 +123,45 @@ def check_preset_file():
     assert shell("ls",folder).splitlines()==files, "chooser retry saved a duplicate"
     print("Reused the same JSON after cancellation")
 
+def check_video():
+    # This CI device has only the emulator's software front camera.
+    package = "io.github.oreo.mira"
+    shell("pm", "grant", package, "android.permission.CAMERA")
+    shell("am", "start", "-S", "-W", "-n", package + "/.MainActivity")
+    time.sleep(6)
+    screen("14-camera")
+    find("Camera", "카메라", "カメラ", tap=True)
+    screen("15-preview")
+    find("Record without audio", "무음 녹화 시작", "無音録画を開始", tap=True)
+    time.sleep(3)
+    # The recording timer can keep UIAutomator from reaching idle. Android's
+    # Back gesture stops the recorder without having to read a moving label.
+    shell("input", "keyevent", "KEYCODE_BACK")
+    screen("16-video")
+    find("Save video", "영상 저장", "動画を保存")
+    find("Save to gallery", "갤러리에 저장", "ギャラリーに保存", tap=True)
+    screen("17-saved")
+    check_chooser("video")
+    folder = "/sdcard/Movies/Mira"
+    files = shell("ls", folder).splitlines()
+    assert len(files) == 1 and re.fullmatch("Mira-[0-9]+[.](mp4|webm)", files[0]), files
+    name = files[0]
+    ext = name.split(".")[-1]
+    data = adb("exec-out", "cat", folder + "/" + name)
+    assert len(data) > 1000
+    if ext == "mp4":
+        assert data[4:8] == b"ftyp"
+    else:
+        assert data.startswith(bytes.fromhex("1a45dfa3"))
+    listing = shell("content", "query", "--uri", "content://media/external/video/media",
+                    "--projection", "_display_name:is_pending:mime_type:relative_path")
+    row = next((line for line in listing.splitlines() if name in line), "")
+    assert all(text in row for text in ("is_pending=0", "video/" + ext, "Movies/Mira")), listing[:500]
+    print("Recorded video exported to MediaStore", len(data), "bytes", row)
+    check_chooser("same video")
+    assert shell("ls", folder).splitlines() == files, "chooser retry saved a duplicate"
+    print("Reused the same video after cancellation")
+
 try:
     print(shell("am","start","-W","-n","io.github.oreo.mira/.MainActivity"))
     time.sleep(9)
@@ -182,6 +221,7 @@ try:
     screen("08-imported")
     print("Opened the saved photo via the system document picker")
     check_preset_file()
+    check_video()
 except Exception:
     if shell("getprop","sys.boot_completed") != "1":
         print("Android emulator disconnected")

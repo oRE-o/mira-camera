@@ -1,7 +1,7 @@
 import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
 import { drawGuide } from "./mesh-guide.js?v=715";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=714";
+import { androidFiles, showClip, showExport, writeFile } from "./export.js?v=717";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=714";
 import { createLibrary } from "./library.js?v=714";
@@ -9,7 +9,7 @@ import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "
 import { draw } from "./renderer.js?v=715";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=715";
+import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=717";
 import { createPresetStore } from "./preset-store.js?v=715";
 import { clipRecorder } from "./clip.js?v=716";
 import { createTracker } from "./tracker.js?v=715";
@@ -129,7 +129,6 @@ let source,
 let lab = [...blank],
   labName = "My Look",
   notice,
-  saveUrl,
   loadId = 0,
   streamID = 0,
   paint = 0;
@@ -200,11 +199,6 @@ $("dialog").onclose = () => {
   if (!$("dialog").open) {
     $("presetEditor")?.remove();
     $("removePreset")?.remove();
-  }
-  if (saveUrl) {
-    $("content").replaceChildren();
-    URL.revokeObjectURL(saveUrl);
-    saveUrl = null;
   }
 };
 function record(previous) {
@@ -512,32 +506,7 @@ function chooseSample(i) {
 const clip = clipRecorder(
   canvas,
   $("clip"),
-  (blob, ext) => {
-    saveUrl = URL.createObjectURL(blob);
-    popup(
-      "영상 저장",
-      '<video class="result" playsinline muted controls src="' +
-        saveUrl +
-        '"></video><p>' +
-        t("무음") +
-        " · " +
-        ext.toUpperCase() +
-        " · " +
-        (blob.size / 1048576).toFixed(1) +
-        ' MB</p><a id="clipFile" class="wide pink" href="' +
-        saveUrl +
-        '" download="Mira-' +
-        Date.now() +
-        "." +
-        ext +
-        '">' +
-        icon("save") +
-        " " +
-        t("영상 다운로드") +
-        "</a>",
-    );
-    bindCopy($("clipFile"), blob, null, toast);
-  },
+  (blob, ext) => showClip(blob, ext, { popup, notify: toast }),
   toast,
 );
 $("clip").onclick = () => {

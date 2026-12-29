@@ -1,4 +1,5 @@
 // Functional verification with a private test profile. No real camera, clipboard or user photos.
+import { checkMediaExport, webShareProbe, verifySharedFile } from "./check-media.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
@@ -191,7 +192,8 @@ try {
   );
   console.log("Mirrored live tracking x%", old, await center());
   await shot("live");
-  const recordClip = async () => {
+  await webShareProbe(p);
+  const recordClip = async (share = true) => {
     await click('#clip[aria-label="무음 녹화 시작"]');
     await p.waitForSelector('.recording #clip[aria-label="녹화 종료"]');
     await p.waitForTimeout(1500);
@@ -210,7 +212,9 @@ try {
       assert.equal(ext, "webm");
       assert.equal(bytes.readUInt32BE(), 0x1a45dfa3);
     }
-    console.log("Recorded and decoded", clip.suggestedFilename(), bytes.length);
+    if (share) await verifySharedFile(p, clip, bytes);
+    else assert.equal(await p.isVisible("#shareFile"), false);
+    console.log(share ? "Shared identical bytes" : "Download only", clip.suggestedFilename(), bytes.length);
     await click("#close");
     await p.waitForSelector("#clipFile", { state: "detached" });
     assert.ok(await p.locator("#video").evaluate((video) => video.srcObject.active));
@@ -236,6 +240,10 @@ try {
     assert.ok(tracks.length >= 2);
     for (const stream of tracks) assert.deepEqual(stream, [["video", "ended"]]);
   }
+  await p.evaluate(() => {
+    window.blockShare = true;
+  });
+  await recordClip(false);
   await click("#snap");
   assert.equal(await p.locator("#video").evaluate((el) => el.srcObject), null);
   await p.goto(base + "?try=face");
@@ -269,6 +277,7 @@ try {
   await manual.waitForSelector("#regions i");
   assert.equal(await manual.innerText("#tracking"), "직접 지정");
   await manual.close();
+  await checkMediaExport(setup, base);
   assert.deepEqual(errors, []);
   console.log("All preset, transfer, live tracking and clip checks passed");
 } finally {

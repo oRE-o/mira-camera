@@ -30,7 +30,7 @@ jobs:
           export ANDROID_AVD_HOME="$(dirname "$ini")"
           emulator -list-avds | grep mira_test
           adb start-server
-          emulator -avd mira_test -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -cores 2 -gpu off -feature -Vulkan > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd mira_test -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -camera-front emulated -camera-back none -cores 2 -gpu off -feature -Vulkan > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           export ANDROID_SERIAL=emulator-5554
           for i in {1..75}; do

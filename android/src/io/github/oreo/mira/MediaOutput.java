@@ -57,18 +57,24 @@ public final class MediaOutput {
     // The WebView can supply only a ticket for our latest completed export.
     // Never accept a path, a content URI or a MIME type from the page.
     @JavascriptInterface
+    public synchronized boolean shareVideo(int id) {
+        if (saved == null || id != ticket || !savedType.startsWith("video/")) return false;
+        return shareSaved();
+    }
+
+    @JavascriptInterface
     public synchronized boolean sharePreset(int id) {
         if (saved == null || id != ticket || !"application/json".equals(savedType)) return false;
-        // The user may have removed the download since the previous chooser.
+        return shareSaved();
+    }
+
+    private boolean shareSaved() {
+        // The user may have removed the copy since the previous chooser.
         try (android.os.ParcelFileDescriptor file = resolver.openFileDescriptor(saved, "r")) {
             if (file == null) return false;
         } catch (IOException | RuntimeException unavailable) {
             return false;
         }
-        return shareSaved();
-    }
-
-    private boolean shareSaved() {
         Intent send = new Intent(Intent.ACTION_SEND).setType(savedType);
         send.putExtra(Intent.EXTRA_STREAM, saved);
         send.setClipData(ClipData.newRawUri("Mira", saved));
