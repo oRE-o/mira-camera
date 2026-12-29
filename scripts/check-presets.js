@@ -211,6 +211,18 @@ try {
     else {
       assert.equal(ext, "webm");
       assert.equal(bytes.readUInt32BE(), 0x1a45dfa3);
+      const duration = await p.locator("#content video").evaluate((v) => v.duration);
+      assert.ok(Number.isFinite(duration) && duration >= 1, "WebM needs a finite duration");
+      await p.locator("#content video").evaluate((v) => {
+        v.currentTime = v.duration / 2;
+        return v.play();
+      });
+      await p.waitForFunction(() => {
+        const v = document.querySelector("#content video");
+        return !v.seeking && v.currentTime > v.duration / 2 + 0.1;
+      });
+      await p.locator("#content video").evaluate((v) => v.pause());
+      console.log("WebM seek and playback passed", duration);
     }
     if (share) await verifySharedFile(p, clip, bytes);
     else assert.equal(await p.isVisible("#shareFile"), false);

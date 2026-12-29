@@ -139,6 +139,17 @@ def check_video():
     shell("input", "keyevent", "KEYCODE_BACK")
     screen("16-video")
     find("Save video", "영상 저장", "動画を保存")
+    # Check elapsed playback, not just a decoded poster or a saved file.
+    find("play", "Play", "재생", "再生", tap=True)
+    for attempt in range(5):
+        screen("16-playback-" + str(attempt))
+        labels = [n.get("text") or n.get("content-desc") or "" for n in scan()]
+        elapsed = next((label for label in labels
+                        if re.match(r"(?:elapsed time:\s*)?0:0[1-9]", label, re.I)), None)
+        if elapsed:
+            print("WebView playback advanced", elapsed)
+            break
+        time.sleep(1)
     find("Save to gallery", "갤러리에 저장", "ギャラリーに保存", tap=True)
     screen("17-saved")
     check_chooser("video")
@@ -158,6 +169,9 @@ def check_video():
     row = next((line for line in listing.splitlines() if name in line), "")
     assert all(text in row for text in ("is_pending=0", "video/" + ext, "Movies/Mira")), listing[:500]
     print("Recorded video exported to MediaStore", len(data), "bytes", row)
+    duration = re.search(r"duration=(\d+)", row)
+    assert duration and int(duration.group(1)) >= 1000, row
+    assert elapsed, ("No elapsed video time", labels[:40])
     check_chooser("same video")
     assert shell("ls", folder).splitlines() == files, "chooser retry saved a duplicate"
     print("Reused the same video after cancellation")

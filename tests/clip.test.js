@@ -119,7 +119,7 @@ for (const fault of ["constructor", "start"]) {
       clip.start();
       assert.deepEqual(attempts, expected);
       active.data("b", mp4 ? avc : vp8);
-      active.onstop();
+      await active.onstop();
       idle();
       assert.deepEqual(messages, []);
       assert.equal(clips.length, 1);
@@ -163,7 +163,7 @@ test("an encoder error discards pending bytes and cannot disturb a fresh recordi
   assert.deepEqual(messages, [interrupted]);
   assert.deepEqual(clips, []);
   recorders[1].data("fresh");
-  recorders[1].onstop();
+  await recorders[1].onstop();
   idle();
   assert.equal(clips.length, 1);
   assert.equal(clips[0].ext, "webm");
@@ -194,4 +194,29 @@ test("use the chunk MIME type and reject empty or conflicting output", (t) => {
   idle();
   assert.equal(clips.length, 1);
   assert.deepEqual(messages, ["녹화된 영상이 없어요.", interrupted, interrupted]);
+});
+
+test("keep the recorder locked while finishing WebM and ignore a superseded result", async (t) => {
+  const { clip, idle, attempts, recorders, messages, clips } = setup(t, {
+    supports: (mime) => mime === vp8,
+  });
+  clip.start();
+  const active = recorders[0];
+  active.data("partial", vp8);
+  clip.stop();
+  const finishing = active.onstop();
+  assert.equal(clip.active, true);
+  clip.start();
+  assert.equal(attempts.length, 1);
+  active.onerror();
+  clip.start();
+  await finishing;
+  assert.equal(clip.active, true);
+  assert.equal(clips.length, 0);
+  assert.deepEqual(messages, [interrupted]);
+  recorders[1].data("fresh", vp8);
+  clip.stop();
+  await recorders[1].onstop();
+  idle();
+  assert.equal(await clips[0].blob.text(), "fresh");
 });

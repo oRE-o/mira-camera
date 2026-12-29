@@ -1,3 +1,4 @@
+import { withWebmDuration } from "./webm.js?v=718";
 import { t } from "./locale.js?v=714";
 
 // Let the browser choose its own AVC profile before switching containers.
@@ -37,6 +38,8 @@ export function clipRecorder(canvas, button, done, notify) {
   function stop() {
     const job = current;
     if (!job || job.rec.state === "inactive") return;
+    // Stop the clock at the tap, before the encoder flushes its last bytes.
+    job.ended = performance.now();
     try {
       job.rec.stop();
     } catch {
@@ -102,7 +105,8 @@ export function clipRecorder(canvas, button, done, notify) {
       ];
       notify("이 기기에서 녹화를 계속할 수 없어요.");
     }
-    current = { rec, fail };
+    const job = { rec, fail };
+    current = job;
     rec.onerror = fail;
     rec.ondataavailable = ({ data }) => {
       if (!data.size) return;
@@ -113,12 +117,24 @@ export function clipRecorder(canvas, button, done, notify) {
       }
       chunks.push(data);
     };
-    rec.onstop = () => {
+    rec.onstop = async () => {
+      if (current !== job) return;
       const actual = type || container(rec.mimeType || mime);
       if (!supported(actual)) return fail();
-      if (!release()) return;
-      if (chunks.length) done(new Blob(chunks, { type: actual }), actual.split("/")[1]);
-      else notify("녹화된 영상이 없어요.");
+      if (!chunks.length) {
+        release();
+        notify("녹화된 영상이 없어요.");
+        return;
+      }
+      const elapsed = (job.ended ?? performance.now()) - now;
+      let clip;
+      try {
+        clip = new Blob(chunks, { type: actual });
+        if (actual === "video/webm") clip = await withWebmDuration(clip, elapsed);
+      } catch {
+        return fail();
+      }
+      if (release()) done(clip, actual.split("/")[1]);
     };
     document.body.classList.add("recording");
     label(t("녹화 종료"));
