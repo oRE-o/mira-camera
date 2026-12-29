@@ -29,6 +29,18 @@ test("color-only paste cannot transfer personal settings or positions", () => {
   s.paste(next);
   assert.equal(next.adjust[1], 2);
 });
+test("a copied preset cannot bring its personal layers into a newly opened photo", () => {
+  const s = editSession();
+  const pack = { look: "pack4", pack: "pack4", strength: 85, adjust: [5] };
+  assert.equal(s.carryPreset(pack), true);
+  s.copy(pack);
+  assert.equal(s.carryPreset(pack), false);
+  const next = { pack: "pack1" };
+  s.paste(next);
+  assert.equal(s.carryPreset(next), false);
+  s.clear();
+  assert.equal(s.carryPreset(pack), true);
+});
 test("draft restore is isolated, bounded, and cleared with the gallery", () => {
   const s = editSession(2);
   s.remember("assets/test.webp", { look: "l0" }, ["0"], [], {});

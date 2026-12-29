@@ -40,7 +40,8 @@ def find(*names, tap=False):
         rows=scan()
         for row in rows:
             label=(row.get("text") or row.get("content-desc") or "").strip()
-            if label in names:
+            # DocumentsUI appends size and time to its spoken filename.
+            if label in names or (label.startswith("Mira-") and label.split(",", 1)[0] in names):
                 if tap:
                     x1,y1,x2,y2=map(int,re.findall(r"\d+",row.get("bounds")))
                     shell("input","tap",str((x1+x2)//2),str((y1+y2)//2))

@@ -107,6 +107,27 @@ try {
   await click("#clearFiles");
   assert.equal(await p.locator("[data-local]").count(), 0);
   assert.equal(await p.locator(".draftMark").count(), 0);
+  // A preset can hide per-person settings behind its color ID.
+  await p.setInputFiles("#photoFile", ["docs/assets/royal.webp", "docs/assets/rose.webp"]);
+  await photo(0);
+  await tab("mix");
+  await click('[data-preset="pack4"]');
+  await tab("body");
+  await click("[data-region=waist]");
+  assert.equal(await val("width"), "-13");
+  await menu("copyColors");
+  await click("#leave");
+  await wait("[data-local='0'] .draftMark");
+  await photo(1);
+  await tab("body");
+  await click("[data-region=waist]");
+  assert.equal(await val("width"), "0");
+  await menu("pasteColors");
+  assert.equal(await val("width"), "0");
+  await tab("beauty");
+  assert.equal(await val("glitter"), "0");
+  await tab("mix");
+  assert.equal(await p.locator('.mixCard[aria-pressed="true"]').count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
     const { writeFile } = await import("./export.js?v=6.0");

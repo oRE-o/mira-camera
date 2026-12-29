@@ -1,4 +1,4 @@
-import { editSession } from "./session.js?v=6.0";
+import { editSession } from "./session.js?v=6.0a";
 import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6.0";
 import { meter, autoPart } from "./smart.js";
 import { t, lang } from "./locale.js?v=6.0";
@@ -431,8 +431,9 @@ function replaceSource(image, index) {
   past = [];
   future = [];
   const selected = current();
+  const carry = selected.settings && session.carryPreset(state);
   state = { ...initial(), look: state.look, strength: state.strength };
-  if (selected.settings) restoreSettings(selected);
+  if (carry) restoreSettings(selected);
   if (index === 6) state.maskAssist = true;
   update();
 }
@@ -1466,7 +1467,7 @@ function summary(settings) {
   return tags.map((key) => t(key));
 }
 function mixPanel() {
-  const activeId = tracker.group ? state.pack : state.look;
+  const activeId = tracker.group || state.pack === state.look ? state.pack : null;
   const entries = inLibrary ? presets : starterPresets;
   const card = (entry) =>
     '<button class="mixCard" aria-pressed="' +
