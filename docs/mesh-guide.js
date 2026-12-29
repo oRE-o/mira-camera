@@ -1,8 +1,8 @@
 // Editor-only paths, outside the rendered photo and recording surface.
 import { buildMesh } from "./mesh.js?v=72";
 import { matteAt } from "./smart.js";
-import { protectLocks } from "./anchors.js?v=7";
-import { guard } from "./renderer.js?v=75";
+import { protectLocks } from "./anchors.js?v=713";
+import { guard } from "./renderer.js?v=713";
 
 const coord = (p) => p.u.toFixed(1) + " " + p.v.toFixed(1);
 export function drawGuide(el, boxes, canvas, mask, mirror, group, target, locks) {

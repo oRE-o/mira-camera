@@ -618,7 +618,7 @@ body[data-mode="camera"] #pickAgain {
   #studio .range {
     gap: 2px;
   }
-  #studio .shapeInfo #placeNote {
+  #studio .shapeInfo #tracking:not(.cropped) + #placeNote {
     display: none;
   }
   #studio .shapeInfo {
@@ -1085,7 +1085,7 @@ dialog:has(#presetEditor, #removePreset) #close {
     line-height: 1.4;
   }
 }
-@media (min-width: 540px) and (max-height: 520px) and (orientation: landscape) {
+@media (min-width: 520px) and (max-height: 520px) and (orientation: landscape) {
   dialog:has(#presetEditor) {
     max-width: min(720px, 98vw);
     max-height: calc(100dvh - 12px);

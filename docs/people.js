@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=712";
+import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=713";
 import { matchEyes } from "./eyes.js?v=74";
 const noAssist = () => false;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

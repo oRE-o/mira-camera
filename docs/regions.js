@@ -20,6 +20,13 @@ export const parts = {
 export const faceParts = Object.keys(parts).slice(0, 5);
 export const shapeDefault = () => ({ width: 0, height: 0, radius: 100 });
 export const nonzero = (s) => s && (s.width !== 0 || s.height !== 0);
+// Only well-formed, projected pins may be suspended. Malformed coordinates
+// still have to fail validation when building a preset.
+export function outsideCrop(shape) {
+  const pin = shape?.pin;
+  return Array.isArray(pin) && pin.length === 2 && pin.every(Number.isFinite) && pin.some((n) => n < 0 || n > 1);
+}
+export const visibleWarp = (s) => nonzero(s) && !outsideCrop(s);
 const mix = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const tilt = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -208,6 +215,7 @@ export function locate(
   return map;
 }
 export function regionsFor(key, shape, map) {
+  if (outsideCrop(shape)) return [];
   const { radius = 100, width = 0, height = 0, pin } = shape || {};
   const sizes = {
     face: [0.38, 0.43],

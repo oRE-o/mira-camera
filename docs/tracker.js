@@ -1,6 +1,6 @@
-import { neededModels, nonzero } from "./regions.js?v=712";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=712";
-import { draw } from "./renderer.js?v=75";
+import { neededModels, visibleWarp } from "./regions.js?v=713";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=713";
+import { draw } from "./renderer.js?v=713";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {
@@ -128,7 +128,7 @@ export function createTracker(refresh) {
     )
       requested.push("pose");
     // Do not pay the model cost for browsing regular filters.
-    if (state.protect && (focused || edits.some((s) => Object.values(s.shapes).some(nonzero))))
+    if (state.protect && (focused || edits.some((s) => Object.values(s.shapes).some(visibleWarp))))
       requested.push("mask");
     const kinds = requested.filter((k) => !unavailable.has(k) && (live || !Object.hasOwn(result, k)));
     if (!kinds.length || busy || failed || (live && performance.now() - lastSample < 85)) return;

@@ -1,5 +1,5 @@
 import { safeName, parseLook, blank, builtins } from "./color.js?v=75";
-import { parts, nonzero, shapeDefault } from "./regions.js?v=74";
+import { parts, visibleWarp, shapeDefault } from "./regions.js?v=713";
 
 export const effectLabels = {
   none: "없음",
@@ -70,7 +70,7 @@ export function makePreset(name, state, base, includeShape = true) {
       }
     : { values: [...base.values] };
   const shapes = includeShape
-    ? Object.fromEntries(Object.entries(state.shapes).filter(([, s]) => nonzero(s)))
+    ? Object.fromEntries(Object.entries(state.shapes).filter(([, s]) => visibleWarp(s)))
     : {};
   const beauty = Object.fromEntries(Object.keys(beautyFields).map((key) => [key, state[key]]));
   return {

@@ -222,6 +222,8 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 미라 JSON 또는 3D CUBE를 선택해 주세요.|Select Mira JSON or a 3D CUBE file.|Mira JSONか3D CUBEを選んでください。
 12 MB 이하의 파일을 선택해 주세요.|Choose a file up to 12 MB.|12 MB以下のファイルを選んでください。
 직접 지정|Pinned|手動指定
+화면 밖|Cropped out|画面外
+비율 변경 · 눌러 이동|Change ratio or tap to move|比率変更・タップで移動
 자유 조절|Free|自由
 추적 중|Tracking|追跡中
 자동 감지|Auto|自動検出
@@ -264,6 +266,8 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 인물 {n}의 보정과 사진 전체 색·효과만 담아요.|Includes person {n} and the photo’s color and effects.|人物{n}の補正と写真全体の色・効果を含みます。
 사진과 자동 추적 좌표는 공유되지 않아요.|Your photo and tracking points stay private.|写真と自動追跡の座標は共有されません。
 직접 지정한 위치는 포함돼요.|Manual pins are included.|手動で指定した位置は含まれます。
+화면 밖의 보정은 제외돼요.|Cropped-out edits are excluded.|画面外の補正は含まれません。
+화면에 보이는 지정 위치만 담아요.|Only visible manual pins are included.|画面内の手動指定位置だけが含まれます。
 CUBE가 포함되어 파일로만 공유할 수 있어요.|CUBE presets require file sharing.|CUBEを含む場合はファイルで共有します。
 프리셋 링크|Preset link|プリセットのリンク
 설정이 바뀌었어요. 링크를 다시 복사해 주세요.|Settings changed. Copy the link again.|設定が変わりました。リンクをもう一度コピーしてください。

@@ -1,20 +1,20 @@
-import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
-import { drawGuide } from "./mesh-guide.js?v=75";
+import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
+import { drawGuide } from "./mesh-guide.js?v=713";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=711";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=713";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=711";
-import { createLibrary } from "./library.js?v=711";
+import { t, lang } from "./locale.js?v=713";
+import { createLibrary } from "./library.js?v=713";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
-import { draw } from "./renderer.js?v=75";
+import { draw } from "./renderer.js?v=713";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor } from "./preset-share.js?v=711";
-import { createPresetStore } from "./preset-store.js?v=711";
-import { clipRecorder } from "./clip.js?v=711";
-import { createTracker } from "./tracker.js?v=712";
-import { focus, personal, portraitLayers } from "./people.js?v=712";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=712";
+import { bindPresetEditor } from "./preset-share.js?v=713";
+import { createPresetStore } from "./preset-store.js?v=713";
+import { clipRecorder } from "./clip.js?v=713";
+import { createTracker } from "./tracker.js?v=713";
+import { focus, personal, portraitLayers } from "./people.js?v=713";
+import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=713";
 import {
   starterPresets,
   makePreset,
@@ -25,7 +25,7 @@ import {
   cleanBeauty,
   effectLabels,
   settingsFor,
-} from "./presets.js?v=75";
+} from "./presets.js?v=713";
 
 const tracker = createTracker(render);
 let part = "face",
@@ -317,7 +317,7 @@ function groupLayers(active = state) {
     }
     return layers;
   }
-  if (waiting && Object.values(active.shapes).some(nonzero)) return [];
+  if (waiting && Object.values(active.shapes).some(visibleWarp)) return [];
   // Withhold auto-targeted portrait effects. A user can still place a manual pin.
   if (tracker.needsChoice) return [{ map: {}, settings: active }];
   return tracker.pending && !tracker.people.length ? [] : null;
@@ -674,8 +674,12 @@ async function camera() {
     before = undefined;
     state = { ...state, mirror: front, target: 1, others: {}, locks: [] };
     $("withColor").checked = false;
-    // Pins were set for the previous photo. Keep the shape values and re-acquire on the camera.
-    for (const s of Object.values(state.shapes)) delete s.pin;
+    // Only active adjustments can follow us to the new camera. Re-acquire
+    // their centers without reactivating hidden edits on a different person.
+    for (const [key, s] of Object.entries(state.shapes)) {
+      if (outsideCrop(s)) delete state.shapes[key];
+      else delete s.pin;
+    }
     past = [];
     future = [];
     comparing = false;
@@ -744,31 +748,13 @@ $("guide").onclick = () => {
   press($("guide"), grid);
   render();
 };
-$("mirror").onclick = () =>
-  change(() => {
-    state.mirror = !state.mirror;
-    for (const owner of [state, ...Object.values(state.others)])
-      for (const s of Object.values(owner.shapes)) if (s.pin) s.pin[0] = 1 - s.pin[0];
-  });
+function changeFrame(ratio, mirror) {
+  if (!source || switchingLens()) return;
+  change(() => reframe(state, sourceAspect(), ratio, mirror));
+}
+$("mirror").onclick = () => changeFrame(state.ratio, !state.mirror);
 const ratios = [0, 0.75, 1, 9 / 16, 4 / 3];
-$("ratio").onclick = () =>
-  change(() => {
-    const sw = source.videoWidth || source.naturalWidth || source.width;
-    const sh = source.videoHeight || source.naturalHeight || source.height;
-    const crop = (ratio) => {
-      const w = Math.min(sw, sh * (ratio || sw / sh));
-      return [w, w / (ratio || sw / sh)];
-    };
-    const old = crop(state.ratio);
-    state.ratio = ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length];
-    const next = crop(state.ratio);
-    for (const owner of [state, ...Object.values(state.others)])
-      for (const [key, s] of Object.entries(owner.shapes)) {
-        if (!s.pin) continue;
-        s.pin = s.pin.map((v, i) => ((v - 0.5) * old[i]) / next[i] + 0.5);
-        if (s.pin.some((v) => v < 0 || v > 1)) delete owner.shapes[key];
-      }
-  });
+$("ratio").onclick = () => changeFrame(ratios[(ratios.indexOf(state.ratio) + 1) % ratios.length], state.mirror);
 // Tap to toggle, or hold for a temporary before/after comparison.
 let compareTimer,
   held = false,
@@ -1459,8 +1445,11 @@ function refreshRegions() {
   });
   const status = $("tracking");
   if (!status) return;
+  const hidden = outsideCrop(s);
   const label = s.pin
-    ? "직접 지정"
+    ? hidden
+      ? "화면 밖"
+      : "직접 지정"
     : part === "free"
       ? "자유 조절"
       : boxes.length
@@ -1479,17 +1468,15 @@ function refreshRegions() {
   bg.title = tracker.maskStatus === "failed" ? t("배경 보호를 사용할 수 없어요.") : t("배경 보호");
   setText(status, tracker.needsChoice && !s.pin ? t("인물 확인") : t(label));
   status.classList.toggle("locked", !!boxes.length);
-  $("placeNote").textContent =
-    tracker.maskStatus === "failed"
-      ? t("배경 보호를 사용할 수 없어요.")
-      : tracker.maskStatus === "loading"
-        ? t("배경 분리 중…")
-        : !boxes.length && !tracker.pending
-          ? t("보정할 위치를 사진에서 눌러 주세요.")
-          : state.maskAssist && part === "face" && !s.pin
-            ? t("눈 기준")
-            : "";
-  if (placingLocks) $("placeNote").textContent = t("사진을 눌러 고정 · 다시 눌러 해제");
+  status.classList.toggle("cropped", hidden && !placingLocks);
+  let note = "";
+  if (placingLocks) note = t("사진을 눌러 고정 · 다시 눌러 해제");
+  else if (hidden) note = t("비율 변경 · 눌러 이동");
+  else if (tracker.maskStatus === "failed") note = t("배경 보호를 사용할 수 없어요.");
+  else if (tracker.maskStatus === "loading") note = t("배경 분리 중…");
+  else if (!boxes.length && !tracker.pending) note = t("보정할 위치를 사진에서 눌러 주세요.");
+  else if (state.maskAssist && part === "face" && !s.pin) note = t("눈 기준");
+  setText($("placeNote"), note);
   $("rescan").title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
 }
 function regionPanel() {
@@ -1526,7 +1513,7 @@ function regionPanel() {
     slider("폭", "width", s.width) +
     slider("길이", "height", s.height) +
     slider("범위", "radius", s.radius, 35, 200) +
-    '<div class="shapeInfo"><span id="tracking" role="status"></span><span id="placeNote"></span><button id="wipeBody">' +
+    '<div class="shapeInfo"><span id="tracking" role="status" aria-describedby="placeNote"></span><span id="placeNote"></span><button id="wipeBody">' +
     t("전체 초기화") +
     "</button></div></div>" +
     '<div class="toSet"><button class="wide" id="captureSet">' +
@@ -1583,19 +1570,22 @@ function restoreSettings(entry) {
   const s = settingsFor(entry);
   state = { ...state, ...s, look: entry.id, pack: entry.id };
 }
-function applySet(entry) {
+function applySet(entry, localShapes = null) {
   if (mode === "lab") mode = "edit";
   tool = "mix";
   change(() => {
     if (!tracker.group || $("withColor").checked) restoreSettings(entry);
     else Object.assign(state, personal(settingsFor(entry)), { pack: entry.id });
+    // Saving this photo's own settings should leave its off-screen pins
+    // intact. They belong only to this edit, never to the portable preset.
+    if (localShapes) state.shapes = localShapes;
   });
 }
-function storeSet(item) {
+function storeSet(item, localShapes) {
   const entry = presetStore.add(item);
   $("dialog").close();
   inLibrary = true;
-  applySet(entry);
+  applySet(entry, localShapes);
   toast(entry.temporary ? "브라우저 저장 공간이 부족해요. 파일로 내려받아 주세요." : "내 프리셋에 저장했어요.");
 }
 function summary(settings) {
@@ -1732,6 +1722,7 @@ function suggestedPresetName() {
 }
 function openStudio(incoming = null) {
   const fromLab = mode === "lab";
+  const hiddenPins = !incoming && Object.values(state.shapes).some(outsideCrop);
   const defaultName = incoming?.name ?? suggestedPresetName();
   // Snapshot once. Editing the name or inclusion setting should not rebuild a 3D LUT.
   let initial, preview;
@@ -1778,6 +1769,9 @@ function openStudio(incoming = null) {
     const localOnly = tracker.group && incoming && !$("withColor").checked;
     const settings = { ...preview.settings, shapes: item.shapes };
     const pinned = Object.values(item.shapes).some((s) => s.pin);
+    let pinNote = pinned ? t("직접 지정한 위치는 포함돼요.") : "";
+    if (hiddenPins && $("withShape").checked)
+      pinNote = pinned ? t("화면에 보이는 지정 위치만 담아요.") : t("화면 밖의 보정은 제외돼요.");
     $("tagline").textContent = summary(item).join(" · ");
     $("shareNotice").textContent =
       (tracker.group
@@ -1788,7 +1782,7 @@ function openStudio(incoming = null) {
           : t("인물 {n}의 보정과 사진 전체 색·효과만 담아요.", state.target) + " "
         : "") +
       t("사진과 자동 추적 좌표는 공유되지 않아요.") +
-      (pinned ? " " + t("직접 지정한 위치는 포함돼요.") : "") +
+      (pinNote ? " " + pinNote : "") +
       (item.color.rgb ? " " + t("CUBE가 포함되어 파일로만 공유할 수 있어요.") : "");
     $("copySet").disabled = !!item.color.rgb;
     $("smallShot").hidden = !source;
@@ -1805,7 +1799,11 @@ function openStudio(incoming = null) {
       activeMatte(),
     );
   };
-  const refresh = bindPresetEditor($("presetEditor"), initial, { preview: show, save: storeSet, download });
+  const refresh = bindPresetEditor($("presetEditor"), initial, {
+    preview: show,
+    save: (item) => storeSet(item, hiddenPins && $("withShape").checked ? state.shapes : null),
+    download,
+  });
   // On a cold start the user can import a preset before the first photo decodes.
   if (!source) firstPhoto.then(refresh);
 }
@@ -1879,7 +1877,7 @@ $("save").onclick = () => {
   if (
     tracker.pending &&
     [state, ...Object.values(state.others)].some(
-      (s) => s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(nonzero),
+      (s) => s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(visibleWarp),
     )
   )
     return toast("보정 위치를 찾은 다음 저장해 주세요.");

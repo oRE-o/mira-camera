@@ -130,7 +130,7 @@ try {
   assert.equal(await p.locator('.mixCard[aria-pressed="true"]').count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
-    const { writeFile } = await import("./export.js?v=711");
+    const { writeFile } = await import("./export.js?v=713");
     const calls = [];
     const sink = {
       begin: (ext, n) => {
@@ -253,6 +253,68 @@ try {
   await select(1);
   assert.equal(await val("width"), "-47");
   console.log("Mixed-resolution group numbers, manual pins, preview pixels and JPEG bytes survived gallery changes.");
+
+  // The side pins sit just outside a 9:16 crop. Even the part of their
+  // radius still inside the image must leave the export untouched.
+  await click("[data-region=waist]");
+  await wait('#bgProtect[data-status="ready"]');
+  await click("#bgProtect");
+  const ratio = async (n) => {
+    for (let i = 0; i < n; i++) await click("#ratio");
+  };
+  const tracking = (text) => p.waitForFunction((t) => document.querySelector("#tracking")?.textContent === t, text);
+  const place = async (x) => {
+    const r = await p.locator("#preview").boundingBox();
+    await p.touchscreen.tap(r.x + r.width * x, r.y + r.height * 0.67);
+    await tracking("직접 지정");
+  };
+  await ratio(3);
+  const cropped = await jpeg();
+  await ratio(2);
+  const original = await jpeg();
+  await place(0.1);
+  await set("width", -44);
+  await select(2);
+  await place(0.9);
+  await set("width", 37);
+  const both = await jpeg();
+  assert.ok(both !== original);
+  await ratio(3);
+  await tracking("화면 밖");
+  assert.equal(await p.locator("#regions i").count(), 0);
+  assert.ok(cropped === (await jpeg()));
+  await click("#undo");
+  await tracking("직접 지정");
+  await click("#redo");
+  await tracking("화면 밖");
+  await click("#mirror");
+  await tab("mix");
+  await click("#captureSet");
+  assert.match(await p.innerText("#shareNotice"), /화면 밖/);
+  const [out] = await Promise.all([p.waitForEvent("download"), click("#exportSet")]);
+  assert.deepEqual(JSON.parse(await readFile(await out.path(), "utf8")).shapes, {});
+  await click("#keepSet");
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem("mira.presets"))[0].shapes), {});
+  await tab("body");
+  await tracking("화면 밖");
+  await click("#leave");
+  await photo(1);
+  await wait("#portraits [data-person='2'][aria-pressed=true]");
+  await tracking("화면 밖");
+  assert.equal(await val("width"), "37");
+  await ratio(2);
+  await tracking("직접 지정");
+  assert.ok(await p.locator("#regions i").evaluate((el) => parseFloat(el.style.left) < 12));
+  await click("#mirror");
+  await select(1);
+  assert.equal(await val("width"), "-44");
+  assert.ok(both === (await jpeg()));
+  await ratio(3);
+  await tracking("화면 밖");
+  await place(0.5);
+  await ratio(2);
+  assert.ok(await p.locator("#regions i").evaluate((el) => Math.abs(parseFloat(el.style.left) - 50) < 1));
+  console.log("Hidden pins survived ratios, mirror, undo, saving a preset and reopening without leaking into exports.");
   assert.deepEqual(errors, []);
   console.log(
     "Photo-specific undo, copy colors, portrait isolation, gallery cleanup, PNG/JPG switching and bridge writes passed.",

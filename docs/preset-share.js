@@ -1,7 +1,7 @@
 import { safeName } from "./color.js?v=75";
-import { androidFiles } from "./export.js?v=711";
-import { t } from "./locale.js?v=711";
-import { linkFor } from "./presets.js?v=75";
+import { androidFiles } from "./export.js?v=713";
+import { t } from "./locale.js?v=713";
+import { linkFor } from "./presets.js?v=713";
 
 function asFile(item) {
   const name = "Mira-" + item.name.replace(/[^\p{L}\p{N} _-]/gu, "") + ".json";

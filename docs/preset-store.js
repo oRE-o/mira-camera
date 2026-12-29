@@ -1,4 +1,4 @@
-import { parsePreset } from "./presets.js?v=75";
+import { parsePreset } from "./presets.js?v=713";
 
 // The stored array contains portable v2 files, never session IDs. A photo or
 // its undo history can still refer to a color after its card is removed.

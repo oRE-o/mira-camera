@@ -6,6 +6,28 @@ export function sourcePoint(x, y, aspect, ratio, mirror) {
     sy = Math.max(1, ratio / aspect);
   return [0.5 + ((x - 0.5) * (mirror ? -1 : 1)) / sx, 0.5 + (y - 0.5) / sy];
 }
+// Manual edits (unlike locks) use the current view's coordinate system.
+// The center can leave the crop and come back. Only snap roundoff at the
+// two edges, since clamping a genuinely hidden pin would move the edit.
+function reproject(value, scale) {
+  if (scale === 1) return value;
+  const v = 0.5 + (value - 0.5) * scale;
+  return Math.abs(v) < 1e-12 ? 0 : Math.abs(v - 1) < 1e-12 ? 1 : v;
+}
+export function reframe(state, aspect, ratio, mirror) {
+  const from = state.ratio || aspect;
+  const to = ratio || aspect;
+  const sx = (Math.max(1, aspect / to) / Math.max(1, aspect / from)) * (mirror === state.mirror ? 1 : -1);
+  const sy = Math.max(1, to / aspect) / Math.max(1, from / aspect);
+  for (const owner of [state, ...Object.values(state.others)]) {
+    for (const shape of Object.values(owner.shapes)) {
+      if (!shape.pin) continue;
+      shape.pin = [reproject(shape.pin[0], sx), reproject(shape.pin[1], sy)];
+    }
+  }
+  state.ratio = ratio;
+  state.mirror = mirror;
+}
 export function projectLocks(state, aspect) {
   const ratio = state.ratio || aspect;
   const sx = Math.max(1, aspect / ratio),

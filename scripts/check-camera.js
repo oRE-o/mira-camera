@@ -183,8 +183,25 @@ try {
   assert.equal(await p.inputValue("[data-key=blush]"), "51");
   await click("#undo");
   assert.equal(await p.inputValue("[data-key=blush]"), "78");
-  assert.deepEqual(errors, []);
   console.log("A photo edit made during the permission prompt survived turning off the camera.");
+
+  await click("#tools [data-tool=body]");
+  await click("[data-region=waist]");
+  const frame = await p.locator("#preview").boundingBox();
+  await p.touchscreen.tap(frame.x + 0.9 * frame.width, frame.y + 0.65 * frame.height);
+  await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "직접 지정");
+  await set("width", 41);
+  for (let i = 0; i < 3; i++) await click("#ratio");
+  await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "화면 밖");
+  await camera();
+  await wait("#liveTools");
+  assert.equal(await p.inputValue("[data-key=width]"), "0");
+  await click("#off");
+  await stopped();
+  await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "화면 밖");
+  assert.equal(await p.inputValue("[data-key=width]"), "41");
+  assert.deepEqual(errors, []);
+  console.log("Off-screen manual edits stayed on the parked photo and did not activate on the camera.");
 } finally {
   await browser.close();
 }
