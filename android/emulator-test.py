@@ -62,8 +62,7 @@ try:
     time.sleep(6)
     screen("03-face")
     find("Auto","자동","自動",tap=True)
-    time.sleep(1)
-    screen("04-edited")
+    time.sleep(3)
     find("Save","저장","保存",tap=True)
     time.sleep(1)
     screen("05-save")
@@ -104,7 +103,11 @@ try:
     screen("08-imported")
     print("Opened the saved photo via the system document picker")
 except Exception:
-    screen("error")
+    try:
+        screen("error")
+    except subprocess.SubprocessError:
+        print("Android emulator disconnected")
+        raise
     print("\n".join(shell("logcat","-d","-t","700").splitlines()[-20:]))
     print("\n".join(x for x in shell("logcat","-d").splitlines()
                     if "chromium" in x or "FATAL EXCEPTION" in x)[-2500:])

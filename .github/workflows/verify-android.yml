@@ -30,7 +30,7 @@ jobs:
           export ANDROID_AVD_HOME="$(dirname "$ini")"
           emulator -list-avds | grep mira_test
           adb start-server
-          emulator -avd mira_test -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -cores 2 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd mira_test -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -cores 2 -gpu swiftshader -feature -Vulkan > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           export ANDROID_SERIAL=emulator-5554
           for i in {1..75}; do
@@ -40,6 +40,9 @@ jobs:
           done
           adb shell getprop sys.boot_completed | grep -q 1
           sleep 6
+          # Match a compact Android phone without emulating a large GPU framebuffer.
+          adb shell wm size 720x1560
+          adb shell wm density 295
           adb shell input keyevent 82
           adb install output/android/*.apk
           python3 android/emulator-test.py
