@@ -89,6 +89,20 @@ try {
       return stream;
     };
   });
+  // Make the first background download finish only after a slider edit.
+  // This also exercises the cold-network path when testing on localhost.
+  let releaseMask;
+  const gate = new Promise((resolve) => {
+    releaseMask = resolve;
+  });
+  await p.route(
+    "**/selfie.tflite",
+    async (route) => {
+      await gate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await p.goto(base + "?try=duo");
   await active(1);
   await p.waitForSelector(sel(2));
@@ -109,7 +123,18 @@ try {
   assert.equal(await val("blush"), "48");
   await tab("body");
   const face = await pixels();
-  await set("width", -33);
+  try {
+    await set("width", -33);
+    await p.waitForSelector('#bgProtect[data-status="loading"]');
+    assert.deepEqual(
+      (await pixels()).map((s, i) => s === face[i]),
+      [true, true],
+      "A pending warp must preserve both people's existing makeup",
+    );
+  } finally {
+    releaseMask();
+  }
+  await p.waitForSelector('#bgProtect[data-status="ready"]');
   oneChanged(face, await pixels(), 0);
   await click("[data-region=chest]");
   await frames();

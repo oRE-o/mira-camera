@@ -302,16 +302,21 @@ function canSelect() {
   return mode !== "lab" && ["beauty", "body", "mix"].includes(tool);
 }
 function groupLayers(active = state) {
-  if (
-    state.protect &&
-    tracker.maskStatus === "loading" &&
-    [active, ...Object.values(state.others)].some((s) => Object.values(s.shapes).some(nonzero))
-  )
-    return [];
+  const waiting = state.protect && tracker.maskStatus === "loading";
+  if (tracker.group) {
+    const layers = portraitLayers(tracker.people, state, active, !stream && !!photoKey);
+    // Only the warp needs the matte. Keep everyone's existing makeup visible
+    // while the background model loads, without changing the stored edits.
+    if (waiting) {
+      for (const layer of layers)
+        if (layer.settings) layer.settings = { ...layer.settings, shapes: {} };
+    }
+    return layers;
+  }
+  if (waiting && Object.values(active.shapes).some(nonzero)) return [];
   // Withhold auto-targeted portrait effects. A user can still place a manual pin.
   if (tracker.needsChoice) return [{ map: {}, settings: active }];
-  if (!tracker.group) return tracker.pending && !tracker.people.length ? [] : null;
-  return portraitLayers(tracker.people, state, active, !stream && !!photoKey);
+  return tracker.pending && !tracker.people.length ? [] : null;
 }
 function choosePerson(id) {
   if (tracker.needsChoice) {
