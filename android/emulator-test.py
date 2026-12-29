@@ -22,14 +22,22 @@ def screen(name):
     (out/(name+".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 def scan():
-    shell("uiautomator", "dump", "/sdcard/mira-window.xml")
-    content = adb("exec-out", "cat", "/sdcard/mira-window.xml")
-    return ET.fromstring(content)
+    # On a cold emulator WebView may still be loading or resizing the window.
+    target = "/data/local/tmp/mira-window.xml"
+    message = shell("uiautomator", "dump", target)
+    if "dumped to" not in message:
+        print("Waiting for the active window", message[:180])
+        return []
+    content = adb("exec-out", "cat", target)
+    try:
+        return list(ET.fromstring(content).iter("node"))
+    except ET.ParseError:
+        print("Waiting for complete UI tree", content[:90])
+        return []
 
 def find(*names, tap=False):
-    for _ in range(5):
-        ui=scan()
-        rows=list(ui.iter("node"))
+    for _ in range(12):
+        rows=scan()
         for row in rows:
             label=(row.get("text") or row.get("content-desc") or "").strip()
             if label in names:
@@ -44,7 +52,8 @@ def find(*names, tap=False):
 
 try:
     print(shell("am","start","-W","-n","io.github.oreo.mira/.MainActivity"))
-    time.sleep(5)
+    time.sleep(9)
+    find("Edit photo","사진 편집","写真編集")
     screen("01-home")
     find("Edit photo","사진 편집","写真編集",tap=True)
     screen("02-gallery")
@@ -71,6 +80,6 @@ try:
 except Exception:
     screen("error")
     print("\n".join(shell("logcat","-d","-t","700").splitlines()[-20:]))
-    print("\n".join(x for x in shell("logcat","-d","-t","1600").splitlines()
+    print("\n".join(x for x in shell("logcat","-d").splitlines()
                     if "chromium" in x or "FATAL EXCEPTION" in x)[-2500:])
     raise
