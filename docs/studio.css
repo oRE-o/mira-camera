@@ -1208,11 +1208,10 @@ dialog:has(#presetEditor, #removePreset, #clipSheet) #close {
   text-align: center;
   text-wrap: balance;
 }
-#clipFile[aria-disabled="true"] {
-  background: #343038;
-  color: #f4ebf4;
-  font-size: 13px;
-  cursor: default;
+#clipSheet #shareFile.wide {
+  width: 100%;
+  background: var(--pink);
+  color: #25151c;
 }
 #dialogNote {
   font-size: 14px;

@@ -99,6 +99,9 @@ export async function checkMediaExport(setup, base) {
   await tap("clipFile");
   await page.waitForSelector("#shareFile");
   assert.equal(await page.getAttribute("#shareFile", "aria-label"), "共有");
+  assert.equal(await page.innerText("#shareFile"), "共有");
+  assert.equal(await page.isVisible("#clipFile"), false);
+  assert.equal(await page.innerText("#clipSheet .fileDetails"), "ギャラリーに保存しました。");
   assert.ok(
     await page.evaluate(async () => {
       const src = document.querySelector("#clipSheet video").src;
@@ -124,7 +127,7 @@ export async function checkMediaExport(setup, base) {
       return (
         dialog.scrollHeight <= dialog.clientHeight + 1 &&
         dialog.scrollWidth <= dialog.clientWidth + 1 &&
-        ["clipFile", "shareFile", "close"].every((id) => {
+        ["shareFile", "close"].every((id) => {
           const el = document.getElementById(id);
           const r = el.getBoundingClientRect();
           return (

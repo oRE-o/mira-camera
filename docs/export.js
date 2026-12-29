@@ -109,7 +109,8 @@ function bindMedia(sheet, blob, ext, url, { keep, notify }) {
   const link = sheet.querySelector(".saveActions a");
   const share = sheet.querySelector("#shareFile");
   const label = icon("save") + t(bridge ? "갤러리에 저장" : video ? "영상 다운로드" : "사본 다운로드");
-  const current = () => sheet.isConnected && dialog.open && !link.hidden && link.href === url;
+  const current = () =>
+    sheet.isConnected && dialog.open && !(link.hidden && share.hidden) && link.href === url;
   link.href = url;
   link.download = "Mira-" + Date.now() + "." + ext;
   link.innerHTML = label;
@@ -121,13 +122,27 @@ function bindMedia(sheet, blob, ext, url, { keep, notify }) {
   bindCopy(link, blob, keep, notify, (ticket) => {
     const method = video ? "shareVideo" : "sharePhoto";
     if (!current() || !bridge?.[method]) return;
+    const details = sheet.querySelector(".fileDetails");
+    const description = details.textContent;
     share.hidden = false;
+    if (video) {
+      // Some WebViews omit an icon revealed next to a disabled link from the
+      // accessibility tree. Make Share the next full-width, named action.
+      link.hidden = true;
+      details.textContent = t("갤러리에 저장했어요.");
+      share.innerHTML = icon("share") + t("공유");
+      share.classList.add("wide", "pink");
+      share.focus({ preventScroll: true });
+    }
     share.onclick = () => {
       if (!current() || bridge[method](ticket)) return;
       // A deleted gallery item can't be shared. Offer an explicit save again.
       share.hidden = true;
+      link.hidden = false;
       link.innerHTML = label;
       link.removeAttribute("aria-disabled");
+      details.textContent = description;
+      link.focus({ preventScroll: true });
       notify("공유할 수 없어요. 사본을 저장해 주세요.");
     };
   });
@@ -158,25 +173,29 @@ function bindMedia(sheet, blob, ext, url, { keep, notify }) {
 export function showClip(blob, ext, { popup, notify }) {
   popup(
     "영상 저장",
-    '<section id="clipSheet"><video class="result" playsinline muted controls aria-label="' +
+    '<section id="clipSheet"><video class="result" preload="auto" playsinline muted controls aria-label="' +
       t("편집 결과") +
-      '"></video><div class="fileDetails"></div>' +
+      '"></video><div class="fileDetails" role="status"></div>' +
       mediaActions("clipFile") +
       "</section>",
   );
   const sheet = document.getElementById("clipSheet");
   const player = sheet.querySelector("video");
   const url = URL.createObjectURL(blob);
+  const details = sheet.querySelector(".fileDetails");
+  const summary = [t("무음"), ext.toUpperCase(), fileSize(blob.size)].join(" · ");
+  details.textContent = summary;
+  player.onloadeddata = () => {
+    if (!sheet.querySelector("#clipFile").hidden) {
+      details.textContent = player.videoWidth + " × " + player.videoHeight + " · " + summary;
+    }
+  };
   player.src = url;
-  sheet.querySelector(".fileDetails").textContent = [
-    t("무음"),
-    ext.toUpperCase(),
-    fileSize(blob.size),
-  ].join(" · ");
   bindMedia(sheet, blob, ext, url, { notify });
   sheet.closest("dialog").addEventListener(
     "close",
     () => {
+      player.onloadeddata = null;
       player.pause();
       player.removeAttribute("src");
       player.load();

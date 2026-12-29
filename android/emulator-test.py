@@ -154,7 +154,7 @@ def check_video():
     else:
         assert data.startswith(bytes.fromhex("1a45dfa3"))
     listing = shell("content", "query", "--uri", "content://media/external/video/media",
-                    "--projection", "_display_name:is_pending:mime_type:relative_path")
+                    "--projection", "_display_name:is_pending:mime_type:relative_path:width:height:duration")
     row = next((line for line in listing.splitlines() if name in line), "")
     assert all(text in row for text in ("is_pending=0", "video/" + ext, "Movies/Mira")), listing[:500]
     print("Recorded video exported to MediaStore", len(data), "bytes", row)
