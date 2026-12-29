@@ -1,16 +1,16 @@
 import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
 import { drawGuide } from "./mesh-guide.js?v=75";
-import { editSession } from "./session.js?v=7";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=79";
+import { editSession } from "./session.js?v=710";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=710";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=79";
-import { createLibrary } from "./library.js?v=79";
+import { t, lang } from "./locale.js?v=710";
+import { createLibrary } from "./library.js?v=710";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
 import { draw } from "./renderer.js?v=75";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor } from "./preset-share.js?v=79";
-import { clipRecorder } from "./clip.js?v=79";
+import { bindPresetEditor } from "./preset-share.js?v=710";
+import { clipRecorder } from "./clip.js?v=710";
 import { createTracker } from "./tracker.js?v=79";
 import { focus, personal, portraitLayers } from "./people.js?v=78";
 import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=74";
@@ -473,10 +473,10 @@ function replaceSource(image, index) {
   before = undefined;
   past = [];
   future = [];
-  const selected = current();
-  const carry = selected.settings && session.carryPreset(state);
-  state = { ...initial(), look: state.look, strength: state.strength };
-  if (carry) restoreSettings(selected);
+  // A standalone color filter can stay selected. A preset, including its
+  // color, belongs to the previous photo until chosen in the picker.
+  const filter = current().settings ? {} : { look: state.look, strength: state.strength };
+  state = { ...initial(), ...filter };
   if (index === 6) state.maskAssist = true;
   update();
 }
@@ -1944,11 +1944,11 @@ const shell = createLibrary({
         changeMode("lab");
         return;
       }
-      const entry = starterPresets.find((e) => e.id === preset) || archive.get(preset);
+      const entry = starterPresets.find((e) => e.id === preset) || presets.find((e) => e.id === preset);
       if (entry) {
         const prior = snapshot();
         restoreSettings(entry);
-        if (draft) record(prior);
+        record(prior);
         tool = "mix";
         inLibrary = entry.id.startsWith("user");
       }
@@ -1958,7 +1958,10 @@ const shell = createLibrary({
 });
 $("leave").onclick = () => shell.back();
 $("editorMenu").onclick = () => shell.menu("edit");
-$("pickAgain").onclick = $("album").onclick = () => shell.open();
+$("pickAgain").onclick = $("album").onclick = () => {
+  const suggestion = mode === "lab" ? null : session.suggestPreset(state);
+  shell.open(suggestion, !stream && sample >= 0);
+};
 if (androidFiles()) {
   window.miraBack = () => {
     if ($("dialog").open) {

@@ -77,6 +77,9 @@ const strings = `
 추천 프리셋|Featured looks|おすすめプリセット
 체험하기|Try it|試す
 내 사진에 적용|Use my photo|写真に適用
+다음 사진에 적용|Apply to next photo|次の写真に適用
+보정 위치까지 다음 사진에 적용|Apply with pins to next photo|指定位置ごと次の写真に適用
+새 사진에만 적용|Apply to unedited photos only|未編集の写真にのみ適用
 내 프리셋|My presets|マイプリセット
 내 필터|My filters|マイフィルター
 아직 저장한 프리셋이 없어요.|No saved presets yet.|保存済みのプリセットはありません。

@@ -1,5 +1,5 @@
 import { icon } from "./icons.js?v=7";
-import { t, lang, languages, setLanguage } from "./locale.js?v=79";
+import { t, lang, languages, setLanguage } from "./locale.js?v=710";
 const $ = (id) => document.getElementById(id);
 const root = $("libraryApp");
 const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';
@@ -240,6 +240,36 @@ export function createLibrary(api) {
       "</div></section></div>"
     );
   }
+  const presetById = (id) => id && api.presets().find((e) => e.id === id);
+  const hasPins = (entry) => Object.values(entry.settings.shapes).some((shape) => shape.pin);
+  function setIntent(next) {
+    settings = next;
+    history.replaceState({ ...history.state, settings }, "");
+  }
+  function presetNote(entry) {
+    if (hasPins(entry)) return t("보정 위치까지 다음 사진에 적용");
+    return settings.newOnly ? t("새 사진에만 적용") : t("다음 사진에 적용");
+  }
+  function galleryIntent() {
+    const entry = presetById(settings.preset);
+    if (entry) {
+      const name = entry.id.startsWith("pack") ? t(entry.name) : safe(entry.name);
+      return (
+        '<button class="intent nextPreset" data-go="togglePreset" role="switch" aria-checked="' +
+        !!settings.apply +
+        '">' +
+        icon(hasPins(entry) ? "pin" : "stars") +
+        "<span><b>" +
+        name +
+        "</b><small>" +
+        presetNote(entry) +
+        '</small></span><i aria-hidden="true"></i></button>'
+      );
+    }
+    if (!settings.tool) return "";
+    const label = shortcuts.find((s) => s[0] === settings.tool)?.[2] || "사진 선택";
+    return '<div class="intent">' + icon("stars") + t(label) + go("clearIntent", "닫기", "close") + "</div>";
+  }
   function gallery() {
     const tabs = [
       ["all", "전체"],
@@ -248,27 +278,16 @@ export function createLibrary(api) {
     ];
     const files = album === "sample" ? [] : photos;
     const list = album === "local" ? [] : samples;
-    const picks = api.presets();
-    const hint = settings.preset ? picks.find((e) => e.id === settings.preset) : null;
-    const entry = hint
-      ? hint.id.startsWith("pack")
-        ? t(hint.name)
-        : safe(hint.name)
-      : settings.tool
-        ? t(shortcuts.find((s) => s[0] === settings.tool)?.[2] || "사진 선택")
-        : "";
     return (
-      '<section class="photoPage">' +
-      (entry
-        ? '<div class="intent">' + icon("stars") + entry + go("clearIntent", "닫기", "close") + "</div>"
-        : "") +
+      '<section class="photoPage"><div class="galleryHeader">' +
+      galleryIntent() +
       '<div class="galleryActions"><button id="pickFile" data-go="import">' +
       icon("plus") +
       t("기기에서 가져오기") +
       '</button><button data-go="camera">' +
       icon("camera") +
       t("카메라") +
-      "</button></div>" +
+      "</button></div></div>" +
       '<div class="libTabs">' +
       tabs
         .map(
@@ -426,10 +445,11 @@ export function createLibrary(api) {
   }
   async function enter(opts = {}) {
     const id = ++selection;
-    // Keep the gallery and current draft intact until a local image really opens.
-    if (opts.url) {
+    // Keep the gallery, switch and current draft intact until the image opens.
+    const chosenSample = page === "gallery" && settings.preset && opts.sample !== undefined;
+    if (opts.url || chosenSample) {
       const image = new Image();
-      image.src = opts.url;
+      image.src = opts.url || "assets/" + api.samples[opts.sample] + ".webp";
       try {
         await image.decode();
       } catch {
@@ -443,6 +463,16 @@ export function createLibrary(api) {
       }
       if (id !== selection) return;
       opts = { ...opts, image };
+    }
+    if (page === "gallery" && !opts.camera) {
+      opts.tool = settings.tool;
+      if (settings.preset) {
+        // Read the switch after decoding. Failed imports keep the choice,
+        // and Back must never replay it over a user's subsequent edits.
+        const keepDraft = settings.newOnly && api.edited(opts.url);
+        if (settings.apply && !keepDraft) opts.preset = presetById(settings.preset)?.id;
+        setIntent({});
+      }
     }
     if (page !== "studio") visit("studio");
     api.enter(opts);
@@ -583,12 +613,16 @@ export function createLibrary(api) {
       return enter({ sample, preset: id });
     }
     if (pick !== undefined || local !== undefined)
-      return enter({ ...settings, ...(local !== undefined ? { url: photos[+local] } : { sample: +pick }) });
+      return enter(local !== undefined ? { url: photos[+local] } : { sample: +pick });
     if (act === "back") return back();
     if (act === "clearIntent") {
-      settings = {};
-      history.replaceState({ ...history.state, settings }, "");
+      setIntent({});
       drawPage();
+      return;
+    }
+    if (act === "togglePreset") {
+      setIntent({ ...settings, apply: !settings.apply });
+      el.setAttribute("aria-checked", String(settings.apply));
       return;
     }
     if (act === "camera") return enter({ camera: true });
@@ -616,7 +650,7 @@ export function createLibrary(api) {
       };
       return;
     }
-    if (act?.startsWith("apply:")) return visit("gallery", { preset: act.slice(6) });
+    if (act?.startsWith("apply:")) return visit("gallery", { preset: act.slice(6), apply: true });
     if (act && Object.hasOwn(titles, act) && act !== page) visit(act);
   };
   window.addEventListener("popstate", (e) => {
@@ -632,7 +666,7 @@ export function createLibrary(api) {
     if (!files.length) return api.toast("JPG, PNG 등 사진 파일을 선택해 주세요.");
     for (const f of files.reverse()) addPhoto(URL.createObjectURL(f));
     if (page === "studio") enter({ url: photos[0], preserve: true });
-    else if (files.length === 1) enter({ ...settings, url: photos[0] });
+    else if (files.length === 1) enter({ url: photos[0] });
     else {
       if (page !== "gallery") visit("gallery");
       album = "local";
@@ -644,7 +678,14 @@ export function createLibrary(api) {
     latest: () => photos[0],
     back,
     menu,
-    open: () => visit("gallery"),
+    open(preset, fromSample) {
+      const entry = presetById(preset);
+      // Continue a sample preview on a fresh photo. Transferring a preset
+      // from a personal photo or one with manual positions is opt-in.
+      if (!entry) return visit("gallery");
+      const newOnly = fromSample && !hasPins(entry);
+      visit("gallery", { preset, apply: newOnly, newOnly });
+    },
     get active() {
       return page === "studio";
     },

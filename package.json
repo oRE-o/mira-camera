@@ -1,6 +1,6 @@
 {
   "name": "mira-camera",
-  "version": "0.7.9",
+  "version": "0.7.10",
   "type": "module",
   "private": true,
   "scripts": {
@@ -16,6 +16,7 @@
     "check:smart": "node scripts/check-smart.js",
     "check:mask": "node scripts/check-mask.js",
     "check:workflow": "node scripts/check-workflow.js",
+    "check:picker": "node scripts/check-picker.js",
     "bench:mesh": "node scripts/bench-mesh.js",
     "bench:preview": "node scripts/bench-preview.js",
     "check:mesh": "node scripts/check-mesh.js"

@@ -24,10 +24,9 @@ export function editSession(limit = 12) {
     get canPaste() {
       return Boolean(color);
     },
-    carryPreset({ look, pack }) {
-      // A preset can also be the source of a color-only copy.
-      // Never restore its face, body, sticker or pin data on the next photo.
-      return Boolean(pack && pack === look && color?.look !== look);
+    suggestPreset({ look, pack }) {
+      // A copied grade does not imply an invitation to reuse personal edits.
+      return pack && pack === look && color?.look !== look ? pack : null;
     },
     copy({ look, strength, adjust }) {
       color = { look, strength, adjust: [...adjust] };
