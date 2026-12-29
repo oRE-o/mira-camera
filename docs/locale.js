@@ -2,6 +2,17 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+자동|Auto|自動
+크기|Size|サイズ
+마스크|Mask|マスク
+눈 기준|Eye anchors|目を基準に
+배경 보호|Protect BG|背景保護
+배경 분리 중…|Separating background…|背景を分離中…
+배경 보호를 사용할 수 없어요.|Background protection unavailable.|背景保護を使用できません。
+화면 테마|Theme|外観
+시스템 설정|System|システム
+라이트 모드|Light|ライト
+다크 모드|Dark|ダーク
 갤러리|Gallery|ギャラリー
 내 작업|My studio|マイページ
 설정|Settings|設定

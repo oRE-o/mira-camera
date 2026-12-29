@@ -1,4 +1,10 @@
 const paths = {
+  shield: '<path d="M12 2 3.5 5.8V11q.1 7 8.5 11 8.4-4 8.5-11V5.8Z"/><path d="m8 11.5 3 3 5-5"/>',
+  mask: '<path d="M5 8.4 12 6l7 2.4v8Q12 22 5 16.4Z"/><path d="M5 9C0 5 0 15 5 15M19 9c5-4 5 6 0 6M8 11h8m-7 3h6"/>',
+  size: '<path d="M3 9V3h6m6 18h6v-6M3 3l6 6m6 6 6 6m-6-18h6v6M9 21H3v-6m0 6 6-6m6-6 6-6"/>',
+  wand: '<path d="m3 17.5 11-11 3.5 3.5-11 11a1 1 0 0 1-1.5 0l-2-2a1 1 0 0 1 0-1.5ZM11 10l3 3M7 3v4M5 5h4M19 2v4m-2-2h4m-2 10v6m-3-3h6"/>',
+  moon: '<path d="M21.5 13.7A9.6 9.6 0 0 1 10.3 2.5a9.6 9.6 0 1 0 11.2 11.2Z"/><path d="M17 3v6m-3-3h6"/>',
+  system: '<circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/>',
   back: '<path d="m15.5 4-8 8 8 8"/>',
   next: '<path d="m9 5 7 7-7 7"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',

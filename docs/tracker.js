@@ -1,6 +1,6 @@
-import { neededModels } from "./regions.js";
-import { createRoster, pairPeople, palette, projectPerson } from "./people.js";
-import { draw } from "./renderer.js?v=3";
+import { neededModels, nonzero } from "./regions.js?v=5";
+import { createRoster, pairPeople, palette, projectPerson } from "./people.js?v=5";
+import { draw } from "./renderer.js?v=5";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {
@@ -44,14 +44,14 @@ export function createTracker(refresh) {
     refresh();
   }
   function start() {
-    worker = new Worker(new URL("./detect.worker.js?v=3", import.meta.url));
+    worker = new Worker(new URL("./detect.worker.js?v=5", import.meta.url));
     worker.onerror = fail;
     worker.onmessage = ({ data: { id, results } }) => {
       clearTimeout(watchdog);
       busy = false;
       if (id === generation) {
         if (live) result = {};
-        for (const k of ["face", "pose"]) {
+        for (const k of ["face", "pose", "mask"]) {
           if (results[k + "Error"]) unavailable.add(k);
           if (Object.hasOwn(results, k)) result[k] = results[k];
         }
@@ -75,7 +75,15 @@ export function createTracker(refresh) {
     const height = source.videoHeight || source.naturalHeight || source.height;
     aspect = width / height;
     people = visible
-      .map((p) => projectPerson(p, aspect, state.ratio || aspect, state.mirror))
+      .map((p) =>
+        projectPerson(
+          p,
+          aspect,
+          state.ratio || aspect,
+          state.mirror,
+          p.id === target ? state.maskAssist : state.others?.[p.id]?.maskAssist,
+        ),
+      )
       .filter((p) => Object.keys(p.map).length);
     const edits = [state, ...Object.values(state.others || {})];
     const pose = edits.some((s) => neededModels(s.shapes, s === state ? focused : null).includes("pose"));
@@ -92,7 +100,14 @@ export function createTracker(refresh) {
           neededModels(s.shapes, s === state ? focused : null).includes("face"),
       );
     requested = face ? ["face"] : [];
-    if (pose || (face && Object.hasOwn(result, "face") && !result.face?.length)) requested.push("pose");
+    if (
+      pose ||
+      (face && (edits.some((s) => s.maskAssist) || (Object.hasOwn(result, "face") && !result.face?.length)))
+    )
+      requested.push("pose");
+    // Do not pay the model cost for browsing regular filters.
+    if (state.protect && (focused || edits.some((s) => Object.values(s.shapes).some(nonzero))))
+      requested.push("mask");
     const kinds = requested.filter((k) => !unavailable.has(k) && (live || !Object.hasOwn(result, k)));
     if (!kinds.length || busy || failed || (live && performance.now() - lastSample < 85)) return;
     if (!globalThis.createImageBitmap || !globalThis.Worker || !globalThis.OffscreenCanvas) {
@@ -104,7 +119,7 @@ export function createTracker(refresh) {
     const id = generation;
     try {
       if (!worker) start();
-      draw(input, source, {}, null, true, 512);
+      draw(input, source, {}, null, true, live ? 416 : 512);
       watchdog = setTimeout(fail, 45000);
       createImageBitmap(input)
         .then((bitmap) => {
@@ -112,7 +127,10 @@ export function createTracker(refresh) {
             bitmap.close();
             return;
           }
-          worker.postMessage({ id, input: bitmap, kinds, faces: live ? undefined : result.face }, [bitmap]);
+          worker.postMessage(
+            { id, input: bitmap, kinds, live: isLive, faces: live ? undefined : result.face },
+            [bitmap],
+          );
         })
         .catch(fail);
     } catch {
@@ -133,6 +151,14 @@ export function createTracker(refresh) {
     },
     get group() {
       return group;
+    },
+    get matte() {
+      return result.mask;
+    },
+    get maskStatus() {
+      if (!requested.includes("mask")) return "off";
+      if (failed || unavailable.has("mask")) return "failed";
+      return result.mask ? "ready" : "loading";
     },
     get map() {
       return people.find((p) => p.id === target)?.map || {};

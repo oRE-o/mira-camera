@@ -743,3 +743,198 @@ body.zoom #pickAgain {
     animation: none;
   }
 }
+#studio .smartBar {
+  justify-content: space-between;
+  gap: 4px;
+  padding-left: var(--pad);
+}
+#studio .panelTop .smart {
+  width: auto;
+  padding: 0 10px;
+  gap: 5px;
+  font-weight: 620;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 22px;
+  height: 32px;
+  background: #2a2931;
+  color: #ddd9e4;
+}
+#studio .smart svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+#studio .smart[aria-pressed="true"] {
+  background: #422937;
+  color: #ff9fc6;
+}
+#studio #autoEdit {
+  background: linear-gradient(115deg, #ffc1de, #cab6ff);
+  color: #31192d;
+}
+#studio #bgProtect[data-status="failed"] {
+  color: #fcb882;
+  background: #483128;
+}
+#studio #bgProtect[data-status="loading"] svg {
+  opacity: 0.55;
+}
+#studio .shapeInfo #tracking {
+  white-space: nowrap;
+  font-size: inherit;
+}
+#studio #wipeBody {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#studio .partControls .dialChoices.body:has([data-dial="size"]) button {
+  padding: 0 6px;
+  min-width: 0;
+}
+#studio .partControls .dialChoices.body:has([data-dial="size"]) {
+  max-width: 100%;
+}
+#studio .smartBar #rescan {
+  margin-left: auto;
+}
+@media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
+  #studio .smartBar {
+    padding: 0 8px 0 12px;
+    gap: 5px;
+    height: 42px;
+  }
+  #studio .smartBar button {
+    width: 33px;
+    height: 34px;
+  }
+  #studio .panelTop .smart {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #studio .smartBar button:not(.smart) svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 370px) {
+  #studio .smartBar {
+    gap: 3px;
+    padding: 0 4px 0 8px;
+  }
+  #studio .panelTop .smart {
+    font-size: 11px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  #studio .smartBar button {
+    width: 30px;
+  }
+  #studio .partControls .dialChoices.body:has([data-dial="size"]) button {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+#studio #panel {
+  container: panel / inline-size;
+}
+#studio .smartBar button {
+  flex-shrink: 0;
+}
+#studio .smartBar {
+  padding-inline: 12px 6px;
+}
+#studio .partControls .dialChoices.body {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+}
+@container panel (max-width: 350px) {
+  #studio .smartBar {
+    padding-inline: 7px 4px;
+    gap: 3px;
+  }
+  #studio .smartBar .smart {
+    padding: 0 6px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  #studio .smartBar button:not(.smart) {
+    width: 30px;
+    height: 32px;
+  }
+  #studio .smartBar button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@container panel (max-width: 300px) {
+  #studio .smartBar .smart {
+    width: 37px;
+    justify-content: center;
+  }
+  #studio .smartBar .smart span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #studio .smartBar button svg {
+    width: 19px;
+    height: 19px;
+  }
+  #studio .partControls .dialChoices.body button {
+    min-width: auto;
+    font-size: 11px;
+  }
+  #studio .partControls .dialChoices.body i {
+    display: none;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  #studio #panel .partTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    padding: 0 6px 5px;
+  }
+  #studio #panel .partTabs button {
+    min-width: 53px;
+    min-height: 64px;
+    font-size: 11px;
+  }
+  #studio .partControls {
+    margin: 0;
+    padding: 0 8px;
+    overflow: visible;
+  }
+  #studio .partControls .dialChoices.body {
+    margin: 0;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  body[data-mode="edit"][data-tool="body"] #studio .onphoto {
+    top: 5px;
+    left: 4px;
+    transform: none;
+    height: auto;
+    flex-direction: column;
+    padding: 1px;
+  }
+  body[data-mode="edit"][data-tool="body"] #studio .onphoto button {
+    width: 35px;
+    height: 32px;
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 650px) and (orientation: portrait) {
+  body[data-mode="edit"][data-tool="body"] #studio .onphoto #ratio {
+    min-width: 0;
+    font-size: 9px;
+    width: 40px;
+    padding: 0;
+  }
+}

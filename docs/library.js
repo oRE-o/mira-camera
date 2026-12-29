@@ -1,5 +1,5 @@
-import { icon } from "./icons.js?v=4";
-import { t, lang, languages, setLanguage } from "./locale.js";
+import { icon } from "./icons.js?v=5";
+import { t, lang, languages, setLanguage } from "./locale.js?v=5";
 const $ = (id) => document.getElementById(id);
 const root = $("libraryApp");
 const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';
@@ -56,8 +56,36 @@ export function createLibrary(api) {
     slide = 0,
     canResume = false;
   const photos = [];
-  const samples = [0, 5, 2, 1, 4, 3];
+  const samples = [0, 5, 6, 2, 1, 4, 3];
   const objectUrls = new Set();
+  const themes = { system: "시스템 설정", light: "라이트 모드", dark: "다크 모드" };
+  const media = matchMedia("(prefers-color-scheme: dark)");
+  let theme = "system";
+  try {
+    const choice = new URLSearchParams(location.search).get("theme") || localStorage.getItem("mira.theme");
+    if (Object.hasOwn(themes, choice)) theme = choice;
+  } catch {}
+  function syncTheme() {
+    const dark = theme === "dark" || (theme === "system" && media.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]').content =
+      page === "studio" ? "#101013" : dark ? "#1c1521" : "#fff7fb";
+    const quick = root.querySelector('[data-go="theme"]');
+    if (quick) quick.innerHTML = icon(dark ? "sun" : "moon");
+  }
+  media.addEventListener?.("change", syncTheme);
+  function pickTheme(choice) {
+    theme = choice;
+    try {
+      localStorage.setItem("mira.theme", theme);
+    } catch {}
+    const url = new URL(location.href);
+    if (url.searchParams.has("theme")) {
+      url.searchParams.set("theme", theme);
+      history.replaceState(history.state, "", url);
+    }
+    syncTheme();
+  }
   function clear() {
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls.clear();
@@ -83,7 +111,7 @@ export function createLibrary(api) {
           label +
           '">' +
           img(src, label) +
-          (key === 5 ? "<i>" + icon("group") + "</i>" : "") +
+          (key === 5 || key === 6 ? "<i>" + icon(key === 5 ? "group" : "mask") + "</i>" : "") +
           "</button>"
         );
       })
@@ -112,7 +140,10 @@ export function createLibrary(api) {
     );
   }
   function top() {
-    const right = go("lang", "언어", "globe") + go("settings", "설정", "settings");
+    const right =
+      go("theme", "화면 테마", document.documentElement.dataset.theme === "dark" ? "sun" : "moon") +
+      go("lang", "언어", "globe") +
+      go("settings", "설정", "settings");
     return (
       '<div class="libTop">' +
       (page === "home"
@@ -325,7 +356,7 @@ export function createLibrary(api) {
     $("studio").hidden = !isEditor;
     root.hidden = isEditor;
     document.body.dataset.page = page;
-    document.querySelector('meta[name="theme-color"]').content = isEditor ? "#101013" : "#fff7fb";
+    syncTheme();
     if (isEditor) {
       canResume = true;
       api.update();
@@ -406,48 +437,75 @@ export function createLibrary(api) {
       "</button>";
     const language = action === "lang";
     const edit = page === "studio";
-    const choices = language
-      ? Object.entries(languages)
+    const appearance = action === "theme";
+    const choices = appearance
+      ? Object.entries(themes)
           .map(
-            ([code, label]) =>
-              '<button data-lang="' +
-              code +
-              '" lang="' +
-              code +
+            ([id, label]) =>
+              '<button data-theme-id="' +
+              id +
               '" aria-pressed="' +
-              (lang === code) +
-              '"><span>' +
-              label +
+              (theme === id) +
+              '">' +
+              icon(id === "dark" ? "moon" : id === "light" ? "sun" : "system") +
+              "<span>" +
+              t(label) +
               "</span>" +
-              (lang === code ? icon("check") : "") +
+              (theme === id ? icon("check") : "") +
               "</button>",
           )
           .join("")
-      : (edit
-          ? row("home", "home", "홈") +
-            row("gallery", "gallery", "갤러리") +
-            row("make", "lab", "필터 랩") +
-            row("saveSet", "layers", "지금 보정 저장")
-          : "") +
-        row("lang", "globe", "언어", languages[lang]) +
-        row("privacy", "user", "개인정보") +
-        '<a href="plan.html" target="_blank" rel="noopener">' +
-        icon("book") +
-        "<span>" +
-        t("기획서") +
-        "</span><small>" +
-        t("한국어 문서") +
-        "</small>" +
-        icon("next") +
-        "</a>";
-    api.popup(language ? "언어" : edit ? "더 보기" : "설정", '<div class="menuList">' + choices + "</div>");
+      : language
+        ? Object.entries(languages)
+            .map(
+              ([code, label]) =>
+                '<button data-lang="' +
+                code +
+                '" lang="' +
+                code +
+                '" aria-pressed="' +
+                (lang === code) +
+                '"><span>' +
+                label +
+                "</span>" +
+                (lang === code ? icon("check") : "") +
+                "</button>",
+            )
+            .join("")
+        : (edit
+            ? row("home", "home", "홈") +
+              row("gallery", "gallery", "갤러리") +
+              row("make", "lab", "필터 랩") +
+              row("saveSet", "layers", "지금 보정 저장")
+            : "") +
+          row("lang", "globe", "언어", languages[lang]) +
+          row("theme", "moon", "화면 테마", t(themes[theme])) +
+          row("privacy", "user", "개인정보") +
+          '<a href="plan.html" target="_blank" rel="noopener">' +
+          icon("book") +
+          "<span>" +
+          t("기획서") +
+          "</span><small>" +
+          t("한국어 문서") +
+          "</small>" +
+          icon("next") +
+          "</a>";
+    api.popup(
+      appearance ? "화면 테마" : language ? "언어" : edit ? "더 보기" : "설정",
+      '<div class="menuList">' + choices + "</div>",
+    );
     $("content").onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const { lang: code, do: act } = b.dataset;
       $("content").onclick = null;
-      if (act === "lang") {
-        menu("lang");
+      if (b.dataset.themeId) {
+        pickTheme(b.dataset.themeId);
+        $("dialog").close();
+        return;
+      }
+      if (act === "lang" || act === "theme") {
+        menu(act);
         return;
       }
       if (act === "privacy") {
@@ -508,6 +566,8 @@ export function createLibrary(api) {
     if (act === "resume") return visit("studio");
     if (act === "newPack") return visit("gallery", { tool: "mix" });
     if (act === "import") return $("photoFile").click();
+    if (act === "theme")
+      return pickTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
     if (act === "settings" || act === "lang") return menu(act);
     if (act === "clear") {
       api.popup(

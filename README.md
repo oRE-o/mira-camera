@@ -4,7 +4,22 @@
 
 [웹 데모](https://ore-o.github.io/mira-camera/) · [기획서](https://ore-o.github.io/mira-camera/plan.html) · [카메라 앱 비교 조사](https://ore-o.github.io/mira-camera/research.html) · [필터 규격](https://ore-o.github.io/mira-camera/format.html) · [통합 PDF](docs/Mira.pdf)
 
-## 미라 0.4 · 홈에서 편집까지
+## 미라 0.5 · 마스크를 쓴 채로 보정하기
+
+[마스크 착용 샘플](https://ore-o.github.io/mira-camera/?try=mask&lang=ko) · [다크 모드](https://ore-o.github.io/mira-camera/?theme=dark&lang=ko) · [모델과 배경 보호 안내](https://ore-o.github.io/mira-camera/plan.html#s10)
+
+<p>
+<img src="docs/shots/dark.jpg" width="30%" alt="다크 모드 홈">
+<img src="docs/shots/mask.jpg" width="30%" alt="마스크 착용자의 얼굴 크기 조절">
+<img src="docs/shots/protected.jpg" width="30%" alt="배경 보호를 켜고 허리 보정">
+</p>
+
+- **얼굴·체형 → 마스크**를 켜면 눈 위치를 기준으로 얼굴을 자동으로 찾습니다. 얼굴 모델이 놓치면 자세 모델의 눈 위치도 사용합니다. 얼굴의 크기 슬라이더는 폭과 길이를 같은 값으로 바꿉니다. 마스크 착용 여부를 분류하거나 가린 얼굴을 복원하지 않습니다.
+- **배경 보호**는 사진과 라이브 화면에서 기본으로 켜집니다. 인물과 배경의 경계를 추정해 배경의 변형을 줄입니다. 움직임이 빠르거나 가발, 소품이 겹치면 오차가 생깁니다. 배경 보호가 불가능한 브라우저에서는 안내가 뜨며 일반 보정을 사용할 수 있습니다.
+- **자동**은 얼굴·체형에서는 선택한 부위에 미리 정한 강도를 적용합니다. 뷰티는 선택한 사람에게 적용하며 마스크 모드에서는 블러셔를 생략합니다. 조정에서는 현재 사진 영역의 밝기와 색 분포를 분석합니다. 한 번에 되돌릴 수 있습니다.
+- 홈의 달과 해 버튼으로 테마를 바로 전환할 수 있습니다. 설정의 **화면 테마**에서 시스템 설정, 라이트 모드, 다크 모드를 선택합니다. 사진을 보는 편집기는 어두운 배경을 유지합니다.
+
+## 홈에서 편집까지
 
 [한국어](https://ore-o.github.io/mira-camera/?lang=ko) · [English](https://ore-o.github.io/mira-camera/?lang=en) · [日本語](https://ore-o.github.io/mira-camera/?lang=ja) · [갤러리](https://ore-o.github.io/mira-camera/?page=gallery) · [프리셋](https://ore-o.github.io/mira-camera/?page=packs)
 
@@ -57,7 +72,7 @@
 
 사진과 영상은 브라우저에서 처리합니다. 앱은 사진과 영상, 자동으로 인식한 좌표를 서버로 보내지 않습니다. 계정 없이 로컬 저장소에 즐겨찾기와 프리셋을 저장합니다. 설정을 담은 링크는 누구나 읽을 수 있습니다. 수동 지정 위치는 얼굴·체형 포함을 선택하면 함께 공유됩니다. CUBE를 포함한 프리셋은 파일로만 공유합니다. 로컬 저장 용량이 부족한 경우 파일로 백업하세요.
 
-사진과 실시간 카메라에서 최대 4명의 위치를 추정합니다. 현재 장면에서 감지한 위치와 움직임, 주변 색을 이용해 번호를 연결합니다. 가발과 옷이 비슷하거나 사람이 겹치거나 오래 사라지면 번호가 바뀔 수 있습니다. 직접 지정한 점은 화면에 고정됩니다. 기준점을 찾지 못한 곳에는 자동 변형을 적용하지 않습니다. 가림이나 빠른 동작에는 오차가 생기며 타원 안의 의상과 배경도 휠 수 있습니다. 카메라 영상은 미리보기 크기인 긴 변 최대 720px로 무음 저장합니다. 기존 동영상 불러오기, 마이크, 배경 보호, 타사 앱 전용 효과 파일은 지원하지 않습니다. [기획서](docs/plan.md)에서 다음 목표를 확인할 수 있습니다.
+사진과 실시간 카메라에서 최대 4명의 위치를 추정합니다. 현재 장면에서 감지한 위치와 움직임, 주변 색을 이용해 번호를 연결합니다. 가발과 옷이 비슷하거나 사람이 겹치거나 오래 사라지면 번호가 바뀔 수 있습니다. 직접 지정한 점은 화면에 고정됩니다. 기준점을 찾지 못한 곳에는 자동 변형을 적용하지 않습니다. 가림이나 빠른 동작에는 오차가 생기며 타원 안의 의상과 배경도 휠 수 있습니다. 카메라 영상은 미리보기 크기인 긴 변 최대 720px로 무음 저장합니다. 기존 동영상 불러오기, 마이크, 타사 앱 전용 효과 파일은 지원하지 않습니다. [기획서](docs/plan.md)에서 다음 목표를 확인할 수 있습니다.
 
 ## 직접 실행하기
 
@@ -79,6 +94,7 @@ npm test
 npm run check:presets
 npm run check:people
 npm run check:ui
+npm run check:smart
 npm run screens
 npm run docs
 node scripts/pdf.js
@@ -87,10 +103,10 @@ cp output/pdf/Mira.pdf docs/Mira.pdf
 
 핵심 파일은 색 변환 및 파일 형식의 [color.js](docs/color.js), 사진 처리의 [renderer.js](docs/renderer.js), 편집과 카메라 제어의 [app.js](docs/app.js), 홈 및 갤러리의 [library.js](docs/library.js), 번역과 언어 선택의 [locale.js](docs/locale.js)입니다. 새 필터를 제안할 때는 권한이 있는 예제, 사용 조건, 예상 결과와 실패 사례를 적어 주세요. 개인 사진 없이 합성 샘플로 재현할 수 있습니다.
 
-자동 추적은 [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web)와 [Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web)를 별도 워커에서 순차 실행합니다. 최초 사용 시 필요한 파일만 같은 호스트에서 읽습니다. 브라우저에서 워커나 모델을 실행할 수 없는 경우 직접 위치를 지정합니다. 실시간 성능은 기기에 따라 다릅니다.
+자동 추적과 배경 분리는 [Face Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web)와 [Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web), [Image Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter)를 별도 워커에서 순차 실행합니다. 얼굴은 3.58 MiB, 자세는 사진용 Full 8.96 MiB, 실시간용 Lite 5.51 MiB이며 인물 분리용 Selfie Segmenter는 244 KiB입니다. 파일 크기는 실행 메모리와 다르며 공통 WebAssembly 런타임이 별도로 필요합니다. 최초 사용 시 필요한 파일만 같은 호스트에서 읽습니다. 브라우저에서 워커나 모델을 실행할 수 없는 경우 직접 위치를 지정합니다. 실시간 성능은 기기에 따라 다릅니다.
 
 ## 라이선스
 
-MediaPipe Tasks Vision 0.10.35, Face Landmarker 및 Pose Landmarker Full 모델에는 [별도의 Apache 2.0 라이선스](docs/vendor/mediapipe/LICENSE.txt)가 적용됩니다. [원본 배포처와 고지](docs/vendor/mediapipe/NOTICE.txt)를 함께 포함합니다.
+MediaPipe Tasks Vision 0.10.35, Face Landmarker 및 Pose Landmarker Full·Lite, Selfie Segmenter 모델에는 [별도의 Apache 2.0 라이선스](docs/vendor/mediapipe/LICENSE.txt)가 적용됩니다. [원본 배포처와 고지](docs/vendor/mediapipe/NOTICE.txt)를 함께 포함합니다.
 
 코드·문서·예제는 [MIT](LICENSE)입니다. Pretendard는 [SIL OFL 1.1](docs/assets/OFL.txt)을 따릅니다. 인물은 모두 이 데모를 위해 생성한 가상의 성인입니다. [생성 도구와 프롬프트](docs/assets/PROMPTS.md)를 공개합니다. 타사 앱의 소개 화면은 연구에 사용하고 해당 출처를 보고서에 링크했습니다.

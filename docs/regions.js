@@ -24,7 +24,7 @@ const tilt = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 function level(a, b) {
   return a[0] < b[0] ? tilt(a, b) : tilt(b, a);
 }
-export function locate({ face: f, pose: p }, aspect) {
+export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
   const map = {};
   const at = (points, k) => [points[k][0], points[k][1] / aspect];
   function put(key, [x, y], rx, ry, angle = 0) {
@@ -43,7 +43,24 @@ export function locate({ face: f, pose: p }, aspect) {
     put("lips", mouth, w * 0.3, w * 0.14, a);
     for (const e of eyes) put("eyes", e, w * 0.21, w * 0.155, a);
   }
-  if (f) {
+  // A cloth or medical mask can obscure the lower landmarks. Use only
+  // upper-face geometry for the face ellipse; never infer hidden lip/nose edits.
+  function upperFace(left, right, earWidth = 0) {
+    const eyes = distance(left, right);
+    if (eyes < 0.011 || eyes > 0.63) return false;
+    const a = level(left, right);
+    const w = Math.max(eyes * 2.1, Math.min(earWidth, eyes * 2.55));
+    const c = mix(left, right);
+    const offset = (d) => [c[0] - Math.sin(a) * w * d, c[1] + Math.cos(a) * w * d];
+    put("face", offset(0.13), w * 0.95, w * 1.1, a);
+    for (const e of [left, right]) put("eyes", e, w * 0.21, w * 0.155, a);
+    return !!map.face;
+  }
+  if (f && maskAssist) {
+    const pt = (i) => at(f, i);
+    upperFace(mix(pt(33), pt(133)), mix(pt(263), pt(362)), distance(pt(234), pt(454)));
+  }
+  if (f && !maskAssist) {
     const pt = (i) => at(f, i);
     facePoints(
       pt(234),
@@ -59,7 +76,10 @@ export function locate({ face: f, pose: p }, aspect) {
   const pt = (i) => at(p, i);
   const good = (...ids) => ids.every((i) => p[i]?.[2] > (i >= 25 ? 0.25 : 0.35));
   // A full-length pose can have a face too small for Face Landmarker.
-  if (!f && good(0, 2, 5, 7, 8)) {
+  if (!map.face && good(2, 5) && (maskAssist || !good(0, 7, 8))) {
+    upperFace(pt(2), pt(5), good(7, 8) ? distance(pt(7), pt(8)) : 0);
+  }
+  if (!map.face && !maskAssist && good(0, 2, 5, 7, 8)) {
     const l = pt(7),
       r = pt(8),
       c = mix(l, r),

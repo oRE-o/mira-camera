@@ -1,5 +1,5 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { locate } from "./regions.js";
+import { locate } from "./regions.js?v=5";
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Find the lowest-cost one-to-one assignment, including unmatched rows.
@@ -134,7 +134,7 @@ export function createRoster() {
 }
 // Model coordinates are always relative to the uncropped, unmirrored source.
 // Re-projecting makes crop, undo and mirror independent of detection order.
-export function projectPerson(person, aspect, ratio, mirror) {
+export function projectPerson(person, aspect, ratio, mirror, maskAssist = false) {
   const sx = Math.max(1, aspect / ratio),
     sy = Math.max(1, ratio / aspect);
   function project(points) {
@@ -146,22 +146,30 @@ export function projectPerson(person, aspect, ratio, mirror) {
       ]),
     );
   }
-  const map = locate({ face: project(person.face), pose: project(person.pose) }, ratio);
+  const map = locate({ face: project(person.face), pose: project(person.pose) }, ratio, maskAssist);
   return { id: person.id, map, anchor: map.face?.[0] || map.shoulders?.[0] };
 }
 
 // The screen edits the active person's controls. Park all other controls in
 // the same undo snapshot, outside the preset's explicit export allowlist.
 export function personal(state) {
-  const { shapes, soft, glow, blush, glitter, pack } = state;
-  return { shapes, soft, glow, blush, glitter, pack };
+  const { shapes, soft, glow, blush, glitter, pack, maskAssist } = state;
+  return { shapes, soft, glow, blush, glitter, pack, ...(maskAssist === undefined ? {} : { maskAssist }) };
 }
 export function focus(state, id) {
   if (state.target === id) return;
   state.others[state.target] = personal(state);
   Object.assign(
     state,
-    state.others[id] || { shapes: {}, soft: 0, glow: 0, blush: 0, glitter: 0, pack: null },
+    state.others[id] || {
+      shapes: {},
+      maskAssist: false,
+      soft: 0,
+      glow: 0,
+      blush: 0,
+      glitter: 0,
+      pack: null,
+    },
   );
   delete state.others[id];
   state.target = id;

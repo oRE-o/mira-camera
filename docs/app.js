@@ -1,13 +1,14 @@
-import { t, lang } from "./locale.js";
-import { createLibrary } from "./library.js";
+import { meter, autoPart } from "./smart.js";
+import { t, lang } from "./locale.js?v=5";
+import { createLibrary } from "./library.js?v=5";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=3";
-import { icon } from "./icons.js?v=4";
+import { draw } from "./renderer.js?v=5";
+import { icon } from "./icons.js?v=5";
 
-import { clipRecorder } from "./clip.js?v=4";
-import { createTracker } from "./tracker.js?v=3";
-import { focus, personal } from "./people.js";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js";
+import { clipRecorder } from "./clip.js?v=5";
+import { createTracker } from "./tracker.js?v=5";
+import { focus, personal } from "./people.js?v=5";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=5";
 import {
   starterPresets,
   makePreset,
@@ -30,8 +31,8 @@ const { body } = document,
   canvas = $("preview"),
   frame = $("frame"),
   video = $("video");
-const samples = ["rose", "meadow", "nocturne", "royal", "lilac", "duo"];
-const sampleLabels = ["로즈", "데이지", "야경", "전신", "라일락", "두 사람"];
+const samples = ["rose", "meadow", "nocturne", "royal", "lilac", "duo", "masked"];
+const sampleLabels = ["로즈", "데이지", "야경", "전신", "라일락", "두 사람", "마스크"];
 const labels = ["밝기", "대비", "채도", "색온도", "색조", "페이드"];
 const escapeText = (text) =>
   String(text)
@@ -88,6 +89,8 @@ function initial() {
     target: 1,
     others: {},
     pack: null,
+    protect: true,
+    maskAssist: false,
     mirror: false,
     ratio: 0,
     effects: {},
@@ -225,10 +228,20 @@ new ResizeObserver(fit).observe($("workspace"));
 function render() {
   cancelAnimationFrame(paint);
   paint = requestAnimationFrame(() => {
-    if (!source) return;
+    if (!source || !$("studio") || $("studio").hidden) return;
     const visible = mode === "lab" ? labState() : state;
     tracker.update(source, visible, regionChoice(), !!stream, canSelect());
-    draw(canvas, source, visible, active(), comparing, stream ? 720 : 1220, tracker.map, groupLayers());
+    draw(
+      canvas,
+      source,
+      visible,
+      active(),
+      comparing,
+      stream ? 720 : 1220,
+      tracker.map,
+      groupLayers(),
+      activeMatte(),
+    );
     fit();
     refreshPeople();
     refreshRegions();
@@ -252,10 +265,19 @@ function render() {
     $("grid").classList.toggle("on", grid && !comparing);
   });
 }
+function activeMatte() {
+  return state.protect ? tracker.matte : null;
+}
 function canSelect() {
   return mode !== "lab" && ["beauty", "body", "mix"].includes(tool);
 }
 function groupLayers(active = state) {
+  if (
+    state.protect &&
+    tracker.maskStatus === "loading" &&
+    [active, ...Object.values(state.others)].some((s) => Object.values(s.shapes).some(nonzero))
+  )
+    return [];
   if (!tracker.group) return tracker.pending && !tracker.people.length ? [] : null;
   return tracker.people.map((person) => ({
     ...person,
@@ -378,6 +400,7 @@ function replaceSource(image, index) {
   const selected = current();
   state = { ...initial(), look: state.look, strength: state.strength };
   if (selected.settings) restoreSettings(selected);
+  if (index === 6) state.maskAssist = true;
   update();
 }
 async function loadImage(url, index) {
@@ -753,7 +776,12 @@ function setupDials() {
   }
   if (ranges.length) {
     ranges[0].before(switches);
-    select(selectedDial[key], true);
+    select(
+      controls.some((c) => c.input.dataset.key === selectedDial[key])
+        ? selectedDial[key]
+        : controls[0].input.dataset.key,
+      true,
+    );
   }
 }
 function adjustOne(input, step) {
@@ -811,7 +839,16 @@ function bindRanges() {
       else if (regionChoice()) {
         state.shapes[part] ??= shapeDefault();
         const s = state.shapes[part];
-        s[key] = +el.value;
+        if (key === "size") s.width = s.height = +el.value;
+        else s[key] = +el.value;
+        if (part === "face") {
+          for (const pair of $all(".partControls input")) {
+            if (pair === el) continue;
+            pair.value =
+              pair.dataset.key === "size" ? Math.round((s.width + s.height) / 2) : s[pair.dataset.key];
+            fill(pair);
+          }
+        }
         document.querySelector("[data-region=" + part + "]").classList.toggle("modified", !!nonzero(s));
       } else state[key] = +el.value;
       fill(el);
@@ -961,6 +998,54 @@ function filters() {
     }
   }
 }
+function smartControl(id, symbol, text, on) {
+  return (
+    '<button class="smart" id="' +
+    id +
+    '"' +
+    (on === undefined ? "" : ' aria-pressed="' + on + '"') +
+    ' title="' +
+    t(text) +
+    '">' +
+    icon(symbol) +
+    "<span>" +
+    t(text) +
+    "</span></button>"
+  );
+}
+function autoEdit() {
+  if (!source) return;
+  if (tool === "adjust") {
+    const cv = document.createElement("canvas");
+    draw(cv, source, { ratio: state.ratio, mirror: state.mirror }, null, true, 112);
+    if (!cv.width || !cv.height) return;
+    const values = meter(cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data);
+    change(() => {
+      state.adjust = values;
+    });
+    return;
+  }
+  if (tool === "beauty") {
+    if (!tracker.map.face) return toast("얼굴을 찾지 못했어요.");
+    change(() =>
+      Object.assign(state, {
+        soft: 26,
+        glow: 19,
+        blush: state.maskAssist ? 0 : 15,
+        glitter: 18,
+        pack: null,
+      }),
+    );
+    return;
+  }
+  const current = currentRegion();
+  if (!regionsFor(part, current, tracker.map).length) return toast("보정할 위치를 사진에서 눌러 주세요.");
+  change(() => {
+    state.shapes[part] = autoPart(part, current);
+    state.pack = null;
+    selectedDial.body = part === "face" ? "size" : "width";
+  });
+}
 function controls() {
   const hints = {
     beauty: "블러셔와 눈밑 펄은 얼굴을 따라가요.",
@@ -969,7 +1054,11 @@ function controls() {
   };
   const title = { beauty: "뷰티", body: "체형", stars: "효과", adjust: "조정" }[tool];
   let html =
-    heading(title, button("clearTool", "reset", "이 도구 초기화")) +
+    heading(
+      title,
+      (tool === "beauty" || tool === "adjust" ? smartControl("autoEdit", "wand", "자동") : "") +
+        button("clearTool", "reset", "이 도구 초기화"),
+    ) +
     '<p class="hint">' +
     t(hints[tool]) +
     '</p><div class="controls">';
@@ -1018,6 +1107,7 @@ function controls() {
     t("전체 프리셋 저장") +
     "</button></div>";
   $("captureSet").onclick = () => openStudio();
+  if ($("autoEdit")) $("autoEdit").onclick = autoEdit;
   for (const b of $all("[data-fx]"))
     b.onclick = () =>
       change(() => {
@@ -1181,13 +1271,23 @@ function refreshRegions() {
           : tracker.failed
             ? "수동 모드"
             : "위치 미감지";
+  const bg = $("bgProtect");
+  bg.dataset.status = tracker.maskStatus;
+  press(bg, state.protect && tracker.maskStatus !== "failed");
+  bg.setAttribute("aria-busy", String(tracker.maskStatus === "loading"));
+  bg.title = tracker.maskStatus === "failed" ? t("배경 보호를 사용할 수 없어요.") : t("배경 보호");
   status.textContent = t(label);
   status.classList.toggle("locked", !!boxes.length);
-  $("placeNote").textContent = s.pin
-    ? t("눌러서 이동 · 자동으로 돌아가려면 재탐색")
-    : !boxes.length
-      ? t("보정할 위치를 사진에서 눌러 주세요.")
-      : t("사진을 누르면 위치를 직접 정할 수 있어요.");
+  $("placeNote").textContent =
+    tracker.maskStatus === "failed"
+      ? t("배경 보호를 사용할 수 없어요.")
+      : tracker.maskStatus === "loading"
+        ? t("배경 분리 중…")
+        : !boxes.length && !tracker.pending
+          ? t("보정할 위치를 사진에서 눌러 주세요.")
+          : state.maskAssist && part === "face" && !s.pin
+            ? t("눈 기준")
+            : "";
   $("rescan").title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
 }
 function regionPanel() {
@@ -1210,19 +1310,21 @@ function regionPanel() {
     )
     .join("");
   $("panel").innerHTML =
-    heading(
-      "부위 보정",
-      '<span id="tracking" role="status"></span>' +
-        button("rescan", "target", "자동 위치 찾기") +
-        button("clearTool", "reset", "선택한 부위 초기화"),
-    ) +
+    '<div class="panelTop smartBar">' +
+    smartControl("autoEdit", "wand", "자동") +
+    smartControl("bgProtect", "shield", "배경 보호", state.protect) +
+    smartControl("maskAssist", "mask", "마스크", state.maskAssist) +
+    button("rescan", "target", "자동 위치 찾기") +
+    button("clearTool", "reset", "선택한 부위 초기화") +
+    "</div>" +
     '<div class="partTabs">' +
     chips +
     '</div><div class="controls partControls">' +
+    (part === "face" ? slider("크기", "size", Math.round((s.width + s.height) / 2)) : "") +
     slider("폭", "width", s.width) +
     slider("길이", "height", s.height) +
     slider("범위", "radius", s.radius, 35, 200) +
-    '<div class="shapeInfo"><span id="placeNote"></span><button id="wipeBody">' +
+    '<div class="shapeInfo"><span id="tracking" role="status"></span><span id="placeNote"></span><button id="wipeBody">' +
     t("전체 초기화") +
     "</button></div></div>" +
     '<div class="toSet"><button class="wide" id="captureSet">' +
@@ -1230,9 +1332,24 @@ function regionPanel() {
     " " +
     t("전체 프리셋 저장") +
     "</button></div>";
+  $("bgProtect").onclick = () =>
+    change(() => {
+      state.protect = !state.protect;
+    });
+  $("autoEdit").onclick = autoEdit;
+  $("maskAssist").onclick = () =>
+    change(() => {
+      state.maskAssist = !state.maskAssist;
+      if (state.maskAssist) {
+        part = "face";
+        selectedDial.body = "size";
+        if (state.shapes.face) delete state.shapes.face.pin;
+      }
+    });
   for (const el of $all("[data-region]"))
     el.onclick = () => {
       part = el.dataset.region;
+      if (part === "face") selectedDial.body = "size";
       comparing = false;
       update();
     };
@@ -1475,6 +1592,7 @@ function openStudio(incoming = null) {
       300,
       tracker.map,
       groupLayers(preview.settings),
+      activeMatte(),
     );
   };
   const link = (item) =>
@@ -1609,6 +1727,9 @@ $("save").onclick = () => {
     )
   )
     return toast("보정 위치를 찾은 다음 저장해 주세요.");
+  const exportMatte = activeMatte(),
+    exportLayers = groupLayers(),
+    exportMap = tracker.map;
   if (stream) snap();
   const result = document.createElement("canvas");
   draw(
@@ -1618,8 +1739,9 @@ $("save").onclick = () => {
     active(),
     false,
     2560,
-    tracker.map,
-    groupLayers(),
+    exportMap,
+    exportLayers,
+    exportMatte,
   );
   result.toBlob(
     (blob) => {
@@ -1706,6 +1828,11 @@ const shell = createLibrary({
       mode = "edit";
       tool = choice || "filters";
       if (choice === "duo") tool = "beauty";
+      if (choice === "face" || (!choice && pick === 6)) {
+        part = "face";
+        tool = "body";
+        selectedDial.body = "size";
+      }
       if (choice === "face" || choice === "body") {
         part = choice === "face" ? "face" : "waist";
         tool = "body";
@@ -1738,8 +1865,15 @@ const first =
       : "home";
 translate();
 shell.start(first);
-chooseSample(demo === "duo" ? 5 : demo === "body" ? 3 : 0).then((loaded) => {
+chooseSample(demo === "mask" ? 6 : demo === "duo" ? 5 : demo === "body" ? 3 : 0).then((loaded) => {
   if (!loaded) return;
+  if (demo === "mask") {
+    mode = "edit";
+    tool = "body";
+    part = "face";
+    selectedDial.body = "size";
+    state.shapes.face = autoPart("face", shapeDefault());
+  }
   if (demo === "duo") {
     mode = "edit";
     tool = "beauty";

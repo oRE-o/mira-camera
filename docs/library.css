@@ -846,3 +846,71 @@ body:not([data-page="studio"]) dialog .pink {
     flex-basis: 27%;
   }
 }
+/* At night the photo and preset previews keep their original color. */
+html[data-theme="dark"] #libraryApp {
+  --text: #fff6fc;
+  --sub: #c4b9cb;
+  --berry: #ff91b9;
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse 88% 54% at 92% 0%, #312447, transparent),
+    linear-gradient(156deg, #331926, transparent 40%), #100f15;
+}
+[data-theme="dark"] .launchPads button {
+  color: #fff6f9;
+  background:
+    radial-gradient(ellipse at 72% 37%, #b44776, transparent 75%), linear-gradient(145deg, #642844, #351d30);
+  box-shadow: inset 0 1px 1px #ffcce638;
+}
+[data-theme="dark"] .launchPads button + button {
+  background:
+    radial-gradient(ellipse at 72% 35%, #8163ba, transparent 73%), linear-gradient(145deg, #402865, #27213c);
+}
+[data-theme="dark"] .launchPads button i {
+  background: #ffffff26;
+}
+[data-theme="dark"] .shortcuts i:before {
+  opacity: 0.42;
+}
+[data-theme="dark"] #dock {
+  background: #19161ef5;
+  border-color: #ffffff14;
+}
+[data-theme="dark"] #dock button:not([aria-pressed="true"]) {
+  color: #b6abbf;
+}
+[data-theme="dark"] #dock [aria-pressed="true"] svg {
+  fill: #712c48;
+}
+[data-theme="dark"] .slideDots button:not([aria-pressed="true"]):after {
+  background: #71667d;
+}
+[data-theme="dark"]
+  :is(.libTabs button:not([aria-pressed="true"]), .recentRow button, .libPhoto, .nothing) {
+  background: #292630;
+  color: #e3dbeb;
+}
+[data-theme="dark"] :is(.photoPage h3 small, .libNote) {
+  color: #bfb5ca;
+}
+[data-theme="dark"] .intent {
+  color: var(--berry);
+}
+[data-theme="dark"] .galleryActions button {
+  background: #f96da0;
+  color: #260c1a !important;
+}
+[data-theme="dark"] .galleryActions button + button {
+  background: #392535;
+  color: #ffb5d2 !important;
+}
+html[data-theme="dark"] body:not([data-page="studio"]) dialog {
+  color-scheme: dark;
+  background: #211e29;
+  color: #fff5fa;
+  border-color: #36303f;
+  --pink: #ff96bd;
+}
+html[data-theme="dark"] body:not([data-page="studio"]) dialog .pink {
+  color: #301222;
+}

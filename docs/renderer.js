@@ -1,6 +1,7 @@
+import { matteAt } from "./smart.js";
 import { recolor } from "./color.js";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=5";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.
@@ -27,7 +28,7 @@ function guard(people, who, key, origin, w, h) {
   };
 }
 
-function warp(frame, { x, y, rx, ry, angle, width, height }, protect) {
+function warp(frame, { x, y, rx, ry, angle, width, height }, protect, matte) {
   if (!width && !height) return;
   const { width: w, height: h, data: d } = frame;
   rx *= w;
@@ -57,6 +58,11 @@ function warp(frame, { x, y, rx, ry, angle, width, height }, protect) {
       if (!k) continue;
       const xx = Math.min(right - 1, Math.max(left, i - k * (dx * width * co - dy * height * sn)));
       const yy = Math.min(bottom - 1, Math.max(top, j - k * (dx * width * sn + dy * height * co)));
+      // Composite the moved foreground over stationary background. The
+      // union lets an expanded silhouette cover the background, and uses
+      // adjacent pixels for the thin strip exposed by a contracted silhouette.
+      const opacity = matte ? Math.max(matte(i, j), matte(xx, yy)) : 1;
+      if (!opacity) continue;
       const a = xx | 0,
         b = yy | 0,
         f = xx - a,
@@ -65,9 +71,11 @@ function warp(frame, { x, y, rx, ry, angle, width, height }, protect) {
         q = a < right - 1 ? p + 4 : p,
         step = b < bottom - 1 ? span : 0;
       for (let c = 0; c < 3; c++) {
-        d[4 * (j * w + i) + c] =
+        const dst = 4 * (j * w + i) + c;
+        const value =
           (1 - g) * ((1 - f) * src[p + c] + f * src[q + c]) +
           g * ((1 - f) * src[p + c + step] + f * src[q + c + step]);
+        d[dst] += opacity * (value - d[dst]);
       }
     }
   }
@@ -184,7 +192,17 @@ function scopedBeauty(ctx, people, w, h) {
     makeup(ctx, map, settings, w, h);
   }
 }
-export function draw(canvas, source, state, look, original = false, limit = 1152, map = {}, group = null) {
+export function draw(
+  canvas,
+  source,
+  state,
+  look,
+  original = false,
+  limit = 1152,
+  map = {},
+  group = null,
+  mask = null,
+) {
   const sw = source.videoWidth || source.naturalWidth || source.width,
     sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw || !sh) return;
@@ -210,6 +228,7 @@ export function draw(canvas, source, state, look, original = false, limit = 1152
   ctx.restore();
   if (original) return;
   const frame = ctx.getImageData(0, 0, w, h);
+  const matte = mask ? matteAt(mask, w, h, state.mirror) : null;
   if (group) {
     for (const who of group) {
       if (!who.settings) continue;
@@ -217,11 +236,11 @@ export function draw(canvas, source, state, look, original = false, limit = 1152
         if (!nonzero(shape)) continue;
         for (const region of regionsFor(key, shape, who.map)) {
           const protect = shape.pin || key === "free" ? null : guard(group, who, key, region, w, h);
-          warp(frame, region, protect);
+          warp(frame, region, protect, matte);
         }
       }
     }
-  } else for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region);
+  } else for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region, null, matte);
   recolor(frame.data, look, state.strength, state.adjust, group ? 0 : state.glow);
   ctx.putImageData(frame, 0, 0);
   if (group) scopedBeauty(ctx, group, w, h);

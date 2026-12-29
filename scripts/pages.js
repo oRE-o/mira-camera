@@ -56,6 +56,11 @@ const groupGallery = strip(12, [
   ["duo-body", "다른 사람의 체형 조절"],
   ["duo-presets", "인물별 프리셋 적용"],
 ]);
+const smartGallery = strip(18, [
+  ["dark", "다크 모드"],
+  ["mask", "눈을 기준으로 크기 조절"],
+  ["protected", "배경 보호와 허리 보정"],
+]);
 const homeGallery = strip(15, [
   ["home", "홈과 빠른 편집"],
   ["gallery", "사진 선택"],
@@ -73,7 +78,7 @@ for (const [name, label] of Object.entries(pages)) {
   const [top, ...parts] = marked.parse(text).split("<h2>");
   const title = top.match(/<h1>(.*?)<\/h1>/)[1];
   const hero =
-    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.4 &nbsp; &nbsp; ' +
+    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.5 &nbsp; &nbsp; ' +
     label +
     "</small><h1>" +
     title +
@@ -86,7 +91,8 @@ for (const [name, label] of Object.entries(pages)) {
     const content = ("<h2>" + part)
       .replace("<!-- SCREENS -->", '<div class="gallery">' + gallery + "</div>")
       .replace("<!-- GROUP -->", groupGallery)
-      .replace("<!-- HOME -->", homeGallery);
+      .replace("<!-- HOME -->", homeGallery)
+      .replace("<!-- SMART -->", smartGallery);
     return '<section id="s' + i + '">' + content + "</section>";
   });
   article[name] = { hero, sections };
@@ -164,6 +170,7 @@ export function printPages() {
     ["<h2>색 설정과 색상표</h2>", ...f.sections.slice(1)],
     [p.sections[8]],
     [p.sections[9]],
+    [p.sections[10]],
   ];
   return wrap(
     "Mira · 셀카 카메라 기획과 비교 조사",
@@ -173,16 +180,18 @@ export function printPages() {
           '<div class="paper"><div class="folio">' +
           logo +
           "<b>" +
-          (i === 12
-            ? "앱 화면"
-            : i === 11
-              ? "단체 사진"
-              : i < 6
-                ? "기획서"
-                : i < 9
-                  ? "비교 조사"
-                  : "필터 규격") +
-          " &nbsp; / &nbsp; 0.4</b><span>" +
+          (i === 13
+            ? "배경 보호"
+            : i === 12
+              ? "앱 화면"
+              : i === 11
+                ? "단체 사진"
+                : i < 6
+                  ? "기획서"
+                  : i < 9
+                    ? "비교 조사"
+                    : "필터 규격") +
+          " &nbsp; / &nbsp; 0.5</b><span>" +
           String(i + 1).padStart(2, "0") +
           " &nbsp; / &nbsp; " +
           pp.length +

@@ -2,19 +2,49 @@
 const root = new URL("./vendor/mediapipe/", self.location.href).href;
 let runtime;
 const detectors = {};
-async function detect(kind, input) {
+async function detect(kind, input, live) {
+  // Keep only one pose model resident. Video prioritizes latency.
+  const asset = kind === "pose" && live ? "lite" : kind;
+  if (kind === "pose" && detectors.pose && detectors.poseAsset !== asset) {
+    detectors.pose.close();
+    delete detectors.pose;
+  }
   if (!detectors[kind]) {
     runtime ??= import(root + "vision.js");
     const vision = await runtime;
-    const Type = kind === "face" ? vision.FaceLandmarker : vision.PoseLandmarker;
+    const Type =
+      kind === "face"
+        ? vision.FaceLandmarker
+        : kind === "mask"
+          ? vision.ImageSegmenter
+          : vision.PoseLandmarker;
     const files = await vision.FilesetResolver.forVisionTasks(root.slice(0, -1));
     detectors[kind] = await Type.createFromOptions(files, {
-      baseOptions: { modelAssetPath: root + kind + ".task", delegate: "CPU" },
+      baseOptions: {
+        modelAssetPath: root + (kind === "mask" ? "selfie.tflite" : asset + ".task"),
+        delegate: "CPU",
+      },
       runningMode: "IMAGE",
-      ...(kind === "face"
-        ? { numFaces: 4, minFaceDetectionConfidence: 0.4 }
-        : { numPoses: 4, minPoseDetectionConfidence: 0.45 }),
+      ...(kind === "mask"
+        ? { outputCategoryMask: false, outputConfidenceMasks: true }
+        : kind === "face"
+          ? { numFaces: 4, minFaceDetectionConfidence: 0.4 }
+          : { numPoses: 4, minPoseDetectionConfidence: 0.45 }),
     });
+    if (kind === "pose") detectors.poseAsset = asset;
+  }
+  if (kind === "mask") {
+    // The binary selfie model returns one person-confidence plane. Copy it
+    // before the callback returns, quantizing to one byte per source pixel.
+    let matte;
+    detectors.mask.segment(input, (result) => {
+      const plane = result.confidenceMasks[0];
+      const src = plane.getAsFloat32Array();
+      const data = new Uint8ClampedArray(src.length);
+      for (let i = 0; i < data.length; i++) data[i] = src[i] * 255;
+      matte = { width: plane.width, height: plane.height, data };
+    });
+    return matte;
   }
   const result = detectors[kind].detect(input);
   const people = result.faceLandmarks || result.landmarks;
@@ -33,7 +63,7 @@ async function detect(kind, input) {
 }
 // Tight upper-body portraits can fail the whole-frame pose pass. Retry
 // around each unmatched face and return the points in original coordinates.
-async function recoverPoses(input, faces, poses) {
+async function recoverPoses(input, faces, poses, live) {
   if (!faces || faces.length < 2 || !poses || poses.length >= 4) return;
   const w = input.width,
     h = input.height;
@@ -48,7 +78,7 @@ async function recoverPoses(input, faces, poses) {
     c.getContext("2d").drawImage(input, -left, 0);
     const crop = c.transferToImageBitmap();
     try {
-      for (const pose of await detect("pose", crop)) {
+      for (const pose of await detect("pose", crop, live)) {
         for (const point of Object.values(pose)) point[0] = (left + span * point[0]) / w;
         if (near(pose)) {
           poses.push(pose);
@@ -60,21 +90,21 @@ async function recoverPoses(input, faces, poses) {
     }
   }
 }
-self.onmessage = async ({ data: { input, kinds, id, faces } }) => {
+self.onmessage = async ({ data: { input, kinds, id, faces, live } }) => {
   const results = {};
   for (const kind of kinds) {
     try {
-      results[kind] = await detect(kind, input);
+      results[kind] = await detect(kind, input, live);
     } catch (error) {
       results[kind] = null;
       results[kind + "Error"] = String(error);
     }
   }
   try {
-    await recoverPoses(input, results.face || faces, results.pose);
+    await recoverPoses(input, results.face || faces, results.pose, live);
   } catch {
     // Optional second pass. Keep successful whole-frame detections.
   }
   input.close?.();
-  self.postMessage({ id, results });
+  self.postMessage({ id, results }, results.mask ? [results.mask.data.buffer] : []);
 };
