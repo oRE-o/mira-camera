@@ -2,6 +2,11 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+메쉬 보기|Show mesh|メッシュを表示
+고정점|Pin|固定点
+고정점 모두 지우기|Clear all pins|固定点をすべて消す
+사진을 눌러 고정 · 다시 눌러 해제|Tap to pin or unpin|タップで固定・解除
+고정점은 8개까지 놓을 수 있어요.|Up to 8 pins per photo.|固定点は8個までです。
 보정할 얼굴이면 눌러 주세요.|Tap this face to confirm.|補正する顔ならタップ
 인물 확인|Confirm face|顔を確認
 편집 기록이 있는 사진|Photo with edits|編集履歴のある写真

@@ -15,6 +15,7 @@
 
 - **친구랑 찍었어요.** 화면에서 얼굴을 톡 누르면 그 사람만 따로 보정할 수 있어요. 색감과 장식은 사진 전체에 적용돼요.
 - **마스크를 썼어요.** 얼굴·체형에서 **마스크**를 켜면 눈을 기준으로 얼굴을 찾아요. 위치가 어긋났다면 사진을 눌러 직접 맞춰 주세요.
+- **벨트나 장식이 찌그러져요.** [메쉬 예제](https://ore-o.github.io/mira-camera/?try=mesh&lang=ko)에서 **고정점**을 누르고 지킬 곳을 톡 찍어 보세요. 다시 누르면 풀려요.
 - **허리 옆 기둥이 휘어요.** **배경 보호**가 켜져 있는지 확인해 보세요. 가발이나 소품이 겹치는 곳은 강도를 조금 낮추면 자연스러워요.
 - **색감만 옮기고 싶어요.** 편집기 **⋯ → 색감 복사**를 누르고 다음 사진에서 **색감 붙여넣기**를 골라요. 얼굴과 체형 값은 각자 그대로예요.
 - **다음에도 이 보정을 쓰고 싶어요.** **프리셋 → 지금 보정 저장**에서 이름을 붙여 두세요. 링크나 파일로 친구에게 건넬 수도 있어요.
@@ -29,6 +30,6 @@
 
 ## 같이 만들어요
 
-[개발과 테스트](CONTRIBUTING.md) · [기획서](https://ore-o.github.io/mira-camera/plan.html) · [앱 비교 조사](https://ore-o.github.io/mira-camera/research.html) · [프리셋 규격](docs/format.md)
+[개발과 테스트](CONTRIBUTING.md) · [기획서](https://ore-o.github.io/mira-camera/plan.html) · [체형 보정 비교 실험](https://ore-o.github.io/mira-camera/mesh.html) · [앱 비교 조사](https://ore-o.github.io/mira-camera/research.html) · [프리셋 규격](docs/format.md)
 
 코드와 문서는 [MIT](LICENSE)로 공개해요. [MediaPipe](docs/vendor/mediapipe/NOTICE.txt)와 [Pretendard](docs/assets/OFL.txt)에는 각각의 라이선스가 적용돼요.

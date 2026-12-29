@@ -1,0 +1,143 @@
+// Uses only bundled demonstration assets. No user gallery or camera required.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { mkdir, readFile } from "node:fs/promises";
+const base = process.env.MIRA_URL || "http://127.0.0.1:4173/";
+const output = process.env.MIRA_SHOTS_DIR || "tmp/qa";
+await mkdir(output, { recursive: true });
+const b = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || "chrome",
+  args: ["--disable-gpu"],
+});
+try {
+  const p = await b.newPage({
+    locale: "ko-KR",
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+  });
+  p.setDefaultTimeout(24000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const click = (sel) => p.locator(sel).click();
+  const wait = (sel) => p.waitForSelector(sel);
+  const shot = async (name) => {
+    await p.waitForTimeout(220);
+    await p.screenshot({ path: output + "/" + name + ".jpg", quality: 90 });
+  };
+  const ready = async () => {
+    await wait('#bgProtect[data-status="ready"]');
+    await wait("#meshView");
+    await p.waitForFunction(() => document.querySelector("#meshGuide path")?.getAttribute("d")?.length > 80);
+    await p.waitForTimeout(320);
+  };
+  const preview = () => p.locator("#preview").evaluate((canvas) => canvas.toDataURL("image/jpeg", 0.9));
+  const number = () => p.locator("#fixedPoints i").count();
+  const center = () =>
+    p
+      .locator("#fixedPoints i")
+      .first()
+      .evaluate((i) => [parseFloat(i.style.left), parseFloat(i.style.top)]);
+  const hit = async (x, y) => {
+    const r = await p.locator("#preview").boundingBox();
+    await p.touchscreen.tap(r.x + x * r.width, r.y + y * r.height);
+    await p.waitForTimeout(250);
+  };
+  const set = async (k, v) => {
+    await p.locator("[data-key=" + k + "]").evaluate((el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event("input"));
+      el.dispatchEvent(new Event("change"));
+    }, v);
+    await p.waitForTimeout(225);
+  };
+  const file = async (selector) => {
+    const [dl] = await Promise.all([p.waitForEvent("download"), click(selector)]);
+    return readFile(await dl.path());
+  };
+  const jpeg = async () => {
+    await click("#save");
+    await wait("#download");
+    const data = await file("#download");
+    await click("#close");
+    return data;
+  };
+  await p.goto(base + "?try=mesh&lang=ko");
+  await ready();
+  assert.equal(await p.getAttribute("#meshView", "aria-pressed"), "true");
+  await shot("mesh");
+  const warped = await preview();
+  await click("#holdSpot");
+  await hit(0.44, 0.36);
+  assert.equal(await number(), 1);
+  const [x, y] = await center();
+  const pinned = await preview();
+  assert.ok(warped !== pinned, "locking the belt must change the warp");
+  await click("#undo");
+  await p.waitForTimeout(280);
+  assert.equal(await number(), 0);
+  assert.ok((await preview()) === warped);
+  await click("#redo");
+  await wait("#fixedPoints i");
+  await click("#mirror");
+  await p.waitForTimeout(260);
+  assert.ok(Math.abs((await center())[0] + x - 100) < 0.01);
+  await click("#ratio");
+  await click("#ratio");
+  await p.waitForTimeout(280);
+  await click("#undo");
+  await click("#undo");
+  await click("#undo");
+  await p.waitForTimeout(250);
+  assert.ok(Math.abs((await center())[1] - y) < 0.01);
+  await hit(0.563, 0.36);
+  await click("#holdSpot");
+  assert.equal(await number(), 2);
+  await shot("pins");
+  const first = await jpeg();
+  await click("#meshView");
+  assert.ok(first.equals(await jpeg()), "guide must not be baked into saved JPGs");
+  await click('[data-tool="mix"]');
+  await click("#captureSet");
+  const recipe = JSON.parse(await file("#exportSet"));
+  assert.equal(recipe.shapes.waist.width, -32);
+  assert.equal("locks" in recipe, false);
+  await click("#close");
+  await click('[data-tool="body"]');
+  await wait("#releaseSpots");
+  await click("#releaseSpots");
+  await p.waitForTimeout(250);
+  assert.equal(await number(), 0);
+  await click("#meshView");
+  await click('[data-region="thighs"]');
+  await ready();
+  await set("width", -36);
+  assert.equal(await p.locator("#regions i").count(), 2);
+  await shot("legmesh");
+  for (const [lang, label] of [
+    ["en", "Pin"],
+    ["ja", "固定点"],
+  ]) {
+    await p.setViewportSize({ width: 320, height: 568 });
+    await p.goto(base + "?try=mesh&lang=" + lang);
+    await ready();
+    assert.equal(await p.innerText("#holdLabel"), label);
+    await click("#holdSpot");
+    await hit(0.431, 0.36);
+    assert.equal(await number(), 1);
+    await hit(0.431, 0.36);
+    assert.equal(await number(), 0);
+    await click("#holdSpot");
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.waitForTimeout(330);
+    assert.ok(await p.isVisible("#meshView"));
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+  }
+  assert.deepEqual(errors, []);
+  console.log(
+    "Mesh preview, lock pixels, crop, mirror, undo, JPEG equality, preset privacy and 3 languages passed",
+  );
+} finally {
+  await b.close();
+}

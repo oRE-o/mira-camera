@@ -114,11 +114,32 @@ try {
   await settle();
   const off = await changes();
   console.log("Background column / subject pixels changed", { locked, off });
-  assert.ok(off.columns > 500 && locked.columns < off.columns * 0.08 && locked.person > 5000);
+  // The tracked cage itself now stops before the outer columns. Keep a
+  // separate wide, untracked brush as a positive control for segmentation.
+  assert.equal(locked.columns, 0);
+  assert.equal(off.columns, 0);
+  assert.ok(locked.person > 5000 && off.person > 5000);
   await click("#bgProtect");
   await wait("#bgProtect[data-status=ready]");
   await settle();
   assert.deepEqual(await changes(), locked);
+  await click("[data-region=free]");
+  await set("radius", 200);
+  await set("width", 0);
+  await capture();
+  await set("width", -70);
+  const maskedBrush = await changes();
+  await click("#bgProtect");
+  await settle();
+  const bareBrush = await changes();
+  console.log("Background positive control", { maskedBrush, bareBrush });
+  assert.ok(
+    bareBrush.columns > 500 && maskedBrush.columns < bareBrush.columns * 0.08 && maskedBrush.person > 5000,
+  );
+  await click("#bgProtect");
+  await click("#clearTool");
+  await click("[data-region=waist]");
+  await wait("#bgProtect[data-status=ready]");
   await click("#save");
   await wait("#download");
   await click("#close");
@@ -162,9 +183,7 @@ try {
     Math.abs((await recovery.locator("#regions i").evaluate((i) => parseFloat(i.style.left))) - 50) < 8,
   );
   assert.deepEqual(errors, []);
-  console.log(
-    "Theme, eye-based face size, pose-only fallback, auto, undo, save and narrow screens passed.",
-  );
+  console.log("Theme, eye-based face size, pose-only fallback, auto, undo, save and narrow screens passed.");
 } finally {
   await browser.close();
 }

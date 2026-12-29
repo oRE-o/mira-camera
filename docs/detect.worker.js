@@ -50,8 +50,11 @@ async function detect(kind, input, live) {
   const people = result.faceLandmarks || result.landmarks;
   const required =
     kind === "face"
-      ? [1, 10, 33, 133, 152, 234, 263, 362, 454, 61, 291, 172, 397, 13, 14]
-      : [0, 2, 5, 7, 8, 11, 12, 13, 14, 23, 24, 25, 26, 27, 28];
+      ? [
+          1, 10, 33, 133, 152, 234, 263, 362, 454, 61, 291, 172, 397, 13, 14, 109, 67, 103, 127, 93, 132, 136,
+          150, 176, 148, 338, 297, 332, 356, 323, 361, 365, 379, 400, 377,
+        ]
+      : [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
   return people.map((points) =>
     Object.fromEntries(
       required.map((i) => {

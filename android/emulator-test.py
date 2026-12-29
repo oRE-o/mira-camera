@@ -71,6 +71,8 @@ try:
     find("Mask","마스크","マスク",tap=True)
     time.sleep(6)
     screen("03-face")
+    find("Show mesh","메쉬 보기","メッシュを表示",tap=True)
+    print("Tracked photo mesh enabled")
     find("Auto","자동","自動",tap=True)
     time.sleep(3)
     find("Save","저장","保存",tap=True)

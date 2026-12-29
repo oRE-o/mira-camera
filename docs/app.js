@@ -1,16 +1,18 @@
-import { editSession } from "./session.js?v=6.0a";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=6.0";
+import { sourcePoint, projectLocks, maxLocks } from "./anchors.js?v=7";
+import { drawGuide } from "./mesh-guide.js?v=7";
+import { editSession } from "./session.js?v=7";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=7";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=6.0";
-import { createLibrary } from "./library.js?v=6.0";
+import { t, lang } from "./locale.js?v=7";
+import { createLibrary } from "./library.js?v=7";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor, safeName } from "./color.js";
-import { draw } from "./renderer.js?v=6.0";
-import { icon } from "./icons.js?v=6.0";
+import { draw } from "./renderer.js?v=7";
+import { icon } from "./icons.js?v=7";
 
-import { clipRecorder } from "./clip.js?v=6.0";
-import { createTracker } from "./tracker.js?v=6.0";
-import { focus, personal } from "./people.js?v=6.0";
-import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=6.0";
+import { clipRecorder } from "./clip.js?v=7";
+import { createTracker } from "./tracker.js?v=7";
+import { focus, personal } from "./people.js?v=7";
+import { parts, regionsFor, nonzero, shapeDefault } from "./regions.js?v=7";
 import {
   starterPresets,
   makePreset,
@@ -92,6 +94,7 @@ function initial() {
     others: {},
     pack: null,
     protect: true,
+    locks: [],
     maskAssist: false,
     mirror: false,
     ratio: 0,
@@ -423,6 +426,7 @@ function rememberPhoto() {
 let lastPhoto, lastIndex;
 function replaceSource(image, index) {
   $("withColor").checked = false;
+  placingLocks = false;
   source = lastPhoto = image;
   photoKey = index === -1 && image.src.startsWith("blob:") ? image.src : null;
   sample = lastIndex = index;
@@ -581,7 +585,7 @@ async function camera() {
     await video.play();
     if (id !== streamID) return;
     source = video;
-    state = { ...state, mirror: front, target: 1, others: {} };
+    state = { ...state, mirror: front, target: 1, others: {}, locks: [] };
     $("withColor").checked = false;
     // Pins were set for the previous photo. Keep the shape values and re-acquire on the camera.
     for (const s of Object.values(state.shapes)) delete s.pin;
@@ -902,7 +906,56 @@ function bindRanges() {
     };
   }
 }
-let dragging = false;
+let dragging = false,
+  placingLocks = false;
+const sourceAspect = () =>
+  (source.videoWidth || source.naturalWidth || source.width) /
+  (source.videoHeight || source.naturalHeight || source.height);
+function photoLocks() {
+  return stream || !source ? [] : projectLocks(state, sourceAspect());
+}
+function toggleLock(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width,
+    y = (e.clientY - rect.top) / rect.height;
+  const existing = photoLocks().findIndex(
+    ([u, v, r]) => Math.hypot((u - x) * rect.width, (v - y) * rect.height) <= Math.max(18, r * rect.width),
+  );
+  if (existing < 0 && (state.locks?.length || 0) >= maxLocks)
+    return toast("고정점은 8개까지 놓을 수 있어요.");
+  change(() => {
+    state.locks ??= [];
+    if (existing >= 0) state.locks.splice(existing, 1);
+    else state.locks.push(sourcePoint(x, y, sourceAspect(), state.ratio || sourceAspect(), state.mirror));
+  }, false);
+}
+$("holdSpot").onclick = () => {
+  placingLocks = !placingLocks;
+  refreshRegions();
+};
+$("releaseSpots").onclick = () =>
+  change(() => {
+    state.locks = [];
+  }, false);
+function showLocks() {
+  const enabled = !!regionChoice() && mode === "edit" && !stream;
+  if (!enabled) placingLocks = false;
+  const visible = enabled && !comparing;
+  $("lockStrip").hidden = !visible;
+  frame.classList.toggle("placing", visible && placingLocks);
+  const markers = $("fixedPoints");
+  if (!visible) {
+    markers.replaceChildren();
+    return;
+  }
+  press($("holdSpot"), placingLocks);
+  const pins = photoLocks();
+  $("releaseSpots").hidden = !pins.length;
+  $("holdLabel").textContent = t(placingLocks ? "완료" : "고정점") + (pins.length ? " " + pins.length : "");
+  markers.innerHTML = pins
+    .map(([x, y, r]) => '<i style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + r * 200 + '%"></i>')
+    .join("");
+}
 function place(e) {
   if (!dragging) return;
   const r = canvas.getBoundingClientRect();
@@ -916,6 +969,7 @@ function place(e) {
 }
 canvas.onpointerdown = (e) => {
   if (tool !== "body" || mode === "lab" || comparing) return;
+  if (placingLocks && mode === "edit" && !stream) return toggleLock(e);
   canvas.setPointerCapture(e.pointerId);
   dragging = true;
   before = snapshot();
@@ -936,14 +990,11 @@ function filters() {
   const list =
     category === "추천"
       ? builtins.slice(0, 9)
-      : looks().filter((look) =>
-          category === "♥" ? favorites.includes(look.id) : look.group === category,
-        );
+      : looks().filter((look) => (category === "♥" ? favorites.includes(look.id) : look.group === category));
   $("panel").innerHTML =
     heading(
       "필터",
-      button("previewType", "photo", "현재 사진으로 미리보기") +
-        button("import", "upload", "필터 가져오기"),
+      button("previewType", "photo", "현재 사진으로 미리보기") + button("import", "upload", "필터 가져오기"),
     ) +
     '<div class="categories">' +
     button("favorites", "heart", "즐겨찾기") +
@@ -1138,9 +1189,7 @@ function controls() {
         )
         .join("") +
       "</div>" +
-      (selectedFx === "none"
-        ? ""
-        : slider(effectLabels[selectedFx], "amount", state.effects[selectedFx], 0));
+      (selectedFx === "none" ? "" : slider(effectLabels[selectedFx], "amount", state.effects[selectedFx], 0));
   }
   $("panel").innerHTML =
     html +
@@ -1280,14 +1329,32 @@ function regionChoice() {
 function currentRegion() {
   return state.shapes[part] || shapeDefault();
 }
+let showMesh = false;
+$("meshView").onclick = () => {
+  showMesh = !showMesh;
+  press($("meshView"), showMesh);
+  refreshRegions();
+};
 function refreshRegions() {
+  showLocks();
   const overlay = $("regions");
+  const net = $("meshGuide");
+  net.style.display = "none";
+  $("meshView").hidden = true;
   if (!regionChoice() || comparing) {
     overlay.replaceChildren();
     return;
   }
   const s = currentRegion();
   const boxes = regionsFor(part, s, tracker.map);
+  const rigged = !!boxes[0]?.rig;
+  $("meshView").hidden = !rigged;
+  overlay.classList.toggle("rigged", rigged);
+  if (rigged) {
+    net.style.display = "block";
+    net.classList.toggle("details", showMesh);
+    drawGuide(net, boxes, canvas, activeMatte(), state.mirror, groupLayers(), state.target, photoLocks());
+  }
   while (overlay.children.length > boxes.length) overlay.lastElementChild.remove();
   while (overlay.children.length < boxes.length) overlay.append(document.createElement("i"));
   boxes.forEach(({ x, y, rx, ry, angle }, i) => {
@@ -1337,6 +1404,7 @@ function refreshRegions() {
           : state.maskAssist && part === "face" && !s.pin
             ? t("눈 기준")
             : "";
+  if (placingLocks) $("placeNote").textContent = t("사진을 눌러 고정 · 다시 눌러 해제");
   $("rescan").title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
 }
 function regionPanel() {
@@ -1505,9 +1573,7 @@ function mixPanel() {
     "</div>" +
     '<div class="mixCards">' +
     (entries.map(card).join("") ||
-      '<button class="empty" id="firstSet">' +
-        t("지금 보정을 첫 프리셋으로 저장해 보세요.") +
-        "</button>") +
+      '<button class="empty" id="firstSet">' + t("지금 보정을 첫 프리셋으로 저장해 보세요.") + "</button>") +
     "</div>" +
     '<div class="setActions"><button class="wide pink" id="captureSet">' +
     icon("plus") +
@@ -1920,32 +1986,43 @@ const first =
       : "home";
 translate();
 shell.start(first);
-chooseSample(demo === "mask" ? 6 : demo === "duo" ? 5 : demo === "body" ? 3 : 0).then((loaded) => {
-  if (!loaded) return;
-  if (demo === "mask") {
-    mode = "edit";
-    tool = "body";
-    part = "face";
-    selectedDial.body = "size";
-    state.shapes.face = autoPart("face", shapeDefault());
-  }
-  if (demo === "duo") {
-    mode = "edit";
-    tool = "beauty";
-    Object.assign(state, { glow: 24, soft: 18, blush: 48, glitter: 86, strength: 36 });
-  }
-  if (demo === "face" || demo === "body") {
-    const isFace = demo === "face";
-    part = isFace ? "eyes" : "thighs";
-    tool = isFace ? "beauty" : "body";
-    mode = isFace ? "camera" : "edit";
-    restoreSettings(starterPresets[isFace ? 0 : 4]);
-  }
-  if (demo === "edit") {
-    mode = "edit";
-    tool = "adjust";
-  }
-  if (demo === "lab") changeMode("lab");
-  update();
-  receiveLink();
-});
+chooseSample(demo === "mask" ? 6 : demo === "duo" ? 5 : demo === "body" || demo === "mesh" ? 3 : 0).then(
+  (loaded) => {
+    if (!loaded) return;
+    if (demo === "mesh") {
+      mode = "edit";
+      tool = "body";
+      part = "waist";
+      selectedDial.body = "width";
+      showMesh = true;
+      press($("meshView"), true);
+      state.shapes.waist = { ...shapeDefault(), width: -32 };
+    }
+    if (demo === "mask") {
+      mode = "edit";
+      tool = "body";
+      part = "face";
+      selectedDial.body = "size";
+      state.shapes.face = autoPart("face", shapeDefault());
+    }
+    if (demo === "duo") {
+      mode = "edit";
+      tool = "beauty";
+      Object.assign(state, { glow: 24, soft: 18, blush: 48, glitter: 86, strength: 36 });
+    }
+    if (demo === "face" || demo === "body") {
+      const isFace = demo === "face";
+      part = isFace ? "eyes" : "thighs";
+      tool = isFace ? "beauty" : "body";
+      mode = isFace ? "camera" : "edit";
+      restoreSettings(starterPresets[isFace ? 0 : 4]);
+    }
+    if (demo === "edit") {
+      mode = "edit";
+      tool = "adjust";
+    }
+    if (demo === "lab") changeMode("lab");
+    update();
+    receiveLink();
+  },
+);

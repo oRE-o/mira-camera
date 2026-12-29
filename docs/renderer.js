@@ -1,11 +1,13 @@
+import { projectLocks, protectLocks } from "./anchors.js?v=7";
+import { buildMesh, warpMesh } from "./mesh.js?v=7";
 import { matteAt } from "./smart.js";
 import { recolor } from "./color.js";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=6.0";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=7";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.
-function guard(people, who, key, origin, w, h) {
+export function guard(people, who, key, origin, w, h) {
   const neighbors = [];
   for (const other of people) {
     if (other === who) continue;
@@ -28,7 +30,13 @@ function guard(people, who, key, origin, w, h) {
   };
 }
 
-function warp(frame, { x, y, rx, ry, angle, width, height }, protect, matte) {
+export function reshape(frame, region, protect, matte) {
+  const mesh = buildMesh(region, frame.width, frame.height, matte, protect);
+  if (mesh) return warpMesh(frame, mesh, matte);
+  return warpManual(frame, region, protect, matte);
+}
+// User-placed regions have no tracked anatomy. Retain the free-form brush.
+export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protect, matte) {
   if (!width && !height) return;
   const { width: w, height: h, data: d } = frame;
   rx *= w;
@@ -229,6 +237,9 @@ export function draw(
   if (original) return;
   const frame = ctx.getImageData(0, 0, w, h);
   const matte = mask ? matteAt(mask, w, h, state.mirror) : null;
+  const locks = projectLocks(state, sw / sh);
+  const apply = (region, block = null) =>
+    reshape(frame, region, protectLocks(locks, region, w, h, block), matte);
   if (group) {
     for (const who of group) {
       if (!who.settings) continue;
@@ -236,11 +247,11 @@ export function draw(
         if (!nonzero(shape)) continue;
         for (const region of regionsFor(key, shape, who.map)) {
           const protect = shape.pin || key === "free" ? null : guard(group, who, key, region, w, h);
-          warp(frame, region, protect, matte);
+          apply(region, protect);
         }
       }
     }
-  } else for (const region of regionsForState(state.shapes || {}, map)) warp(frame, region, null, matte);
+  } else for (const region of regionsForState(state.shapes || {}, map)) apply(region);
   recolor(frame.data, look, state.strength, state.adjust, group ? 0 : state.glow);
   ctx.putImageData(frame, 0, 0);
   if (group) scopedBeauty(ctx, group, w, h);

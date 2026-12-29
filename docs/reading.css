@@ -614,3 +614,57 @@ footer .logo {
     margin-bottom: 5mm;
   }
 }
+#warpLab {
+  margin: 22px 0;
+  padding: clamp(12px, 2.3vw, 24px);
+  border-radius: 24px;
+  background: #17161f;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+#warpLab .swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#warpLab canvas {
+  display: block;
+  width: 100%;
+  margin: 12px 0 6px;
+  border-radius: 14px;
+}
+#warpLab small {color: #dedbea; font-size: clamp(11px, 2.2vw, 13px);}
+#warpLab .swatches div+div b {color: #ffaece;}
+#warpLab label {display: flex; align-items: center; gap: 9px; font-size: 14px; min-height: 40px;}
+#warpLab input {accent-color: #ff97bc;}
+#warpLab .testStrength {margin-top: 15px; font-weight: 700;}
+#warpLab input[type=range] {flex: 1; min-width: 0; height: 36px; cursor: pointer;}
+#warpLab output {color: #ffaece; text-align: right; width: 3em;}
+#warpLab .testPin {cursor: pointer;}
+#warpLab input[type=checkbox] {width: 18px; height: 18px; margin: 0;}
+
+@media screen and (max-width: 510px) {
+  header,footer {
+    height: auto;
+    min-height: 90px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-block: 13px 0;
+    gap: 5px 8px;
+  }
+  header .logo, footer .logo {font-size: 24px; justify-self: start;}
+  header nav,footer nav {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-between;
+    white-space: nowrap;
+    font-size: 14px;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav a {padding-block: 9px; line-height: 1.5;}
+  header nav a[aria-current] {box-shadow: inset 0 -2px;}
+  .hero {padding-top: 22px;}
+  h1 {word-break: keep-all; text-wrap: balance;}
+  #warpLab .swatches {gap: 8px;}
+  #warpLab small {letter-spacing: -.025em;}
+}

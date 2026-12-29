@@ -1,4 +1,6 @@
 const paths = {
+  pin: '<path d="m10 3 11 11-3.7.2-4.8 4.9-1.8-4.5-1.3-1.3-4.5-1.8 4.9-4.8L10 3ZM3 21l6.5-6.5"/>',
+  mesh: '<path d="M4 3Q8 12 4 21Q12 18 20 21Q16 12 20 3Q12 6 4 3ZM12 5V19M6 12H18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
   copyColor:
     '<rect x="8" y="8" width="12" height="13" rx="3"/><path d="M15 5v-.5A2.5 2.5 0 0 0 12.5 2H6a3 3 0 0 0-3 3v8a3 3 0 0 0 2 2.8M12 14h4m-2-2v4"/>',
   pasteColor:

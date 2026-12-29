@@ -1,6 +1,6 @@
 import { marked } from "marked";
 import { readFileSync, writeFileSync } from "node:fs";
-const pages = { plan: "기획서", research: "비교 조사", format: "필터 규격" };
+const pages = { plan: "기획서", research: "비교 조사", format: "필터 규격", mesh: "메쉬" };
 const screens = [
   ["camera", "필터를 고르며 촬영"],
   ["filters", "같은 사진으로 비교"],
@@ -72,6 +72,7 @@ const homeGallery = strip(15, [
   ["collection", "프리셋 둘러보기"],
 ]);
 const heroPics = {
+  mesh: ["royal", "masked", "lilac"],
   plan: ["rose", "meadow", "lilac"],
   research: ["look1", "look3", "look7"],
   format: ["look5", "look6", "look4"],
@@ -83,7 +84,9 @@ for (const [name, label] of Object.entries(pages)) {
   const [top, ...parts] = marked.parse(text).split("<h2>");
   const title = top.match(/<h1>(.*?)<\/h1>/)[1];
   const hero =
-    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.6 &nbsp; &nbsp; ' +
+    '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; ' +
+    (name === "mesh" ? "0.7" : "0.6") +
+    " &nbsp; &nbsp; " +
     label +
     "</small><h1>" +
     title +
@@ -98,7 +101,16 @@ for (const [name, label] of Object.entries(pages)) {
       .replace("<!-- GROUP -->", groupGallery)
       .replace("<!-- HOME -->", homeGallery)
       .replace("<!-- SMART -->", smartGallery)
-      .replace("<!-- BATCH -->", batchGallery);
+      .replace("<!-- BATCH -->", batchGallery)
+      .replace(
+        "<!-- MESHSHOTS -->",
+        strip(24, [
+          ["mesh", "양옆의 옷선"],
+          ["pins", "버클 고정"],
+          ["legmesh", "각 다리의 관절"],
+        ]),
+      )
+      .replace("<!-- PLAYGROUND -->", readFileSync("docs/lab/demo.html", "utf8"));
     return '<section id="s' + i + '">' + content + "</section>";
   });
   article[name] = { hero, sections };
@@ -110,13 +122,11 @@ for (const [name, label] of Object.entries(pages)) {
     .join("");
   const toc = parts.map((part, i) => '<a href="#s' + i + '">' + part.split("</h2>")[0] + "</a>").join("");
   const menu =
-    "<header>" +
-    logo +
-    "<nav>" +
-    nav +
-    '</nav><a href="index.html" class="action">데모 열기 ↗</a></header>';
+    "<header>" + logo + "<nav>" + nav + '</nav><a href="index.html" class="action">데모 열기 ↗</a></header>';
   const links =
-    '<div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div>';
+    name === "mesh"
+      ? '<div class="resources"><a href="index.html?try=mesh&amp;lang=ko">메쉬 보정 열기 ↗</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div>'
+      : '<div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div>';
   const layout =
     menu +
     "<main>" +
@@ -136,7 +146,7 @@ function wrap(title, content) {
   return (
     '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     title +
-    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css"></head><body>' +
+    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=7"></head><body>' +
     content +
     "</body></html>"
   );

@@ -1,6 +1,6 @@
 {
   "name": "mira-camera",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -12,7 +12,8 @@
     "check:people": "node scripts/check-people.js",
     "check:ui": "node scripts/check-ui.js",
     "check:smart": "node scripts/check-smart.js",
-    "check:workflow": "node scripts/check-workflow.js"
+    "check:workflow": "node scripts/check-workflow.js",
+    "check:mesh": "node scripts/check-mesh.js"
   },
   "devDependencies": {
     "marked": "18.4.4",

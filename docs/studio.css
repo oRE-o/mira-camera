@@ -1016,3 +1016,108 @@ body.zoom #pickAgain {
     max-width: 630px;
   }
 }
+
+/* The guide follows the same vertices as the rendered surface. */
+#meshGuide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  filter: drop-shadow(0 1px 1px #17131a70);
+}
+#meshGuide path {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#meshGuide path:nth-child(2) {
+  stroke: #ffffffc9;
+  stroke-width: 1.3;
+  stroke-dasharray: 4 4;
+}
+#meshGuide.details path:first-child {
+  stroke: #ffffffaa;
+  stroke-width: 0.9;
+}
+#meshGuide.details path:nth-child(2) {
+  stroke: #ff97bc;
+  stroke-dasharray: none;
+  stroke-width: 1.65;
+}
+#meshGuide.details path:last-child {
+  stroke: white;
+  stroke-width: 3.7;
+}
+#regions.rigged i {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+body.zoom #meshGuide, body.zoom #meshView, #workspace #meshView[hidden] {
+  display: none !important;
+}
+#lockStrip {
+  position: absolute;
+  display: flex;
+  bottom: 10px;
+  left: 10px;
+  gap: 5px;
+  z-index: 3;
+}
+#lockStrip button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 11px;
+  gap: 6px;
+  color: #fff;
+  background: #1c1723ad;
+  backdrop-filter: blur(12px);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 660;
+}
+#lockStrip button[aria-pressed="true"] {
+  background: var(--pink);
+  color: #29141e;
+}
+#lockStrip #releaseSpots {
+  padding: 0;
+}
+#pinSymbol {
+  display: flex;
+}
+#lockStrip svg {
+  width: 16px;
+  height: 16px;
+}
+#fixedPoints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#fixedPoints i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  background: #8be3e633;
+  box-shadow: 0 0 0 1px #123a5040;
+}
+#fixedPoints i::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid white;
+  background: #86f6ef;
+  box-shadow: 0 0 3px #10151a9e;
+  border-radius: 50%;
+}
+#frame.placing #preview {cursor: crosshair;}
+#frame.placing :is(#faces,#regions) {pointer-events:none;visibility:hidden}
+#lockStrip[hidden],#lockStrip button[hidden],body.zoom :is(#fixedPoints,#lockStrip) {display:none}

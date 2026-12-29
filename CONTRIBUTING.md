@@ -24,6 +24,7 @@ npm run check:people
 npm run check:ui
 npm run check:smart
 npm run check:workflow
+MIRA_SHOTS_DIR=docs/shots npm run check:mesh
 npm run screens
 npm run docs
 node scripts/pdf.js

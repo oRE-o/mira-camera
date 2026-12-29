@@ -27,18 +27,25 @@ function level(a, b) {
 export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
   const map = {};
   const at = (points, k) => [points[k][0], points[k][1] / aspect];
-  function put(key, [x, y], rx, ry, angle = 0) {
-    if (x < 0 || x > 1 || y < 0 || y * aspect > 1 || rx < 0.004 || ry < 0.004 || rx > 1.5 || ry > 1.5)
-      return;
+  function put(key, [x, y], rx, ry, angle = 0, rig = {}) {
+    if (x < 0 || x > 1 || y < 0 || y * aspect > 1 || rx < 0.004 || ry < 0.004 || rx > 1.5 || ry > 1.5) return;
     map[key] ??= [];
-    map[key].push({ x, y: y * aspect, rx, ry, angle });
+    map[key].push({ x, y: y * aspect, rx, ry, angle, rig: { key, ...rig } });
   }
   function facePoints(l, r, top, chin, eyes, nose, mouth) {
     const w = distance(l, r),
       h = distance(top, chin),
       a = level(l, r);
-    put("face", mix(top, chin), w * 0.9, h * 0.78, a);
-    put("jaw", mix(mix(l, r), chin, 0.66), w * 0.68, h * 0.36, a);
+    const outline = f
+      ? [
+          10, 109, 67, 103, 127, 234, 93, 132, 172, 136, 150, 176, 148, 152, 377, 400, 379, 365, 397, 361,
+          323, 454, 356, 332, 297, 338,
+        ]
+          .filter((i) => f[i])
+          .map((i) => at(f, i))
+      : [];
+    put("face", mix(top, chin), w * 0.9, h * 0.78, a, { outline });
+    put("jaw", mix(mix(l, r), chin, 0.66), w * 0.68, h * 0.36, a, { outline });
     put("nose", nose, w * 0.205, w * 0.205, a);
     put("lips", mouth, w * 0.3, w * 0.14, a);
     for (const e of eyes) put("eyes", e, w * 0.21, w * 0.155, a);
@@ -94,12 +101,23 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
   const torso = distance(s, hip),
     w = Math.max(distance(pt(11), pt(12)), torso * 0.48);
   const a = level(pt(11), pt(12));
-  put("shoulders", s, w * 1.13, w * 0.53, a);
+  const arms = [];
+  for (const side of [0, 1]) {
+    for (const [u, v] of [
+      [11, 13],
+      [13, 15],
+    ]) {
+      if (good(u + side, v + side)) arms.push([pt(u + side), pt(v + side)]);
+    }
+  }
+  const axis = good(23, 24) && torso > 0.01 ? [s, hip] : null;
+  const torsoRig = { axis, arms, span: w };
+  put("shoulders", s, w * 1.13, w * 0.53, a, { axis, span: w });
   if (good(23, 24)) {
     const hw = Math.max(distance(pt(23), pt(24)), w * 0.62);
-    put("chest", mix(s, hip, 0.28), w * 0.94, torso * 0.32, a);
-    put("waist", mix(s, hip, 0.62), Math.max(w * 0.84, hw), torso * 0.32, a);
-    put("hips", hip, Math.max(hw * 1.52, w * 0.95), torso * 0.39, level(pt(23), pt(24)));
+    put("chest", mix(s, hip, 0.28), w * 0.94, torso * 0.32, a, torsoRig);
+    put("waist", mix(s, hip, 0.62), Math.max(w * 0.84, hw), torso * 0.32, a, torsoRig);
+    put("hips", hip, Math.max(hw * 1.52, w * 0.95), torso * 0.39, level(pt(23), pt(24)), torsoRig);
   } else if (w < 0.88) {
     // Derive upper torso only when the projected center is in-frame.
     put("chest", [s[0] - Math.sin(a) * w * 0.42, s[1] + Math.cos(a) * w * 0.42], w * 0.87, w * 0.46, a);
@@ -113,7 +131,15 @@ export function locate({ face: f, pose: p }, aspect, maskAssist = false) {
       if (!good(from + side, to + side)) continue;
       const start = pt(from + side),
         end = pt(to + side);
-      put(key, mix(start, end, mid), w * rx, distance(start, end) * 0.69, tilt(start, end) - Math.PI / 2);
+      const other = 1 - side;
+      const neighbor = good(from + other, to + other) ? [pt(from + other), pt(to + other)] : null;
+      put(key, mix(start, end, mid), w * rx, distance(start, end) * 0.69, tilt(start, end) - Math.PI / 2, {
+        axis: [start, end],
+        limb: true,
+        mid,
+        neighbor,
+        span: w,
+      });
     }
   }
   return map;
@@ -139,6 +165,7 @@ export function regionsFor(key, shape, map) {
       : map[key] || [];
   return centers.map((c) => ({
     ...c,
+    radius,
     rx: (c.rx * radius) / 100,
     ry: (c.ry * radius) / 100,
     width,
