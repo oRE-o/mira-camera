@@ -1,4 +1,4 @@
-import { t } from "./locale.js?v=713";
+import { t } from "./locale.js?v=714";
 import { icon } from "./icons.js?v=7";
 
 export function androidFiles() {
@@ -16,7 +16,7 @@ function dataPart(blob) {
   });
 }
 let writing = false;
-export async function writeFile(bridge, file, extension, progress) {
+export async function writeFile(bridge, file, extension, progress, current = () => true) {
   if (writing || !file.size || file.size > 256 * 1024 * 1024) return false;
   writing = true;
   let began = false;
@@ -26,10 +26,12 @@ export async function writeFile(bridge, file, extension, progress) {
     const size = 192 * 1024;
     for (let i = 0; i < file.size; i += size) {
       const data = await dataPart(file.slice(i, i + size));
-      if (!bridge.append(data)) throw Error();
+      // A preset can be renamed, stripped of manual positions or dismissed
+      // while reading a chunk. Cancel the pending row before it is published.
+      if (!current() || !bridge.append(data)) throw Error();
       progress?.(Math.floor((100 * Math.min(file.size, i + size)) / file.size));
     }
-    if (!bridge.finish()) throw Error();
+    if (!current() || !bridge.finish()) throw Error();
     return true;
   } catch {
     if (began) bridge.cancel();

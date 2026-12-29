@@ -1,11 +1,15 @@
 import { safeName } from "./color.js?v=75";
-import { androidFiles } from "./export.js?v=713";
-import { t } from "./locale.js?v=713";
+import { androidFiles, writeFile } from "./export.js?v=714";
+import { t } from "./locale.js?v=714";
 import { linkFor } from "./presets.js?v=713";
 
 function asFile(item) {
   const name = "Mira-" + item.name.replace(/[^\p{L}\p{N} _-]/gu, "") + ".json";
   return new File([JSON.stringify(item, null, 2)], name, { type: "application/json" });
+}
+
+export function canSharePresetFile(bridge = androidFiles()) {
+  return !!(bridge?.sharePreset && bridge.savedTicket);
 }
 
 // The preview, saved preset and outbound files all use the same selection.
@@ -15,6 +19,10 @@ export function bindPresetEditor(editor, initial, { preview, save, download }) {
   const name = editor.querySelector("#setName");
   const include = editor.querySelector("#withShape");
   const status = editor.querySelector("#setAlert");
+  const bridge = androidFiles();
+  const nativeFile = canSharePresetFile(bridge);
+  const fileButtons = editor.querySelectorAll("#exportSet, #shareSet");
+  let savedTicket = null;
   const draft = () => ({ ...initial, shapes: include.checked ? initial.shapes : {} });
   let revision = 0;
   let usedLink = false;
@@ -25,6 +33,29 @@ export function bindPresetEditor(editor, initial, { preview, save, download }) {
     name.removeAttribute("aria-invalid");
     const hint = usedLink ? t("설정이 바뀌었어요. 링크를 다시 복사해 주세요.") : "";
     if (status.textContent !== hint) status.textContent = hint;
+  }
+
+  // Reopening the Android chooser for this exact selection reuses its saved
+  // JSON. Explicit file exports always create a fresh copy.
+  async function sendFile(item, share, current, report) {
+    if (!share || savedTicket === null || savedTicket !== bridge.savedTicket()) {
+      savedTicket = null;
+      for (const button of fileButtons) button.disabled = true;
+      try {
+        report("저장 중…");
+        const ok = await writeFile(bridge, asFile(item), "json", null, current);
+        if (!current()) return;
+        if (!ok) return report("저장에 실패했어요. 여유 공간을 확인해 주세요.");
+        savedTicket = bridge.savedTicket();
+      } finally {
+        for (const button of fileButtons) button.disabled = false;
+      }
+    }
+    if (share && !bridge.sharePreset(savedTicket)) {
+      savedTicket = null;
+      return report("공유할 수 없어요. Download/Mira에서 파일을 확인해 주세요.");
+    }
+    report("다운로드 폴더에 저장했어요.");
   }
 
   // A browser permission prompt can outlive this dialog. A late rejection
@@ -41,11 +72,12 @@ export function bindPresetEditor(editor, initial, { preview, save, download }) {
     }
     const item = { ...draft(), name: title };
     if (action === "keepSet") return save(item);
+    if (nativeFile && (action === "exportSet" || (action === "shareSet" && item.color.rgb)))
+      return sendFile(item, action === "shareSet", current, report);
     if (action === "exportSet") {
       const file = asFile(item);
       return download(file, file.name, report);
     }
-    const bridge = androidFiles();
     const base =
       location.protocol === "https:" && !bridge ? location.href : "https://ore-o.github.io/mira-camera/";
     const url = linkFor(item, base);
@@ -113,8 +145,12 @@ export function bindPresetEditor(editor, initial, { preview, save, download }) {
       status.textContent = t(err.message);
     }
   }
-  name.oninput = resetFeedback;
+  name.oninput = () => {
+    savedTicket = null;
+    resetFeedback();
+  };
   include.onchange = () => {
+    savedTicket = null;
     resetFeedback();
     refresh();
   };

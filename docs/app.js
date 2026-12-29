@@ -1,17 +1,17 @@
 import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
 import { drawGuide } from "./mesh-guide.js?v=713";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=713";
+import { androidFiles, bindCopy, showExport, writeFile } from "./export.js?v=714";
 import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=713";
-import { createLibrary } from "./library.js?v=713";
+import { t, lang } from "./locale.js?v=714";
+import { createLibrary } from "./library.js?v=714";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
 import { draw } from "./renderer.js?v=713";
 import { icon } from "./icons.js?v=7";
 
-import { bindPresetEditor } from "./preset-share.js?v=713";
+import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=714";
 import { createPresetStore } from "./preset-store.js?v=713";
-import { clipRecorder } from "./clip.js?v=713";
+import { clipRecorder } from "./clip.js?v=714";
 import { createTracker } from "./tracker.js?v=713";
 import { focus, personal, portraitLayers } from "./people.js?v=713";
 import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=713";
@@ -1772,6 +1772,9 @@ function openStudio(incoming = null) {
     let pinNote = pinned ? t("직접 지정한 위치는 포함돼요.") : "";
     if (hiddenPins && $("withShape").checked)
       pinNote = pinned ? t("화면에 보이는 지정 위치만 담아요.") : t("화면 밖의 보정은 제외돼요.");
+    const fileNote = canSharePresetFile()
+      ? t("공유하면 Download/Mira에 JSON 사본이 남아요.")
+      : t("CUBE가 포함되어 파일로만 공유할 수 있어요.");
     $("tagline").textContent = summary(item).join(" · ");
     $("shareNotice").textContent =
       (tracker.group
@@ -1783,7 +1786,7 @@ function openStudio(incoming = null) {
         : "") +
       t("사진과 자동 추적 좌표는 공유되지 않아요.") +
       (pinNote ? " " + pinNote : "") +
-      (item.color.rgb ? " " + t("CUBE가 포함되어 파일로만 공유할 수 있어요.") : "");
+      (item.color.rgb ? " " + fileNote : "");
     $("copySet").disabled = !!item.color.rgb;
     $("smallShot").hidden = !source;
     if (!source) return;

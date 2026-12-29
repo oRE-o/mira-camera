@@ -1,7 +1,10 @@
 """Smoke test on the disposable Actions emulator, never on a personal phone."""
 from pathlib import Path
+import base64
+import json
 import os
 import re
+import struct
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -63,6 +66,63 @@ def find(*names, tap=False, attempts=12, optional=False):
     print("Visible controls:",[r.get("text") or r.get("content-desc") for r in rows][:65])
     raise AssertionError(names)
 
+def check_chooser(kind):
+    # Only open and cancel the system chooser. Never select a recipient.
+    find("Share","공유","共有",tap=True)
+    for _ in range(10):
+        active=shell("dumpsys", "activity", "activities")
+        if any(("ChooserActivity" in line or "intentresolver" in line)
+               and ("ResumedActivity" in line or "topResumedActivity" in line)
+               for line in active.splitlines()):
+            break
+        time.sleep(1)
+    else:
+        screen("missing-chooser")
+        scan()
+        raise AssertionError("Android chooser did not open for "+kind)
+    print("Android",kind,"chooser opened")
+    shell("input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
+    find("Share","공유","共有")
+
+def check_preset_file():
+    # Seed the disposable device with a 33^3 identity LUT. This forces an
+    # actual multi-chunk file share instead of a text link.
+    item = json.loads(Path("docs/examples/knight.json").read_text())
+    item["shapes"]["waist"]["pin"] = [0.3, 0.6]
+    axis = [255 * i / 32 for i in range(33)]
+    table = b"".join(struct.pack("<fff",r,g,b) for b in axis for g in axis for r in axis)
+    item["color"] = {"size":33, "rgb":base64.b64encode(table).decode("ascii")}
+    fixture = Path("tmp/Mira-Grid.json")
+    fixture.write_text(json.dumps(item))
+    adb("push",str(fixture),"/sdcard/Download/"+fixture.name)
+    screen("09-tools")
+    find("Presets","프리셋","プリセット",tap=True)
+    screen("10-presets")
+    find("Import preset","프리셋 가져오기","プリセットを読み込む",tap=True)
+    screen("11-files")
+    if not find(fixture.name,fixture.stem,tap=True,attempts=2,optional=True):
+        find("Show roots",tap=True)
+        find("Downloads",tap=True)
+        screen("12-downloads")
+        find(fixture.name,fixture.stem,tap=True)
+    screen("13-cube")
+    find("Include reshaping","얼굴·체형 보정 포함","顔・体型補正を含む",tap=True)
+    check_chooser("CUBE JSON")
+    folder = "/sdcard/Download/Mira"
+    files = shell("ls",folder).splitlines()
+    assert len(files)==1 and re.fullmatch("Mira-[0-9]+[.]json",files[0]),files
+    data = adb("exec-out","cat",folder+"/"+files[0])
+    assert json.loads(data)=={**item, "shapes":{}}, "unexpected CUBE data or portrait settings"
+    listing = shell("content","query","--uri","content://media/external/downloads",
+                    "--projection","_display_name:is_pending:mime_type:relative_path")
+    row = next((line for line in listing.splitlines() if files[0] in line), "")
+    assert all(text in row for text in ("is_pending=0","application/json","Download/Mira")), listing[:500]
+    print("CUBE data matched with reshaping excluded",len(data),"bytes",row)
+    check_chooser("same JSON")
+    assert shell("ls",folder).splitlines()==files, "chooser retry saved a duplicate"
+    print("Reused the same JSON after cancellation")
+
 try:
     print(shell("am","start","-W","-n","io.github.oreo.mira/.MainActivity"))
     time.sleep(9)
@@ -94,21 +154,7 @@ try:
     row=next((line for line in listing.splitlines() if files[0] in line), "")
     assert all(text in row for text in ("is_pending=0", "image/jpeg", "Pictures/Mira")), listing[:500]
     print("Offline sample exported to MediaStore",len(data),"bytes",row)
-    # Verify the system chooser, then cancel. Never choose a recipient.
-    find("Share","공유","共有",tap=True)
-    for _ in range(10):
-        active=shell("dumpsys", "activity", "activities")
-        if any(("ChooserActivity" in line or "intentresolver" in line)
-               and ("ResumedActivity" in line or "topResumedActivity" in line)
-               for line in active.splitlines()):
-            break
-        time.sleep(1)
-    else:
-        raise AssertionError("Android chooser did not open")
-    print("Android image chooser opened")
-    shell("input","keyevent","KEYCODE_BACK")
-    time.sleep(2)
-    find("Share","공유","共有")
+    check_chooser("image")
     shell("input","keyevent","KEYCODE_BACK")
     time.sleep(1)
     find("Save","저장","保存")
@@ -135,6 +181,7 @@ try:
     find("Save","저장","保存")
     screen("08-imported")
     print("Opened the saved photo via the system document picker")
+    check_preset_file()
 except Exception:
     if shell("getprop","sys.boot_completed") != "1":
         print("Android emulator disconnected")

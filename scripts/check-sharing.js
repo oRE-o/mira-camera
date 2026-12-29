@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { readLink, parsePreset, makePreset } from "../docs/presets.js";
 import { parseCube } from "../docs/color.js";
+import { checkAndroidShare } from "./check-android-share.js";
 
 const base = process.env.MIRA_URL || "http://127.0.0.1:4173/";
 const browser = await chromium.launch({
@@ -211,6 +212,7 @@ try {
   await absent();
   assert.deepEqual(errors, []);
   console.log("CUBE JSON stays file-only, including unavailable and delayed Web Share");
+  await checkAndroidShare(browser, base, original);
 } finally {
   await browser.close();
 }

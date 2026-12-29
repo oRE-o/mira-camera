@@ -269,6 +269,8 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 화면 밖의 보정은 제외돼요.|Cropped-out edits are excluded.|画面外の補正は含まれません。
 화면에 보이는 지정 위치만 담아요.|Only visible manual pins are included.|画面内の手動指定位置だけが含まれます。
 CUBE가 포함되어 파일로만 공유할 수 있어요.|CUBE presets require file sharing.|CUBEを含む場合はファイルで共有します。
+공유하면 Download/Mira에 JSON 사본이 남아요.|Sharing saves a JSON copy in Download/Mira.|共有するとDownload/MiraにJSONが残ります。
+공유할 수 없어요. Download/Mira에서 파일을 확인해 주세요.|Can't share. Check the file in Download/Mira.|共有できません。Download/Miraのファイルをご確認ください。
 프리셋 링크|Preset link|プリセットのリンク
 설정이 바뀌었어요. 링크를 다시 복사해 주세요.|Settings changed. Copy the link again.|設定が変わりました。リンクをもう一度コピーしてください。
 프리셋 링크를 복사했어요.|Link copied.|リンクをコピーしました。
