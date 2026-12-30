@@ -1,4 +1,4 @@
-// Use only bundled samples in an isolated gallery. Never open the device picker.
+// Use only test fixtures in an isolated gallery. Never open the device picker.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { makePreset, starterPresets } from "../docs/presets.js";
@@ -49,11 +49,11 @@ try {
   // A failed file does not consume the request. The first successful apply
   // creates a draft and has its own undo step even on a never-edited photo.
   await p.goto(base + "?lang=ko&page=packs");
-  await click('[data-go="apply:pack4"]');
+  await click('[data-feature=pack4]');
   await p.setInputFiles("#photoFile", { name: "bad.jpg", mimeType: "image/jpeg", buffer: Buffer.from("bad") });
   await wait("#message.show");
   await checkSwitch(true, "다음 사진에 적용");
-  await p.setInputFiles("#photoFile", ["docs/assets/royal.webp", "docs/assets/rose.webp", "docs/assets/lilac.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/royal.webp", "tests/fixtures/rose.webp", "tests/fixtures/lilac.webp", "tests/fixtures/meadow.webp"]);
   await photo(0);
   await waist(-13);
   await click("#undo");
@@ -82,15 +82,15 @@ try {
   // Pinned positions always require a choice when continuing a preview.
   await click("#dock [data-go=mine]");
   await click("[data-feature=user0]");
-  await wait("[data-preset=user0][aria-pressed=true]");
-  await click("#pickAgain");
+  await checkSwitch(true, "보정 위치까지 다음 사진에 적용");
+  await toggle.click();
   await checkSwitch(false, "보정 위치까지 다음 사진에 적용");
   assert.equal(await toggle.locator("b").textContent(), pinned.name);
   await photo(1);
   await waist(0);
   await leave();
   await click("#dock [data-go=mine]");
-  await click('[data-go="apply:user0"]');
+  await click('[data-feature=user0]');
   await checkSwitch(true, "보정 위치까지 다음 사진에 적용");
   await photo(1);
   await waist(-41, true);
@@ -104,12 +104,14 @@ try {
   await waist(-35);
   await leave();
 
-  // A sample preview can continue on a new photo but cannot replace a draft.
+  // A preset starts on a user-selected photo. Moving on must protect existing edits.
   await click("#dock [data-go=packs]");
   await click("[data-feature=pack4]");
+  await checkSwitch(true, "다음 사진에 적용");
+  await photo(3);
   await wait("[data-preset=pack4][aria-pressed=true]");
   await click("#pickAgain");
-  await checkSwitch(true, "새 사진에만 적용");
+  await checkSwitch(false, "다음 사진에 적용");
   await photo(0);
   await waist(-35);
   await click("#pickAgain");

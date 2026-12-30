@@ -38,10 +38,14 @@ export function eyeProfile(f, aspect, center, angle, headWidth) {
         distance(center, iris) > headWidth * 0.092 || distance(horizontal, vertical) > radius * 0.6) continue;
     const dx = iris[0] - center[0], dy = iris[1] - center[1];
     const gap = distance(p(upper), p(lower));
+    const rim = start === 469
+      ? [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246]
+      : [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398];
     return {
       x: dx * co + dy * sn,
       y: dy * co - dx * sn,
       radius,
+      lid: rim.every((i) => finite(f, i)) ? rim.map(p) : undefined,
       openness: Math.min(1, gap / (1.1 * radius)),
     };
   }

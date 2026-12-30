@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // Uses only bundled demonstration assets. No user gallery or camera required.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -69,6 +70,7 @@ try {
     return data;
   };
   await p.goto(base + "?try=mesh&lang=ko");
+  await chooseFile(p, "royal");
   await ready();
   assert.equal(await p.getAttribute("#meshView", "aria-pressed"), "true");
   await shot("mesh");
@@ -126,6 +128,7 @@ try {
   ]) {
     await p.setViewportSize({ width: 320, height: 568 });
     await p.goto(base + "?try=mesh&lang=" + lang);
+    await chooseFile(p, "royal");
     await ready();
     assert.equal(await p.innerText("#holdLabel"), label);
     await click("#holdSpot");

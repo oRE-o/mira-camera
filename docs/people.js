@@ -1,6 +1,6 @@
 // Session-local numbering. Nothing here is written to presets, files or storage.
-import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=801";
-import { matchEyes } from "./eyes.js?v=801";
+import { armThreshold, bodyFrame, locate, protectsLimb } from "./regions.js?v=900";
+import { matchEyes } from "./eyes.js?v=900";
 const noAssist = () => false;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -219,8 +219,8 @@ export function projectPerson(person, aspect, ratio, mirror, maskAssist = false)
 // The screen edits the active person's controls. Park all other controls in
 // the same undo snapshot, outside the preset's explicit export allowlist.
 export function personal(state) {
-  const { shapes, soft, glow, blush, glitter, pack, maskAssist } = state;
-  return { shapes, soft, glow, blush, glitter, pack, ...(maskAssist === undefined ? {} : { maskAssist }) };
+  const { shapes, soft, glow, blush, glitter, pack, maskAssist, iris = 0, lens = "frost" } = state;
+  return { shapes, soft, glow, blush, glitter, pack, iris, lens, ...(maskAssist === undefined ? {} : { maskAssist }) };
 }
 export function focus(state, id) {
   if (state.target === id) return;
@@ -234,6 +234,7 @@ export function focus(state, id) {
       glow: 0,
       blush: 0,
       glitter: 0,
+      iris: 0, lens: "frost",
       pack: null,
     },
   );

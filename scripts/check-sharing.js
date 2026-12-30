@@ -1,8 +1,9 @@
+import { chooseFile } from "./fixtures.js";
 // Isolated profile. Never invoke a real share sheet, clipboard or camera.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
-import { readLink, parsePreset, makePreset } from "../docs/presets.js";
+import { linkFor, readLink, parsePreset, makePreset } from "../docs/presets.js";
 import { parseCube } from "../docs/color.js";
 import { checkAndroidShare } from "./check-android-share.js";
 
@@ -74,6 +75,7 @@ try {
   };
 
   await p.goto(base + "?try=mesh&lang=ko");
+  await chooseFile(p, "royal");
   await p.waitForSelector('#bgProtect[data-status="ready"]');
   await p.waitForSelector("#meshView");
   await tap("meshView");
@@ -111,22 +113,13 @@ try {
   assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem("mira.presets"))[0]), stripped);
   console.log("Manual position, preview, fallback link, file, Web Share and saved selection agree");
 
-  // Let a preset arrive before the first bundled image has decoded.
-  const gate = Promise.withResolvers();
-  await p.route(
-    "**/assets/rose.webp",
-    async (route) => {
-      await gate.promise;
-      await route.continue();
-    },
-    { times: 1 },
-  );
-  await p.goto(base + "?try=edit", { waitUntil: "domcontentloaded" });
-  await load(original);
+  // No source image is decoded when the app receives a preset link.
+  await p.goto(linkFor(original, base), { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#presetEditor");
   assert.ok(await p.isHidden("#smallShot"));
   await tap("withShape");
-  gate.resolve();
-  await p.waitForSelector("#smallShot");
+  assert.ok(await p.isHidden("#smallShot"));
+  assert.equal(await p.locator("#libraryApp img").count(), 0);
   assert.equal(await p.innerText("#setAlert"), "");
   assert.equal(await p.innerText("#tagline"), "색감");
   await tap("close");
@@ -137,6 +130,7 @@ try {
     ["ko", "프리셋 링크"],
   ]) {
     await p.goto(base + "?try=edit&lang=" + lang);
+    await chooseFile(p, "rose");
     await p.waitForSelector("body[data-sample] [data-key=a0]", { state: "attached" });
     await load(original);
     await tap("copySet");

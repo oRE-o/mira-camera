@@ -34,7 +34,8 @@ with zipfile.ZipFile(root/'base.apk','a',zipfile.ZIP_DEFLATED) as apk:
     apk.write(root/'dex/classes.dex','classes.dex')
     items=set(apk.namelist())
     assert not any(i.startswith(('assets/shots/','assets/tmp/')) for i in items)
-    for entry in ['index.html','app.js','assets/masked.webp','vendor/mediapipe/face.task',
+    assert not any(i.endswith('.webp') for i in items), "unexpected photo in APK"
+    for entry in ['index.html','app.js','assets/icon.svg','lut.js','effect.worker.js','vendor/fzstd/index.js','vendor/mediapipe/face.task',
                   'vendor/mediapipe/pose.task','vendor/mediapipe/lite.task',
                   'vendor/mediapipe/selfie.tflite','vendor/mediapipe/vision_wasm_internal.wasm']:
         assert 'assets/'+entry in items, entry

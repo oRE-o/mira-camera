@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // Only local test doubles receive files. The emulator check opens and cancels
 // the Android chooser without selecting a recipient.
 import assert from "node:assert/strict";
@@ -53,6 +54,7 @@ export async function checkMediaExport(setup, base) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
+    if (url.pathname.endsWith(".webp")) return route.fallback();
     const source = new URL(url.pathname.slice(1) + url.search, base);
     return route.fetch({ url: source.href }).then((response) => route.fulfill({ response }));
   });
@@ -86,8 +88,9 @@ export async function checkMediaExport(setup, base) {
   });
   const tap = (id) => page.locator("#" + id).tap();
   await page.goto(origin + "/index.html?try=camera&lang=ja");
+  await chooseFile(page, "rose");
   await page.waitForSelector(".look");
-  await tap("live");
+  await page.locator("[data-mode=camera]").tap();
   await page.waitForSelector("#liveTools");
   await tap("clip");
   await page.waitForSelector("body.recording");

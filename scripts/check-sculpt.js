@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // Only the bundled synthetic demos. No uploads, camera permissions or personal photos.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -60,6 +61,7 @@ try {
     await settle();
   };
   await p.goto(base + "?try=eyes&lang=ko");
+  await chooseFile(p, "rose");
   await ready();
   await clean();
   assert.equal(await area(), "false");
@@ -113,6 +115,8 @@ try {
   const next = await makePage();
   await next.goto(base + "?try=eyes&lang=en" + new URL(linkFor(item, base)).hash);
   await next.click("#keepSet");
+  await next.waitForSelector(".nextPreset");
+  await chooseFile(next);
   await next.click("button[data-tool=body]");
   await next.click("[data-region=eyes]");
   await ready(next);
@@ -148,6 +152,7 @@ try {
   await clean();
   assert.equal(await area(), "false");
   await p.goto(base + "?try=duo&lang=ko");
+  await chooseFile(p, "duo");
   await p.waitForSelector('#portraits [data-person="2"]');
   await tap("[data-tool=body]");
   await tap("[data-region=eyes]");
@@ -170,6 +175,7 @@ try {
   ]) {
     await p.setViewportSize({ width, height });
     await p.goto(base + "?try=eyes&lang=" + lang);
+    await chooseFile(p, "rose");
     await ready();
     await clean();
     for (const [k, label] of Object.entries(controls.eyes)) {

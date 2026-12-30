@@ -1,4 +1,4 @@
-import { sculpt } from "./sculpt.js?v=801";
+import { sculpt } from "./sculpt.js?v=900";
 import { tileSampler } from "./resample.js?v=72";
 // A cage is local to one projected feature. Source positions (x,y) and
 // deformed positions (u,v) are in pixels, including for non-square crops.

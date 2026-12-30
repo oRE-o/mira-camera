@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // Exercise actual Chrome touch events with a bundled photo and no camera permissions.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -49,7 +50,7 @@ try {
 
   await p.goto(base + "?lang=ko");
   await tap("[data-fast=face]");
-  await p.setInputFiles("#photoFile", "docs/assets/masked.webp");
+  await p.setInputFiles("#photoFile", "tests/fixtures/masked.webp");
   await p.waitForSelector('body[data-sample="-1"] #bgProtect[data-status=ready]');
   await tap("[data-tool=filters]");
   assert.equal(await value("strength"), "0");
@@ -147,6 +148,7 @@ try {
   for (const [width,height,lang] of [[320,568,"ja"],[568,320,"en"],[768,1024,"ko"]]) {
     await p.setViewportSize({ width, height });
     await p.goto(base + "?try=duo&lang=" + lang);
+    await chooseFile(p, "duo");
     await tap("[data-tool=body]");
     await p.waitForSelector("#portraits [data-person='2']");
     await tap("[data-region=eyes]");
@@ -171,6 +173,7 @@ try {
     await route.continue();
   });
   await p.goto(base + "?try=eyes&detail=1&lang=ko");
+  await chooseFile(p, "rose");
   await p.waitForSelector("#frame.detail");
   await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
   await set("tilt", 12);

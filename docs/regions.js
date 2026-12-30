@@ -1,5 +1,5 @@
-import { hasDetail } from "./sculpt.js?v=801";
-import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=801";
+import { hasDetail } from "./sculpt.js?v=900";
+import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=900";
 
 // Centers use frame fractions. Both radii use fractions of frame width.
 // The axes follow the line of the eyes, shoulders or the individual limb.

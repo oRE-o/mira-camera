@@ -20,7 +20,6 @@ export const builtins = [
   group,
   values,
   id: "l" + i,
-  cover: i < 9 ? "look" + i : ["lilac", "royal", "nocturne"][i - 9],
 }));
 
 export function safeName(value) {
@@ -144,11 +143,16 @@ function channel(d, a, u, v, dx, dy, dz) {
     dy * (d[a + v + u] * (1 - dx) + d[a + v + u + 3] * dx);
   return low * (1 - dz) + high * dz;
 }
-export function sample({ table: d, size: n }, r, g, b, out) {
+function blueLevel(value, n, sampling) {
+  if (sampling === "step") return Math.floor(value * (n - 1) / 255);
+  if (sampling === "spark") return Math.floor(value * n / 256);
+  return value * ((n - 1) / 255);
+}
+export function sample({ table: d, size: n, sampling }, r, g, b, out) {
   const step = (n - 1) / 255,
     x = r * step,
     y = g * step,
-    z = b * step;
+    z = blueLevel(b, n, sampling);
   const i = Math.min(n - 2, x | 0),
     j = Math.min(n - 2, y | 0),
     k = Math.min(n - 2, z | 0);
@@ -166,18 +170,22 @@ export function sample({ table: d, size: n }, r, g, b, out) {
 // lattice size, never on the image or even the values in the current LUT.
 // Keep the fractions in double precision like the general sample() above.
 let lastAxis;
-function cubeAxis(size) {
-  if (lastAxis?.size === size) return lastAxis;
+function cubeAxis(size, sampling) {
+  if (lastAxis?.size === size && lastAxis.sampling === sampling) return lastAxis;
   const step = (size - 1) / 255;
   const cell = new Uint8Array(256);
   const weight = new Float64Array(256);
+  const blue = new Uint8Array(256), blueWeight = new Float64Array(256);
   for (let value = 0; value < 256; value++) {
     const x = value * step;
     cell[value] = Math.min(size - 2, x | 0);
     weight[value] = x - cell[value];
+    const z = blueLevel(value, size, sampling);
+    blue[value] = Math.min(size - 2, z | 0);
+    blueWeight[value] = z - blue[value];
   }
   const row = size * 3;
-  lastAxis = { size, cell, weight, row, plane: row * size };
+  lastAxis = { size, sampling, cell, weight, blue, blueWeight, row, plane: row * size };
   return lastAxis;
 }
 
@@ -200,7 +208,10 @@ export function recolor(d, look, intensity, adjust = blank, glow = 0) {
   if (!t && !changes && !light) return;
   const [yr, yg, yb, k, br, bg, bb] = matrix(values);
   const [ar, ag, ab, gain, red, green, blue] = matrix(adjust);
-  const grid = cube && t ? cubeAxis(look.size) : null;
+  const grid = cube && t ? cubeAxis(look.size, look.sampling) : null;
+  // Fade the scene's separate brightness correction down with its slider
+  // below the authored intensity. Zero always returns the original.
+  const offset = look.offset ? look.offset * 0.255 * Math.min(1, intensity / look.strength) : 0;
 
   const axis = d.BYTES_PER_ELEMENT === 1 ? grid : null;
   const fractional = grid && !axis ? [] : null;
@@ -211,10 +222,10 @@ export function recolor(d, look, intensity, adjust = blank, glow = 0) {
     if (t) {
       if (axis) {
         const { cell, weight, row, plane } = axis;
-        const a = 3 * cell[r] + row * cell[g] + plane * cell[b];
+        const a = 3 * cell[r] + row * cell[g] + plane * axis.blue[b];
         const dx = weight[r],
           dy = weight[g],
-          dz = weight[b];
+          dz = axis.blueWeight[b];
         r += (channel(cube, a, row, plane, dx, dy, dz) - r) * t;
         g += (channel(cube, a + 1, row, plane, dx, dy, dz) - g) * t;
         b += (channel(cube, a + 2, row, plane, dx, dy, dz) - b) * t;
@@ -229,6 +240,11 @@ export function recolor(d, look, intensity, adjust = blank, glow = 0) {
         g += (clamp(y + k * g + bg) - g) * t;
         b += (clamp(y + k * b + bb) - b) * t;
       }
+    }
+    if (offset) {
+      r = clamp(r + offset);
+      g = clamp(g + offset);
+      b = clamp(b + offset);
     }
     // The first clamp precedes mixing. A second clamp precedes glow.
     // Combining the two matrices would change clipped highlights.

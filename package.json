@@ -1,6 +1,6 @@
 {
   "name": "mira-camera",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -13,6 +13,7 @@
     "check:people": "node scripts/check-people.js",
     "check:camera": "node scripts/check-camera.js",
     "check:ui": "node scripts/check-ui.js",
+    "check:imports": "node scripts/check-imports.js",
     "check:detail": "node scripts/check-detail.js",
     "check:sculpt": "node scripts/check-sculpt.js",
     "check:smart": "node scripts/check-smart.js",

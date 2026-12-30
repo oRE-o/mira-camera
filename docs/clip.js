@@ -1,5 +1,5 @@
 import { withWebmDuration } from "./webm.js?v=718";
-import { t } from "./locale.js?v=801";
+import { t } from "./locale.js?v=900";
 
 // Let the browser choose its own AVC profile before switching containers.
 // A bare video/mp4 request can select VP9 instead of H.264.

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fff6fb">
 <meta name="description" content="미라에서 촬영하고, 보정하고, 나만의 색을 공유해 보세요. 오픈소스 셀카 카메라와 필터 랩.">
-<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="app.css?v=801">
-<link rel="stylesheet" href="studio.css?v=801"><link rel="stylesheet" href="library.css?v=710">
+<link rel="icon" href="assets/icon.svg"><link rel="stylesheet" href="app.css?v=900">
+<link rel="stylesheet" href="studio.css?v=900"><link rel="stylesheet" href="library.css?v=900">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,6 +29,10 @@
     <button id="save" class="pink">저장</button>
   </div>
 </header>
+<div id="cameraGate">
+  <button id="startCamera" data-icon="camera">카메라 켜기</button>
+  <button id="choosePhoto" data-icon="gallery">사진 열기</button>
+</div>
 <main>
   <nav id="tools" aria-label="편집 도구">
     <button data-tool="filters" data-icon="filters">필터</button>
@@ -81,8 +85,9 @@
 </div>
 <video muted playsinline hidden id="video"></video>
 <input id="photoFile" multiple type="file" accept="image/*" hidden>
-<input id="lookFile" type="file" accept=".cube,.json,application/json,text/plain" hidden>
+<input id="lensFile" type="file" accept=".png,image/png,.zst,application/zstd" hidden>
+<input id="lookFile" type="file" multiple accept=".png,.jpg,.jpeg,.cube,.json,.zst,image/png,image/jpeg,application/json,text/plain,application/zstd" hidden>
 <div id="message" role="status"></div>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" data-icon="close" title="닫기"></button></div><div id="content"></div></dialog>
-<script type="module" src="app.js?v=801"></script>
+<script type="module" src="app.js?v=900"></script>
 </body></html>

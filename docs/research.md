@@ -48,10 +48,32 @@
 2. **눈가의 별 스티커와 짙은 라인.** 피부를 부드럽게 한 뒤 라이너 끝과 장식이 지워지는지 원본을 번갈아 본다. 인식 실패 시 수동 선택 경로를 남긴다.
 3. **전신과 소품.** 세로 줄무늬 벽 앞에서 검집, 계단, 재킷 끝이 휘는지 확인한다. 체형 보정은 사용자가 명시적으로 켜고, 같은 룩을 다른 사람에게 적용할 때는 빼 둔다.
 4. **두 사람과 가림.** 얼굴이 교차할 때 효과가 다른 사람에게 옮겨가면 추적을 중지해야 한다. 대상 선택과 추적은 후속 실험이다.
-5. **낮은 조도와 느린 통신.** 권한을 거절하거나 카메라를 쓸 수 없을 때 샘플이나 파일 열기로 바로 이어지는지 시험한다.
+5. **낮은 조도와 느린 통신.** 권한을 거절하거나 카메라를 쓸 수 없을 때 기기 사진 열기로 바로 이어지는지 시험한다.
 
 ## 5. 기술 결정에 주는 단서
 
 브라우저에서 [카메라 스트림을 여는 API](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)는 보안 컨텍스트와 사용자 허가가 필요하다. 일반 HTTP로 공유하는 페이지에도 사진 선택 경로를 둔다. [MediaPipe 얼굴 기준점 안내](https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web)는 후속 추적 실험의 출발점이다. 모바일에서 가발·렌즈·가림이 섞인 정확도와 발열은 따로 측정해야 한다.
 
 첫 데모의 판단 기준은 ‘내 사진을 고르고, 원하는 색을 입히고, 한 번 되돌리고, 사본 한 장을 꺼낼 수 있는가’다. 이후에 제작자가 건넨 파일을 다른 기기에서 같은 색으로 열 수 있는지 확인한다.
+
+## 실제로 내려받아 본 효과
+<a id="external-effects"></a>
+
+2026년 12월 30일에 확인한 기록이다. TikTok은 [공개 효과 정보](https://www.tiktok.com/api/effect/detail/?aid=1988&sticker_ids=2420270134,14519854,3390122645)의 `user_count` 값과 파일 크기를 대조했다. 인스타그램은 [제작자가 공개한 Spark AR 프로젝트와 통계](https://github.com/juanmv94/Spark-AR/tree/3064aaaa132278ad1faa043d64e885fbbbbc4336)의 열기 횟수를 사용했다. 서로 다른 지표이므로 두 플랫폼의 순위로 비교하지 않는다. 현재 한국 인기 순위도 이 숫자에서 추론할 수 없다.
+
+|효과|기록한 수치|미라에서 확인한 부분|
+|---|---|---|
+|[BOY II](https://www.tiktok.com/effect/BOY-II-2420270134)|20,823,917|536,589바이트의 패키지에서 실제 장면이 가리키는 JPEG 색상표를 읽었다. 강도 30%, 밝기 −0.02.|
+|[Makeup Lush](https://www.tiktok.com/effect/Makeup-Lush-3390122645)|9,127,257|색상표와 원래 강도 35%를 읽고, 같은 패키지의 갈색 렌즈를 뷰티에서 별도로 선택했다.|
+|[Bold Glamour](https://www.tiktok.com/effect/Bold-Glamour-14519854)|306,841,677|97,574바이트 원본을 받았다. 외부 얼굴 모델과 스크립트에 의존하며 호환되는 색상표가 없다. 미라에서 적용되지 않는지 확인했다.|
+|[ColorEyes](https://github.com/juanmv94/Spark-AR/tree/main/Instagram/ColorEyes)|135,091|고양이 눈, 하트 등 PNG 렌즈 8종을 읽고 눈꺼풀 안쪽에 그렸다.|
+|[LUTcollection](https://github.com/juanmv94/Spark-AR/tree/main/Instagram/LUTcollection)|3,980|Candle Light, Foggy Night, Teal Orange, Vintage 표를 읽고 해당 셰이더의 파란색 단계 선택법을 확인했다.|
+|[Noise](https://github.com/juanmv94/Spark-AR/tree/main/Instagram/Noise), Puzzle, EmotiveEyes, Sparkles, CuteMakeup|Noise 열기 16,084,593회|프로젝트 구조와 리소스를 확인했다. 기존 앱의 스크립트는 실행하지 않았다.|
+
+[TikTok 주간 인기 제작자 페이지](https://effecthouse.tiktok.com/top-creators)에 노출된 효과도 따로 살펴봤다. 이 페이지는 제작자 순위를 집계한다. 개별 효과의 국내 순위는 알 수 없다. [두 원본 패키지](https://www.tiktok.com/api/effect/detail/?aid=1988&sticker_ids=2166378107,2513426802)를 실제로 읽어 보니 Don’t Blink Tung Sahur는 깜빡임 게임이고 Cap & Sunglasses for PET는 동물 얼굴에 3D 물체를 얹는다. 둘 다 지원하는 색상표와 렌즈가 없어 가져오기를 중단하는지 검사했다.
+
+**색이 맞는지 확인한 방법.** 실제 패키지의 표 2개, Instagram 프로젝트의 표 4개, [TikTok Effect House 제작용 표](https://effecthouse.tiktok.com/learn/guides/workspace/assets/downloadable-assets/filter) 23개를 구분했다. 사진 네 장과 세 가지 강도를 조합한 348가지 화면에서 20,311,542개의 RGB 채널 값을 독립적인 표 조회 계산과 대조했다. 8비트 기준 최대 차이는 1이었다. 원본 앱 전체 렌더링과의 오차를 측정한 결과로 해석하면 안 된다.
+
+**렌즈와 피부.** 렌즈 아홉 개를 눈이 보이는 사진 세 장과 등이 보이는 사진 한 장에 사용했다. 얼굴을 인식하지 못한 뒷모습에서는 픽셀 변화가 없었다. 눈꺼풀 테두리로 렌즈를 잘라낸 후 사진과 함께 메쉬를 변형한다. 피부는 얼굴 내부에서만 주변 밝기 분산으로 평활화 강도를 조절하고 눈·입술과 다른 인물을 보호한다. 별도의 TikTok 전용 신경망을 번들로 제공하지 않는다.
+
+**파일 처리.** 미라는 원본 패키지의 명령을 실행하지 않는다. 웹 워커가 제한된 크기의 압축 프레임을 읽고 장면에서 참조한 자산을 찾는다. 장면이 모호하거나 지원하는 자산이 없으면 적용하지 않는다. 원본 패키지와 테스트용 실제 사진은 공개 저장소나 앱에 넣지 않았다. [직접 열어 보는 방법](format.html#s0)

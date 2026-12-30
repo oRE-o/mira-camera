@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // All images are generated samples in the repo. No real camera access.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -54,9 +55,12 @@ try {
   await click("[data-do=theme]");
   await click("[data-theme-id=system]");
   await wait('html[data-theme="dark"]');
-  await click(".launchPads [data-go=gallery]");
+  await click("#dock [data-go=gallery]");
   await shot("gallery-dark");
-  await click("[data-pick='6']");
+  await chooseFile(p,"masked");
+  await click("button[data-tool=body]");
+  await click("[data-region=face]");
+  await click("#maskAssist");
   await wait("#bgProtect[data-status=ready]");
   await p.waitForSelector("#regions i", { state: "attached" });
   assert.equal(await p.getAttribute("#maskAssist", "aria-pressed"), "true");
@@ -160,6 +164,7 @@ try {
   ]) {
     await p.setViewportSize({ width: w, height: h });
     await p.goto(base + "?try=mask&lang=" + code);
+    await chooseFile(p, "masked");
     await wait("#bgProtect[data-status=ready]");
     await settle();
     const inside = await p.locator(".smartBar").evaluate((el) => {
@@ -176,6 +181,7 @@ try {
   const recovery = await browser.newPage({ locale: "ko-KR", viewport: { width: 390, height: 844 } });
   await recovery.context().route("**/face.task", (r) => r.abort());
   await recovery.goto(base + "?try=mask");
+  await chooseFile(recovery, "masked");
   await recovery.waitForSelector("#bgProtect[data-status=ready]");
   await recovery.waitForSelector("#regions i", { state: "attached" });
   assert.equal(await recovery.innerText("#tracking"), "자동 감지");

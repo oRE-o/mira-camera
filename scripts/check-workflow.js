@@ -1,4 +1,5 @@
-// Tests use bundled samples and an isolated profile, never a personal gallery.
+import { testMedia } from "./fixtures.js";
+// Tests use test fixtures and an isolated profile, never a personal gallery.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
@@ -41,6 +42,7 @@ try {
     await p.waitForTimeout(230);
     await p.screenshot({ path: "tmp/qa/" + n + ".jpg", quality: 90 });
   };
+  await testMedia(p);
   await p.goto(base + "?lang=ko&page=gallery");
   const broken = { name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("bad") };
   await p.setInputFiles("#photoFile", broken);
@@ -48,7 +50,7 @@ try {
   assert.match(await p.innerText("#message"), /열 수 없어요/);
   assert.equal(await p.locator("[data-local]").count(), 0);
   assert.equal(await p.locator("body").getAttribute("data-page"), "gallery");
-  await p.setInputFiles("#photoFile", ["docs/assets/masked.webp", "docs/assets/duo.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/masked.webp", "tests/fixtures/duo.webp"]);
   await photo(0);
   await tab("adjust");
   await set("a0", 14);
@@ -109,7 +111,7 @@ try {
   assert.equal(await p.locator("[data-local]").count(), 0);
   assert.equal(await p.locator(".draftMark").count(), 0);
   // A preset can hide per-person settings behind its color ID.
-  await p.setInputFiles("#photoFile", ["docs/assets/royal.webp", "docs/assets/rose.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/royal.webp", "tests/fixtures/rose.webp"]);
   await photo(0);
   await tab("mix");
   await click('[data-preset="pack4"]');
@@ -131,7 +133,7 @@ try {
   assert.equal(await p.locator('.mixCard[aria-pressed="true"]').count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
-    const { writeFile } = await import("./export.js?v=801");
+    const { writeFile } = await import("./export.js?v=900");
     const calls = [];
     const sink = {
       begin: (ext, n) => {

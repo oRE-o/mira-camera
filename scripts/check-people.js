@@ -1,3 +1,4 @@
+import { testMedia, chooseFile } from "./fixtures.js";
 // Browser integration with synthetic group samples only. Never open a hardware camera.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -103,9 +104,12 @@ try {
     },
     { times: 1 },
   );
+  await testMedia(p);
   await p.goto(base + "?try=duo");
+  await chooseFile(p, "duo");
   await active(1);
   await p.waitForSelector(sel(2));
+  await set("blush", 48);
   await shot("duo");
   const before = await pixels();
   await click(sel(2));
@@ -286,6 +290,7 @@ try {
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(base + "?try=duo");
+  await chooseFile(p, "duo");
   await active(1);
   await click("[data-mode=camera]");
   await tab("beauty");

@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // Serve the editor from its offline Android origin. This is a bridge double,
 // not a system share sheet. The real chooser is covered in emulator-test.py.
 import assert from "node:assert/strict";
@@ -92,6 +93,7 @@ export async function checkAndroidShare(browser, base, original) {
     table: Float32Array.from({ length: 33 ** 3 * 3 }, (_, i) => i % 256),
   });
   await p.goto(origin + "/index.html?try=edit&lang=ko");
+  await chooseFile(p, "rose");
   await p.waitForSelector("body[data-sample]");
   await open(original);
   await share();

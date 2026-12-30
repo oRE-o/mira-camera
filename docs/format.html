@@ -1,7 +1,51 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>필터 파일을 여는 법 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=715"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" aria-current="page">필터 규격</a><a href="mesh.html" >메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.8 &nbsp; &nbsp; 필터 규격</small><h1>필터 파일을 여는 법</h1>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>필터 파일을 여는 법 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=900"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" aria-current="page">필터 규격</a><a href="mesh.html" >메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.9 &nbsp; &nbsp; 필터 규격</small><h1>필터 파일을 여는 법</h1>
 <p>여러 보정은 프리셋에서 함께 저장한다. 색만 내보낼 때는 필터 랩에서 JSON 또는 CUBE를 고른다. 파일은 프리셋이나 필터 오른쪽 위의 위쪽 화살표에서 연다.</p>
-</div><div class="art"><img alt="" src="assets/look5.webp"><img alt="" src="assets/look6.webp"><img alt="" src="assets/look4.webp"></div></div><div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">전체 프리셋 · v2</a><a href="#s1">미라 JSON · v1</a><a href="#s2">계산 기준</a><a href="#s3">3D CUBE · 지원 범위</a></div></aside><article><section id="s0"><h2>전체 프리셋 · v2</h2>
-<p><a href="index.html?try=face">체리 스타 얼굴 효과</a> · <a href="index.html?try=body">밤의 기사 체형 보정</a> · <a href="examples/knight.json">예제 프리셋 JSON</a></p>
+</div><div class="art"><img alt="" src="shots/collection.jpg"><img alt="" src="shots/home.jpg"><img alt="" src="shots/dark.jpg"></div></div><div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">내 필터와 컬러 렌즈 가져오기</a><a href="#s1">전체 프리셋 · v2</a><a href="#s2">미라 JSON · v1</a><a href="#s3">계산 기준</a><a href="#s4">3D CUBE · 지원 범위</a><a href="#s5">0.9에서 추가한 선택 필드</a></div></aside><article><section id="s0"><h2>내 필터와 컬러 렌즈 가져오기</h2>
+<p><a href="index.html?try=filters">사진 열기</a>에서 내 사진을 고른다. 필터 오른쪽 위 **↑**에서 파일을 선택한다. 여러 개를 한꺼번에 고르면 첫 번째로 읽을 수 있는 색을 적용한다. 강도를 0으로 내리면 해당 색 변환이 사라진다. 다른 보정값은 유지된다.</p>
+<table>
+<thead>
+<tr>
+<th>받은 파일</th>
+<th>어디서 여나</th>
+<th>편집할 수 있는 부분</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>색상표 PNG·JPG</td>
+<td>필터 → ↑</td>
+<td>색과 강도. 512×512의 8×8 타일, 한 축 16·32·64칸의 타일 또는 스트립을 읽는다.</td>
+</tr>
+<tr>
+<td>3D CUBE</td>
+<td>필터 → ↑</td>
+<td>빨강 우선 RGB 색상표와 강도. 한 축 2–65칸.</td>
+</tr>
+<tr>
+<td>TikTok 효과 .tar.zst</td>
+<td>필터 → ↑</td>
+<td>일부 FilterV2 장면에서 연결된 단일 색상표와 강도, 밝기를 읽는다. 압축을 풀지 않고 파일을 고른다. 첫 번째 파일에 호환되는 렌즈가 있으면 하트 옆에 나타난다. 눌러 켜고, 한 번 더 눌러 끈다.</td>
+</tr>
+<tr>
+<td>렌즈 PNG</td>
+<td>뷰티 → 컬러 렌즈 → ＋</td>
+<td>한쪽 눈을 위한 정사각형 투명 그림을 양쪽 홍채에 적용한다. 한 변 32–1024픽셀.</td>
+</tr>
+<tr>
+<td>EyeColor가 있는 .tar.zst</td>
+<td>뷰티 → 컬러 렌즈 → ＋</td>
+<td>연결된 단일 PNG 렌즈를 읽는다. 색상표와 따로 적용한다.</td>
+</tr>
+<tr>
+<td>미라 JSON</td>
+<td>필터 또는 프리셋 → ↑</td>
+<td>v1은 색 설정, v2는 인물별 보정과 효과를 함께 저장한다. 한 번에 한 개씩 연다.</td>
+</tr>
+</tbody></table>
+<p><strong>어떤 읽기 방식을 고를까?</strong> 보통은 3D LUT로 시작한다. 색상표를 가져오면 상단에서 방식을 바꿀 수 있다. 3D LUT는 이웃 8개 색을 함께 섞는다. TikTok은 확인한 FilterV2 장면처럼 파랑 값에 63을 곱해 내림한 한 장에서 나머지 색을 섞는다. Spark AR은 확인한 제작자의 64칸 셰이더처럼 8비트 파랑 값을 4로 나누어 내림한다. 두 방식은 해당 제작 방식에 맞춘 선택지다.</p>
+<p><strong>기기에 남는 것.</strong> 외부 색상표는 브라우저의 IndexedDB에 최대 32 MiB까지 저장한다. 내 필터에서 선택한 뒤 휴지통을 누르면 지울 수 있다. 저장이 차단되면 현재 탭에만 유지한다. 원본 효과 패키지와 사진은 저장하지 않는다. 가져온 렌즈는 세션에서만 사용하고 프리셋에서는 제외한다.</p>
+<p><strong>호환 한계.</strong> 게시물 주소나 효과 번호, AR 프로젝트 전체를 실행할 수 없다. 스크립트와 외부 모델은 실행하지 않는다. <a href="research.html#external-effects">원본별 검사 결과</a>에서 확인한 범위를 정리했다.</p>
+</section><section id="s1"><h2>전체 프리셋 · v2</h2>
+<p><a href="index.html?try=face">얼굴 보정</a> · <a href="index.html?try=body">체형 보정</a> · <a href="examples/knight.json">예제 프리셋 JSON</a></p>
 <p>얼굴·체형에서 부위를 고른 다음 <a href="index.html?try=eyes&amp;lang=ko">눈 폭과 눈꼬리</a>, 입꼬리, 허리 굴곡처럼 원하는 항목을 조절한다. <strong>적용 범위</strong>는 보정이 퍼지는 넓이다. <strong>범위 보기</strong>를 켜고 사진을 누르면 중심을 직접 지정한다. 조준점 버튼을 누르면 자동 위치로 돌아간다. 배경 보호, 범위 표시, 고정점과 마스크 모드는 파일에 담지 않는다.</p>
 <p><strong>버전 호환성</strong> · 0.8부터 이전 v2 프리셋의 폭과 길이를 그대로 읽는다. 새로 조절한 항목은 해당 부위에만 추가로 담는다. 예를 들어 눈 크기 +18과 눈꼬리 +23은 <code>eyes</code>에 <code>scale: 18</code>과 <code>tilt: 23</code>으로 남는다. 0인 추가 항목은 생략한다. 이전 앱은 모르는 항목이 든 파일을 거절하므로 새 보정이 들어 있으면 미라 0.8 이상에서 연다.</p>
 <p><strong>얼굴 크기를 따로 조절한 프리셋</strong>은 미라 0.8.1 이상에서 연다. <code>face.size</code>에 저장된 값을 폭과 길이에 각각 더하고, 결과는 −100부터 +100 사이로 제한한다. 이전 프리셋에 이 항목이 없으면 기존 폭과 길이만 적용한다. 화면에서 확대한 배율과 위치는 파일에 들어가지 않는다.</p>
@@ -16,11 +60,11 @@
 </thead>
 <tbody><tr>
 <td>color, strength</td>
-<td>바탕색 여섯 값 또는 3D CUBE 표와 필터 강도. 표는 빨강 우선 RGB를 0–255 단위 Float32로 직렬화한 Base64다.</td>
+<td>바탕색 여섯 값, 내장 필름 ID 또는 3D 표와 강도. 표는 빨강 우선 RGB를 0–255 단위 Float32로 직렬화한 Base64다.</td>
 </tr>
 <tr>
 <td>adjust, beauty</td>
-<td>여섯 색 조정 값과 부드러움·광채·블러셔·눈밑 펄 강도.</td>
+<td>여섯 색 조정 값과 부드러움·광채·블러셔·눈밑 펄 강도. 선택한 경우 기본 렌즈와 강도.</td>
 </tr>
 <tr>
 <td>shapes</td>
@@ -28,13 +72,13 @@
 </tr>
 <tr>
 <td>effects</td>
-<td>빛샘·비네트·버블·별빛을 차례로 합성한다. 각 강도는 0–100이다.</td>
+<td>입자와 빛 번짐, 빛샘·비네트·버블·별빛을 합성한다. 각 강도는 0–100이다.</td>
 </tr>
 </tbody></table>
 <p>링크를 아는 사람은 누구나 복사한 시점의 설정을 읽을 수 있다. 이름을 바꾸거나 보정을 뺐다면 ‘링크 복사’를 다시 누른다. 이미 보낸 링크에는 이전 설정이 남는다. 자동 복사가 안 되는 기기에서는 화면에 나타난 링크를 길게 눌러 복사한다.</p>
 <p>CUBE가 들어간 프리셋은 색상표까지 한 개의 JSON 파일로 보낸다. <strong>Android 앱 0.7.14부터</strong> ‘공유’를 누르면 <code>Download/Mira</code>에 파일을 저장하고 공유 메뉴를 연다. 공유를 취소해도 파일은 남는다. 같은 창에서 설정을 바꾸지 않고 다시 공유하면 그 파일을 쓴다.</p>
 <p>브라우저나 메신저에서 파일 공유를 지원하지 않으면 ‘파일’을 눌러 저장한 뒤 직접 첨부한다. 브라우저 데이터를 지우기 전에도 이 방법으로 내 프리셋을 백업할 수 있다.</p>
-</section><section id="s1"><h2>미라 JSON · v1</h2>
+</section><section id="s2"><h2>미라 JSON · v1</h2>
 <p><a href="examples/apricot.json">예제 JSON 받기</a> · <a href="examples/apricot.cube">같은 색을 담은 CUBE 받기</a></p>
 <pre><code class="language-json">{
   &quot;format&quot;: &quot;mira.look&quot;,
@@ -44,7 +88,7 @@
 }
 </code></pre>
 <p>값의 순서는 밝기, 대비, 채도, 색온도, 색조, 페이드다. 앞의 다섯 값은 −100부터 100까지의 정수다. 페이드는 0부터 100까지다. 이름은 공백을 제외하고 비어 있지 않아야 하며 32 UTF-16 코드 단위까지다. 제어 문자와 꺾쇠 등은 거절한다. 버전과 필드 수를 검증한다. 얼굴·체형·사진·위치·스크립트는 이 형식에 넣지 않는다. 저장된 이름과 설정은 현재 브라우저의 사이트 데이터에 남는다.</p>
-</section><section id="s2"><h2>계산 기준</h2>
+</section><section id="s3"><h2>계산 기준</h2>
 <p>입력은 0–255의 sRGB 채널 값이다. 아래의 b, c, s, w, t, f는 순서대로 조정 값 여섯 개다. 마지막에 각 채널을 0–255로 제한한다.</p>
 <pre><code class="language-text">k = 1 + 0.008 c
 a = 1 + 0.01 s
@@ -55,7 +99,10 @@ RGB&#39; = k d ((1-a) Y + a RGB) + P
      + (0.66 w + 0.28 t, -0.58 t, -0.83 w + 0.35 t)
 </code></pre>
 <p>강도는 원본 RGB와 변환한 RGB 사이의 선형 혼합 비율이다. 예를 들어 75는 두 색을 25 대 75로 섞는다. 편집기의 추가 조정, 체형, 효과는 랩의 필터 파일에서 제외한다. <a href="https://github.com/oRE-o/mira-camera/blob/main/docs/color.js">기준 구현</a>과 <a href="https://github.com/oRE-o/mira-camera/blob/main/tests/color.test.js">검사 코드</a>에서 결과를 대조할 수 있다.</p>
-</section><section id="s3"><h2>3D CUBE · 지원 범위</h2>
+</section><section id="s4"><h2>3D CUBE · 지원 범위</h2>
 <p>한 변에 2–65개 점을 갖는 3차원 표를 읽는다. 빨강이 가장 빠르게 바뀌고 초록, 파랑 순서로 이어진다. 한 행은 0–1 사이의 빨강·초록·파랑 값 세 개다. 입력 도메인도 0–1이다. TITLE, LUT_3D_SIZE, DOMAIN_MIN, DOMAIN_MAX, # 주석을 읽는다. 표본 사이의 값은 이웃한 여덟 점으로 삼선형 보간한다.</p>
-<p>내보내기는 17³개 표본을 사용한다. 색이 잘리는 경계에서는 JSON과 근소하게 다를 수 있다. LOG, HDR, 1D, 범위 밖 출력이나 별도 색 공간 변환은 지원하지 않는다. LUT는 현재 탭에서만 유지한다. 12 MiB가 넘는 파일은 거절한다. 잘못된 입력을 만나면 적용 중인 필터를 유지한다.</p>
+<p>내보내기는 17³개 표본을 사용한다. 색이 잘리는 경계에서는 JSON과 근소하게 다를 수 있다. LOG, HDR, 1D, 범위 밖 출력이나 별도 색 공간 변환은 지원하지 않는다. 12 MiB가 넘는 파일은 거절한다. 잘못된 입력을 만나면 적용 중인 필터를 유지한다.</p>
+</section><section id="s5"><h2>0.9에서 추가한 선택 필드</h2>
+<p>기존 v2 파일은 그대로 읽는다. 0.9 전용 보정을 포함한 파일은 0.9 이상에서 연다. 내장 필름은 <code>color.stock</code>에 <code>film-1-0</code>부터 <code>film-1-5</code>까지의 ID를 담는다. 외부 표의 <code>color.sampling</code>은 생략하면 삼선형 보간이고, <code>step</code>과 <code>spark</code>는 각각 위에서 설명한 단일 파랑 단계를 사용한다. <code>offset</code>은 밝기 보정의 천분율이고 <code>nominal</code>은 원작의 강도다. 원작 강도보다 낮추면 밝기 보정도 함께 줄어든다.</p>
+<p>기본 렌즈는 <code>beauty.lens</code>에 <code>frost</code>, <code>amber</code>, <code>violet</code>, <code>ruby</code> 중 하나를 쓰며 <code>beauty.iris</code>에 0–100 강도를 담는다. 효과에는 <code>bloom</code>과 <code>grain</code>을 선택할 수 있다. 외부 표가 들어간 프리셋은 파일로 전달한다. 공유 전 색상표를 다른 사람에게 배포할 수 있는지 확인한다.</p>
 </section></article></div></main><footer><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" aria-current="page">필터 규격</a><a href="mesh.html" >메쉬</a></footer></body></html>

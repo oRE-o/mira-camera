@@ -34,6 +34,7 @@ function transfers(settings, look = builtins[0], group = null) {
 
 test("neutral and pending camera frames avoid both canvas transfers", () => {
   assert.deepEqual(transfers({}), []);
+  assert.deepEqual(transfers({ glow: 17, soft: 60 }), []); // Never blur a scene while waiting for a face.
   assert.deepEqual(transfers({ strength: 100 }, { values: blank }), []);
   assert.deepEqual(transfers({ shapes: { face: shape } }), []); // No face detected.
   assert.deepEqual(transfers({ shapes: { waist: shape } }, builtins[0], []), []); // Still awaiting mask.
@@ -44,7 +45,6 @@ test("active meshes and color share a single full-frame read and write", () => {
   for (const settings of [
     { strength: 75 },
     { adjust: [0, -2, 0, 0, 0, 0] },
-    { glow: 17 },
     { shapes: { waist: shape } },
     { shapes: { chest: shape, waist: shape }, strength: 60 },
   ])

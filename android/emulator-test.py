@@ -190,9 +190,18 @@ try:
     print(shell("am","start","-W","-n","io.github.oreo.mira/.MainActivity"))
     time.sleep(9)
     find("Edit photo","사진 편집","写真編集")
+    # Use a QA input outside of the package, as on a fresh install.
+    adb("push","tests/fixtures/masked.webp","/sdcard/Download/Mira-mask.webp")
+    shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+          "-d","file:///sdcard/Download/Mira-mask.webp")
     screen("01-home")
     find("Edit photo","사진 편집","写真編集",tap=True)
     screen("02-gallery")
+    if not find("Mira-mask.webp","Mira-mask",tap=True,attempts=3,optional=True):
+        find("Show roots",tap=True)
+        find("Downloads",tap=True)
+        find("Mira-mask.webp","Mira-mask",tap=True)
+    find("Reshape","얼굴·체형","顔・体型",tap=True)
     find("Mask","마스크","マスク",tap=True)
     time.sleep(6)
     screen("03-face")
@@ -244,7 +253,8 @@ try:
     find("Save","저장","保存")
     shell("input","keyevent","KEYCODE_BACK")
     time.sleep(2)
-    find("Import photos","기기에서 가져오기","端末から選ぶ",tap=True)
+    if not find("Import photos","기기에서 가져오기","端末から選ぶ",tap=True,attempts=2,optional=True):
+        find("Edit photo","사진 편집","写真編集",tap=True)
     time.sleep(2)
     screen("07-picker")
     names=(files[0], files[0][:-4])

@@ -1,4 +1,7 @@
 const paths = {
+  bloom: '<circle cx="12" cy="12" r="3.5"/><path d="M8 3.5Q13 1 17 4m4 5q2 5-1.5 9M16 21q-5 2-9-1.5M3 15Q1 10 4.5 6M18 1v5m-2.5-2.5h5"/>',
+  grain: '<g fill="currentColor" stroke="none"><circle cx="5" cy="6" r="1.5"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="6" r="1.7"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="18" r="1.1"/><circle cx="12" cy="19" r="1.1"/><circle cx="19" cy="18" r="1.1"/></g>',
+  iris: '<circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="4.4"/><path d="M12 3v2m0 14v2m-9-9h2m14 0h2m-3-6-1.5 1.5M7.5 16.5 6 18M6 6l1.5 1.5m9 9L18 18"/><circle cx="10.4" cy="10.3" r="1" fill="currentColor"/>',
   magnify: '<circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
   fit: '<path d="M3 8h5V3m8 0v5h5m0 8h-5v5m-8 0v-5H3"/>',
   pin: '<path d="m10 3 11 11-3.7.2-4.8 4.9-1.8-4.5-1.3-1.3-4.5-1.8 4.9-4.8L10 3ZM3 21l6.5-6.5"/>',

@@ -1,6 +1,6 @@
 @font-face {
-  font-family: Pretendard;
-  src: url(assets/pretendard.woff2) format("woff2");
+  font-family: "Mira UI Subset";
+  src: url(assets/mira-ui.woff2) format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -16,7 +16,7 @@
   --side: clamp(320px, 26vw, 398px);
   --mast: 76px;
   font:
-    15px Pretendard,
+    15px "Mira UI Subset",
     -apple-system,
     sans-serif;
   color: var(--ink);

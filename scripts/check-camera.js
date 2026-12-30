@@ -1,3 +1,4 @@
+import { testMedia } from "./fixtures.js";
 // An isolated profile, bundled pictures and synthetic streams only.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -81,8 +82,9 @@ try {
     assert.ok(await p.isEnabled("#redo"));
   };
 
+  await testMedia(p);
   await p.goto(base + "?lang=ko&page=gallery");
-  await p.setInputFiles("#photoFile", ["docs/assets/duo.webp", "docs/assets/royal.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/duo.webp", "tests/fixtures/royal.webp"]);
   await click("[data-local='0']");
   await click("#tools [data-tool=body]");
   await wait('#bgProtect[data-status="ready"]');
@@ -163,7 +165,7 @@ try {
 
   await defer(camera);
   const count = await p.evaluate(() => window.feeds.length);
-  await p.setInputFiles("#photoFile", "docs/assets/lilac.webp");
+  await p.setInputFiles("#photoFile", "tests/fixtures/lilac.webp");
   await wait("#undo:disabled");
   await reply(true);
   await p.waitForFunction((n) => window.feeds.length === n + 1, count);

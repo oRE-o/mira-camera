@@ -1,3 +1,4 @@
+import { chooseFile } from "./fixtures.js";
 // New browser context, local test files only. No permission to access a real camera.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -68,15 +69,17 @@ try {
   await p.goto(base);
   await wait(".launchPads");
   await shot("home");
-  assert.ok(await p.locator(".feature h2").isVisible());
+  assert.equal(await p.locator("img").count(), 0);
+  assert.equal(await p.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.includes(".webp"))), false);
+  assert.ok(await p.locator(".launchPads .openPhoto").isVisible());
   await language("ja");
   await shot("ja");
   await p.reload();
   await wait("html[lang=ja]");
   await click("[data-fast=body]");
   await shot("ja-gallery");
-  await click("[data-pick='3']");
-  await wait("body[data-sample='3'][data-tool=body]");
+  await chooseFile(p,"royal");
+  await wait("body[data-sample='-1'][data-tool=body]");
   await p.waitForSelector("#regions i", { state: "attached" });
   await click("[data-dial=height]");
   await click(".range:not([hidden]) .stepUp");
@@ -112,7 +115,7 @@ try {
   await wait("body[data-page=studio]");
   assert.equal(await p.inputValue("[data-key=a3]"), "-1");
   await click("#pickAgain");
-  await p.setInputFiles("#photoFile", ["docs/assets/duo.webp", "docs/assets/royal.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/duo.webp", "tests/fixtures/royal.webp"]);
   await wait("[data-local='2']");
   await shot("multi");
   await click("[data-local='0']");
@@ -129,9 +132,9 @@ try {
   await click("#dock [data-go=mine]");
   await wait("[data-feature=user0]");
   await shot("mine");
-  await click("[data-go='apply:user0']");
+  await click("[data-feature=user0]");
   await wait("#pickFile");
-  await p.setInputFiles("#photoFile", "docs/assets/lilac.webp");
+  await p.setInputFiles("#photoFile", "tests/fixtures/lilac.webp");
   await wait("body[data-page=studio][data-tool=mix]");
   await wait("[data-preset=user0]");
   await click("#editorMenu");
@@ -164,6 +167,7 @@ try {
     await click("#dock [data-go=packs]");
     await check();
     await click("[data-feature=pack0]");
+    await chooseFile(p,"rose");
     await wait("body[data-page=studio][data-tool=mix]");
     await wait("[data-preset=pack0][aria-pressed=true]");
     await check();

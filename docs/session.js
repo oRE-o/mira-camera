@@ -28,11 +28,12 @@ export function editSession(limit = 12) {
       // A copied grade does not imply an invitation to reuse personal edits.
       return pack && pack === look && color?.look !== look ? pack : null;
     },
-    copy({ look, strength, adjust }) {
-      color = { look, strength, adjust: [...adjust] };
+    copy({ look, strength, adjust, sampling }) {
+      color = { look, strength, adjust: [...adjust], ...(sampling ? { sampling } : {}) };
     },
     paste(state) {
       if (!color) return false;
+      delete state.sampling;
       Object.assign(state, color, { adjust: [...color.adjust] });
       return true;
     },

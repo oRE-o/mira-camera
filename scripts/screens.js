@@ -1,3 +1,4 @@
+import { chooseFile, testMedia } from "./fixtures.js";
 // Run with npm run demo listening in a separate terminal.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -45,12 +46,12 @@ try {
   await click('.libTop [data-go="theme"]');
   await shot("dark");
   await click('.libTop [data-go="theme"]');
-  await click(".launchPads [data-go=gallery]");
+  await click("#dock [data-go=gallery]");
   await shot("gallery");
   await click("#dock [data-go=packs]");
   await shot("collection");
   await p.goto(base + "?page=gallery&lang=ko");
-  await p.setInputFiles("#photoFile", ["docs/assets/rose.webp", "docs/assets/masked.webp", "docs/assets/duo.webp"]);
+  await p.setInputFiles("#photoFile", ["tests/fixtures/rose.webp", "tests/fixtures/masked.webp", "tests/fixtures/duo.webp"]);
   await click('[data-local="0"]');
   await p.waitForSelector('body[data-sample="-1"]');
   await click('button[data-tool="adjust"]');
@@ -74,6 +75,7 @@ try {
   await p.waitForFunction(() => document.querySelector(".fileDetails")?.textContent.includes("1280"));
   await shot("compact");
   await p.goto(base + "?try=eyes&lang=ko");
+  await chooseFile(p, "rose");
   await p.waitForSelector("#bgProtect[data-status=ready]", { timeout: 30000 });
   await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
   await set("scale", 18);
@@ -92,6 +94,7 @@ try {
   await set("smile", 16);
   await shot("smile");
   await p.goto(base + "?try=mask");
+  await chooseFile(p, "masked");
   await p.waitForSelector("#bgProtect[data-status=ready]", { timeout: 30000 });
   await p.waitForSelector("#regions i", { state: "attached" });
   await shot("mask");
@@ -101,8 +104,39 @@ try {
   await click("#autoEdit");
   await shot("protected");
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await ready();
+  await click("[data-look=l0]");
+  await set("strength",75);
+  // Preview an isolated stream for the manual. Never access the host camera.
+  await testMedia(p);
+  await p.evaluate(async () => {
+    const image = new Image();
+    image.src = "assets/rose.webp";
+    await image.decode();
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 720;
+      canvas.height = 960;
+      const ctx = canvas.getContext("2d");
+      const stream = canvas.captureStream(12);
+      const timer = setInterval(() => {
+        if (!stream.active) return clearInterval(timer);
+        ctx.drawImage(image, 0, 0, 720, 960);
+      }, 85);
+      return stream;
+    };
+  });
+  await click("#modes [data-mode=camera]");
+  await p.waitForSelector("#liveTools");
+  await p.waitForFunction(() => document.querySelector("#video").videoWidth === 720);
   await shot("camera");
+  await click("#snap");
+  await p.goto(base + "?lang=ko");
+  await chooseFile(p, "rose");
+  await ready();
+  await click("[data-look=l0]");
+  await set("strength",75);
   const normal = await photo();
   await click('[data-look="l3"]');
   await set("strength", 90);
@@ -115,11 +149,8 @@ try {
   await click("#favorites");
   assert.equal(await p.locator(".look").count(), 1);
   await click("#favorites");
-  await click("#album");
-  await click('[data-pick="3"]');
-  await p.waitForFunction(
-    () => document.body.dataset.sample === "3" && document.body.dataset.page === "studio",
-  );
+  await click("#pickAgain");
+  await chooseFile(p,"royal");
   await click('button[data-tool="body"]');
   await click('[data-region="thighs"]');
   await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2, null, {
@@ -129,10 +160,7 @@ try {
   await p.waitForTimeout(2850);
   await shot("body");
   await click("#pickAgain");
-  await click('[data-pick="4"]');
-  await p.waitForFunction(
-    () => document.body.dataset.sample === "4" && document.body.dataset.page === "studio",
-  );
+  await chooseFile(p,"lilac");
   await click('button[data-tool="body"]');
   assert.equal(await p.locator("[data-key=width]").inputValue(), "0");
   await click('button[data-tool="stars"]');
@@ -154,11 +182,10 @@ try {
   const bytes = await readFile(await photoFile.path());
   assert.ok(bytes[0] === 255 && bytes[1] === 216);
   await click("#close");
-  await p.setInputFiles("#photoFile", "docs/assets/meadow.webp");
+  await p.setInputFiles("#photoFile", "tests/fixtures/meadow.webp");
   await p.waitForTimeout(210);
   await click('button[data-tool="filters"]');
   await click("[data-look=l1]");
-  await click("#previewType");
   await shot("filters");
   await click('button[data-tool="mix"]');
   await click('[data-preset="pack0"]');
@@ -193,18 +220,23 @@ try {
   await p.setInputFiles("#lookFile", "docs/examples/apricot.json");
   await p.waitForFunction(() => document.querySelectorAll(".look").length === 3);
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await ready();
   await click('[data-category="내 필터"]');
-  assert.equal(await p.locator(".look").count(), 2);
-  await click("#live");
+  await p.waitForFunction(() => document.querySelectorAll(".look").length === 3);
+  await click("[data-mode=camera]");
   await p.waitForFunction(() => document.querySelector("video").videoWidth > 0);
   await p.waitForSelector("#liveTools");
   await click("#snap");
   assert.ok(await p.locator("video").evaluate((el) => !el.srcObject));
   await p.evaluate(() => localStorage.clear());
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await ready();
   await p.goto(base + "?try=face");
+  await chooseFile(p, "rose");
+  await click("[data-tool=beauty]");
+  await click("#autoEdit");
   await p.waitForFunction(
     () => document.querySelector("#faceStatus")?.textContent.includes("감지됨"),
     null,
@@ -213,6 +245,7 @@ try {
   await click("[data-dial=glitter]");
   await shot("beauty");
   await p.goto(base + "?try=duo");
+  await chooseFile(p, "duo");
   await p.waitForSelector("#faces [data-person='2']", { timeout: 30000 });
   await shot("duo");
   await click("#faces [data-person='2']");
@@ -227,14 +260,12 @@ try {
   await click("[data-preset=pack1]");
   await shot("duo-presets");
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await ready();
   await p.setViewportSize({ width: 1440, height: 900 });
   await shot("desktop");
-  await click("#album");
-  await click('[data-pick="2"]');
-  await p.waitForFunction(
-    () => document.body.dataset.sample === "2" && document.body.dataset.page === "studio",
-  );
+  await click("#pickAgain");
+  await chooseFile(p,"nocturne");
   await click("[data-look=l3]");
   await click('button[data-mode="edit"]');
   await click('button[data-tool="adjust"]');

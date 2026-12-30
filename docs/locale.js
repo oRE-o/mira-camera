@@ -2,6 +2,29 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+컬러 렌즈|Contacts|カラコン
+이 필터의 렌즈|Toggle contacts for this filter|このフィルターのカラコン
+렌즈는 하트 옆에서 켤 수 있어요.|Tap the lens beside the heart to try it.|ハートの横のレンズをタップして試せます。
+유리빛|Glass|グラス
+네온 아케이드|Neon arcade|ネオンアーケード
+루비 문|Ruby moon|ルビームーン
+오후 네 시|4 PM|午後4時
+빛 번짐|Bloom|ブルーム
+입자|Grain|粒子
+렌즈 가져오기|Import lens|レンズを読み込む
+내 렌즈 {n}|My lens {n}|マイレンズ {n}
+눈을 찾는 중|Looking for eyes|目を検出中
+가져온 렌즈는 이번 편집 세션에만 남아요.|Imported lens available in this session only.|読み込んだレンズは今回のセッションのみ有効です。
+가져온 렌즈는 프리셋에 포함되지 않아요.|Imported contacts are excluded from presets.|読み込んだレンズはプリセットに含まれません。
+이 효과에 호환되는 렌즈가 없어요.|No compatible lens in this effect.|このエフェクトには対応するレンズがありません。
+정사각형 PNG 렌즈를 선택해 주세요.|Select a square PNG lens.|正方形のPNGレンズを選んでください。
+렌즈는 한 번에 16개까지 열 수 있어요.|Open up to 16 contacts per session.|1回に16個までのレンズを開けます。
+서리|Frost|アイス
+호박색|Amber|アンバー
+보랏빛|Violet|バイオレット
+루비|Ruby|ルビー
+사진을 끌어오거나 붙여넣기|Drop or paste a photo|写真をドロップまたはペースト
+선택한 사진만 여기에 표시돼요.|Only photos you choose appear here.|選択した写真だけがここに表示されます。
 이미 보정한 값은 그대로 두었어요.|Kept your existing adjustments.|調整済みの値をそのまま残しました。
 범위 보기|Show area|範囲表示
 범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요.|Turn on Show area to place one eye.|範囲表示をオンにすると片目を指定できます。
@@ -118,7 +141,7 @@ const strings = `
 사진 비우기|Clear session photos|写真をクリア
 기기 원본은 유지됩니다.|The originals stay on your device.|端末の元の写真は残ります。
 선택한 사진을 모두 비울까요?|Clear all imported photos?|読み込んだ写真をすべて消しますか？
-현재 사진은 편집기에 남아요.|The current photo stays in the editor.|編集中の写真はエディターに残ります。
+저장하지 않은 편집은 사라집니다.|Unsaved edits will be lost.|未保存の編集は破棄されます。
 기획서|Project guide|企画書
 한국어 문서|In Korean|韓国語
 개인정보|Privacy|プライバシー
@@ -277,7 +300,21 @@ HTTPS 데모 열기|Open HTTPS version|HTTPS版を開く
 필터 이름|Filter name|フィルター名
 보정과 함께 프리셋 만들기|Create with retouching|補正を含めて作成
 저장 후 적용|Save & apply|保存して適用
-미라 JSON 또는 3D CUBE를 선택해 주세요.|Select Mira JSON or a 3D CUBE file.|Mira JSONか3D CUBEを選んでください。
+PNG·JPG 색상표를 확인해 주세요.|Choose a valid PNG or JPEG color LUT.|PNG・JPEGのLUTを確認してください。
+512×512 타일 또는 3D LUT 스트립을 선택해 주세요.|Use a 512×512 tiled LUT or a 3D LUT strip.|512×512のタイルか3D LUTストリップを選んでください。
+이 효과에서 지원하는 색상표를 찾지 못했어요.|No supported LUT found in this effect.|対応するLUTが見つかりません。
+색상표, CUBE, 미라 JSON 또는 효과 파일을 선택해 주세요.|Choose a LUT image, CUBE, Mira JSON or effect file.|LUT画像、CUBE、Mira JSON、エフェクトを選んでください。
+프리셋 JSON은 하나씩 열어 주세요.|Open preset JSON files one at a time.|プリセットのJSONは1つずつ開いてください。
+색상만 가져왔어요. 얼굴 효과는 포함되지 않아요.|Imported color only. Face effects are separate.|色のみ読み込みました。顔の効果は含まれません。
+필터는 한 번에 32개까지 열 수 있어요.|Open up to 32 filters at a time.|フィルターは一度に32個まで選択できます。
+색상표 저장 공간이 가득 찼어요.|LUT storage is full.|LUTの保存領域がいっぱいです。
+필터 {n}개를 가져왔어요.|Imported {n} filters.|フィルターを{n}個読み込みました。
+{n}개 건너뜀|Skipped {n}|{n}個をスキップ
+이 필터를 삭제할까요?|Delete this filter?|このフィルターを削除しますか？
+색상표 읽기 방식|LUT sampling|LUTの補間方式
+색상표 삭제|Delete LUT|LUTを削除
+가져오는 중…|Importing…|読み込み中…
+이 사진에서 쓰기|Apply to photo|写真に適用
 12 MB 이하의 파일을 선택해 주세요.|Choose a file up to 12 MB.|12 MB以下のファイルを選んでください。
 직접 지정|Pinned|手動指定
 화면 밖|Cropped out|画面外

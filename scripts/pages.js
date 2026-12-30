@@ -73,10 +73,10 @@ const homeGallery = strip(15, [
   ["collection", "프리셋 둘러보기"],
 ]);
 const heroPics = {
-  mesh: ["royal", "masked", "lilac"],
-  plan: ["rose", "meadow", "lilac"],
-  research: ["look1", "look3", "look7"],
-  format: ["look5", "look6", "look4"],
+  mesh: ["gallery", "home", "collection"],
+  plan: ["home", "gallery", "collection"],
+  research: ["dark", "collection", "home"],
+  format: ["collection", "home", "dark"],
 };
 const logo = '<a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a>';
 const article = {};
@@ -94,7 +94,7 @@ for (const [name, label] of Object.entries(pages)) {
     "</h1>" +
     top.split("</h1>")[1] +
     '</div><div class="art">' +
-    heroPics[name].map((n) => '<img alt="" src="assets/' + n + '.webp">').join("") +
+    heroPics[name].map((n) => '<img alt="" src="shots/' + n + '.jpg">').join("") +
     "</div></div>";
   const sections = parts.map((part, i) => {
     const content = ("<h2>" + part)
@@ -152,7 +152,7 @@ function wrap(title, content) {
   return (
     '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
     title +
-    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=715"></head><body>' +
+    ' · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=900"></head><body>' +
     content +
     "</body></html>"
   );
@@ -174,7 +174,7 @@ export function printPages() {
     [p.sections[5], p.sections[6]],
     [
       p.sections[7],
-      '<div class="endpic"><img src="assets/meadow.webp"><img src="assets/nocturne.webp"><img src="assets/royal.webp"><img src="assets/lilac.webp"></div>',
+      '<div class="endpic"><img alt="" src="shots/home.jpg"><img alt="" src="shots/gallery.jpg"><img alt="" src="shots/collection.jpg"><img alt="" src="shots/dark.jpg"></div>',
     ],
     [r.hero, r.sections[0], r.sections[1]],
     [r.sections[2], platforms + "</section>"],

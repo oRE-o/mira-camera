@@ -1,14 +1,12 @@
-import { icon } from "./icons.js?v=801";
-import { t, lang, languages, setLanguage } from "./locale.js?v=801";
+import { createThumbnails } from "./thumbnails.js?v=900";
+import { icon } from "./icons.js?v=900";
+import { t, lang, languages, setLanguage } from "./locale.js?v=900";
 const $ = (id) => document.getElementById(id);
 const root = $("libraryApp");
-const img = (src, alt = "") => '<img src="' + src + '" alt="' + alt + '" draggable="false">';
-const asset = (name, alt) => img("assets/" + name + ".webp", alt);
 const titles = { home: "홈", gallery: "갤러리", packs: "프리셋", mine: "내 작업", camera: "카메라" };
 const pages = [
   ["home", "home"],
   ["gallery", "gallery"],
-  ["camera", "camera"],
   ["packs", "layers"],
   ["mine", "user"],
 ];
@@ -19,11 +17,21 @@ const shortcuts = [
   ["duo", "group", "단체 사진"],
   ["lab", "lab", "필터 랩"],
 ];
-const featureNames = [
-  ["Cherry", "Star"],
-  ["Blue", "Hour"],
-  ["Honey", "Beam"],
-];
+// An aperture drawn with overlapping curved blades. The plus remains an
+// ordinary button with the same accessible name at every screen size.
+function aperture() {
+  const hues = ["#ff9975", "#ffb56d", "#ff927a", "#ff647d", "#ff4e86", "#ed4c9f", "#d570c5", "#ef86ba", "#ff8198", "#ff8976"];
+  const blades = hues.map((hue, i) =>
+    '<path fill="' + hue + '" d="M0 -96A96 96 0 0 1 56.43 -77.67Q15 -64 -4 -38Q-18 -37 -27 -27Q-14 -71 0 -96Z" transform="rotate(' + i * 36 + ')"/>',
+  ).join("");
+  return '<span class="iris" aria-hidden="true"><svg viewBox="-112 -112 224 224">' +
+    '<defs><radialGradient id="depth"><stop offset=".36" stop-color="#38142b" stop-opacity=".28"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset=".98" stop-color="#ffd2ad" stop-opacity=".3"/></radialGradient>' +
+    '<linearGradient id="rim"><stop stop-color="#fff" stop-opacity=".01"/><stop offset=".45" stop-color="#fff" stop-opacity=".74"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient></defs>' +
+    '<circle r="96" fill="#ff7688"/><g class="blades">' + blades +
+    '<circle r="96" fill="url(#depth)"/><circle r="95.5" stroke="url(#rim)" fill="none"/></g>' +
+    '<circle class="irisTicks" r="106" fill="none" stroke-width="4.5" stroke-dasharray=".74 6.197"/>' +
+    '<circle class="pupil" r="39"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" d="M0 -14V14M-14 0H14"/></svg></span>';
+}
 const go = (action, label, symbol, css = "") =>
   '<button class="' +
   css +
@@ -52,11 +60,9 @@ const safe = (s) =>
 export function createLibrary(api) {
   let page = "home",
     settings = {},
-    album = "all",
-    slide = 0,
     canResume = false;
   const photos = [];
-  const samples = [0, 5, 6, 2, 1, 4, 3];
+  const thumbs = createThumbnails();
   const objectUrls = new Set();
   const themes = { system: "시스템 설정", light: "라이트 모드", dark: "다크 모드" };
   const media = matchMedia("(prefers-color-scheme: dark)");
@@ -69,7 +75,7 @@ export function createLibrary(api) {
     const dark = theme === "dark" || (theme === "system" && media.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     document.querySelector('meta[name="theme-color"]').content =
-      page === "studio" ? "#101013" : dark ? "#1c1521" : "#fff7fb";
+      page === "studio" ? "#101013" : dark ? "#101013" : "#faf9f7";
     const quick = root.querySelector('[data-go="theme"]');
     if (quick) quick.innerHTML = icon(dark ? "sun" : "moon");
   }
@@ -91,6 +97,8 @@ export function createLibrary(api) {
     selection++;
     for (const url of objectUrls) URL.revokeObjectURL(url);
     objectUrls.clear();
+    thumbs.clear();
+    canResume = false;
     photos.length = 0;
     api.clearEdits();
   }
@@ -102,25 +110,13 @@ export function createLibrary(api) {
     if (blob) addPhoto(URL.createObjectURL(blob));
   }
   function photoGrid(items) {
-    return items
-      .map((key) => {
-        const own = typeof key === "string";
-        const edited = own && api.edited(key);
-        const label = own ? t(edited ? "편집 기록이 있는 사진" : "내 사진") : t(api.labels[key]);
-        const src = own ? key : "assets/" + api.samples[key] + ".webp";
-        return (
-          '<button class="libPhoto" ' +
-          (own ? 'data-local="' + photos.indexOf(key) + '"' : 'data-pick="' + key + '"') +
-          ' aria-label="' +
-          label +
-          '">' +
-          img(src, label) +
-          (edited ? '<i class="draftMark">' + icon("edit") + "</i>" : "") +
-          (key === 5 || key === 6 ? "<i>" + icon(key === 5 ? "group" : "mask") + "</i>" : "") +
-          "</button>"
-        );
-      })
-      .join("");
+    return items.map((src, i) => {
+      const edited = api.edited(src);
+      const label = t(edited ? "편집 기록이 있는 사진" : "내 사진") + " " + (i + 1);
+      return '<button class="libPhoto" data-local="' + i + '" aria-label="' + label + '">' +
+        '<canvas aria-hidden="true" width="1" height="1"></canvas>' +
+        (edited ? '<i class="draftMark">' + icon("edit") + "</i>" : "") + "</button>";
+    }).join("");
   }
   function nav() {
     return (
@@ -160,85 +156,23 @@ export function createLibrary(api) {
     );
   }
   function home() {
-    const mainButtons = [
-      ["gallery", "사진 편집", "album"],
-      ["camera", "카메라", "camera"],
-    ]
-      .map(
-        ([key, label, image]) =>
-          '<button data-go="' +
-          key +
-          '">' +
-          asset(image) +
-          "<strong>" +
-          t(label) +
-          "</strong><i>" +
-          icon("arrow") +
-          "</i></button>",
-      )
-      .join("");
-    const quick = shortcuts
-      .map(
-        ([key, symbol, label]) =>
-          '<button data-fast="' + key + '"><i>' + icon(symbol) + "</i>" + t(label) + "</button>",
-      )
-      .join("");
-    const art = featureNames
-      .map(
-        ([a, b], i) =>
-          '<button data-feature="' +
-          i +
-          '" class="heroArt">' +
-          asset(["cherry", "nocturne", "meadow"][i]) +
-          '<span class="lettering">' +
-          a +
-          "<em>" +
-          b +
-          '</em></span><span class="try">' +
-          t("체험하기") +
-          icon("arrow") +
-          "</span></button>",
-      )
-      .join("");
-    const dots = featureNames
-      .map(
-        ([a, b], i) =>
-          '<button data-slide="' +
-          i +
-          '" aria-label="' +
-          a +
-          " " +
-          b +
-          '" aria-pressed="' +
-          (i === slide) +
-          '"></button>',
-      )
-      .join("");
-    const recent = photos.length ? photos.slice(0, 8) : samples;
-    return (
-      '<div class="homeGrid"><section class="launch"><div class="launchPads">' +
-      mainButtons +
-      '</div><div class="shortcuts">' +
-      quick +
-      "</div></section>" +
-      '<section class="feature">' +
-      title("추천 프리셋", "packs") +
-      '<div class="carousel">' +
-      art +
-      '</div><div class="slideDots">' +
-      dots +
-      "</div></section>" +
-      '<section class="quickOpen">' +
-      title(photos.length ? "최근 사진" : "빠른 편집", "gallery") +
-      '<div class="recentRow">' +
-      (canResume
-        ? '<button data-go="resume" class="resume"><canvas></canvas><span>' +
-          t("이어서 편집") +
-          "</span></button>"
-        : "") +
-      photoGrid(recent) +
-      "</div></section></div>"
-    );
+    const recent = photos.slice(0, 8);
+    const quick = shortcuts.map(([key, symbol, label]) =>
+      '<button data-fast="' + key + '"><i>' + icon(symbol) + '</i><span>' + t(label) + "</span></button>",
+    ).join("");
+    const resume = canResume && api.hasImage();
+    return '<div class="homeGrid' + (recent.length || resume ? ' started' : '') + '">' +
+      '<section class="launchPads">' +
+      '<button class="openPhoto" data-go="import" aria-label="' + t("사진 편집") + '">' + aperture() +
+      '<strong>' + t("사진 편집") + '</strong></button>' +
+      '<button class="openCamera" data-go="camera">' + icon("camera") + t("카메라") + '</button>' +
+      '<div class="dropHint">' + t("사진을 끌어오거나 붙여넣기") + '</div></section>' +
+      '<div class="quickOpen"><div class="shortcuts">' + quick + '</div>' +
+      (resume || recent.length ? title("최근 사진", "gallery") +
+        '<div class="recentRow">' +
+        (resume ? '<button data-go="resume" class="resume"><canvas></canvas><span>' + icon("edit") +
+          t("이어서 편집") + '</span></button>' : '') + photoGrid(recent) + "</div>" : "") +
+      '</div></div>';
   }
   const presetById = (id) => id && api.presets().find((e) => e.id === id);
   const hasPins = (entry) => Object.values(entry.settings.shapes).some((shape) => shape.pin);
@@ -267,121 +201,54 @@ export function createLibrary(api) {
       );
     }
     if (!settings.tool) return "";
-    const label = shortcuts.find((s) => s[0] === settings.tool)?.[2] || "사진 선택";
+    const label = { eyes: "눈", mesh: "허리", mask: "마스크", adjust: "조정", mix: "프리셋", filters: "필터" }[settings.tool]
+      || shortcuts.find((s) => s[0] === settings.tool)?.[2] || "사진 선택";
     return '<div class="intent">' + icon("stars") + t(label) + go("clearIntent", "닫기", "close") + "</div>";
   }
   function gallery() {
-    const tabs = [
-      ["all", "전체"],
-      ["local", "내 사진"],
-      ["sample", "샘플"],
-    ];
-    const files = album === "sample" ? [] : photos;
-    const list = album === "local" ? [] : samples;
-    return (
-      '<section class="photoPage"><div class="galleryHeader">' +
-      galleryIntent() +
-      '<div class="galleryActions"><button id="pickFile" data-go="import">' +
-      icon("plus") +
-      t("기기에서 가져오기") +
-      '</button><button data-go="camera">' +
-      icon("camera") +
-      t("카메라") +
-      "</button></div></div>" +
-      '<div class="libTabs">' +
-      tabs
-        .map(
-          ([key, name]) =>
-            '<button data-collection="' +
-            key +
-            '" aria-pressed="' +
-            (key === album) +
-            '">' +
-            t(name) +
-            "</button>",
-        )
-        .join("") +
-      (files.length ? go("clear", "사진 비우기", "trash") : "") +
-      "</div>" +
-      (files.length
-        ? "<h3>" +
-          t("내 사진") +
-          "<small>" +
-          t("이 탭에서만 보관") +
-          '</small></h3><div class="photoGrid">' +
-          photoGrid(files) +
-          "</div>"
-        : "") +
-      (list.length
-        ? "<h3>" + t("샘플 사진") + '</h3><div class="photoGrid">' + photoGrid(list) + "</div>"
-        : "") +
-      (!list.length && !files.length
-        ? '<button class="nothing" data-go="import">' +
-          icon("gallery") +
-          t("사진을 불러와 보세요") +
-          "</button>"
-        : "") +
-      '<p class="libNote">' +
-      t("새로고침하거나 탭을 닫으면 가져온 사진이 사라져요.") +
-      "</p></section>"
-    );
+    const intent = galleryIntent();
+    const empty = !photos.length;
+    return '<section class="photoPage galleryPage' + (empty ? ' emptyGallery' : '') + '">' +
+      intent + '<div class="galleryActions">' +
+      '<button id="pickFile" data-go="import">' + icon("plus") + t("기기에서 가져오기") + '</button>' +
+      '<button data-go="camera">' + icon("camera") + t("카메라") + '</button></div>' +
+      (empty ? '<button class="emptyArt" data-go="import" aria-label="' + t("사진 열기") +
+        '"><i>' + icon("gallery") + '</i></button>' :
+        '<div class="libTitle"><h2>' + t("내 사진") + ' <small>' + photos.length + '</small></h2>' +
+        go("clear", "사진 비우기", "trash") + '</div><div class="photoGrid">' + photoGrid(photos) + '</div>') +
+      '<p class="libNote">' + (empty ? t("선택한 사진만 여기에 표시돼요.") :
+        t("새로고침하거나 탭을 닫으면 가져온 사진이 사라져요.")) + '</p></section>';
   }
   function collections() {
     const mine = page === "mine";
     const cards = api.presets().filter((entry) => entry.id.startsWith("pack") !== mine);
-    const row = cards
-      .map((entry, i) => {
-        const name = mine ? safe(entry.name) : t(entry.name);
-        return (
-          '<article class="presetTile"><button data-feature="' +
-          entry.id +
-          '">' +
-          (mine
-            ? '<canvas data-paint="' + i + '"></canvas>'
-            : asset(["rose", "nocturne", "meadow", "look6", "royal", "look5"][i])) +
-          "<span>" +
-          name +
-          "</span></button>" +
-          go("apply:" + entry.id, "내 사진에 적용", "plus") +
-          "</article>"
-        );
-      })
-      .join("");
-    return (
-      '<section class="photoPage">' +
-      (mine
-        ? '<div class="galleryActions"><button data-go="newPack">' +
-          icon("plus") +
-          t("프리셋 만들기") +
-          '</button><button data-fast="lab">' +
-          icon("lab") +
-          t("필터 랩") +
-          "</button></div>"
-        : "") +
-      (mine ? "<h3>" + t("내 프리셋") + "</h3>" : "") +
-      '<div class="presetGrid">' +
-      row +
-      "</div>" +
-      (!cards.length ? '<p class="libNote">' + t("아직 저장한 프리셋이 없어요.") + "</p>" : "") +
-      (mine
-        ? title("내 사진", "gallery") +
-          '<div class="photoGrid">' +
-          photoGrid(photos) +
-          "</div>" +
-          (photos.length
-            ? ""
-            : '<button class="nothing" data-go="import">' + icon("gallery") + t("사진 추가") + "</button>")
-        : "") +
-      "</section>"
-    );
+    const row = cards.map((entry, i) => {
+      const name = mine ? safe(entry.name) : t(entry.name);
+      return '<article class="presetTile"><button data-feature="' + entry.id +
+        '" aria-label="' + name + ' · ' + t("내 사진에 적용") + '">' +
+        '<canvas data-paint="' + i + '" aria-hidden="true"></canvas>' +
+        '<span><b>' + name + '</b>' + icon("plus") + '</span></button></article>';
+    }).join("");
+    return '<section class="photoPage">' +
+      (mine ? '<div class="galleryActions"><button data-go="newPack">' + icon("plus") +
+        t("프리셋 만들기") + '</button><button data-fast="lab">' + icon("lab") + t("필터 랩") +
+        '</button></div><div class="libTitle"><h2>' + t("내 프리셋") + '</h2></div>' : "") +
+      (cards.length ? '<div class="presetGrid">' + row + '</div>' :
+        '<p class="libNote">' + t("아직 저장한 프리셋이 없어요.") + '</p>') +
+      (mine ? title("내 사진", "gallery") + (photos.length ?
+        '<div class="photoGrid">' + photoGrid(photos) + '</div>' :
+        '<button class="nothing" data-go="import">' + icon("gallery") + t("사진 추가") + '</button>') : "") +
+      '</section>';
   }
   function drawPage() {
+    thumbs.detach();
     const isEditor = page === "studio";
     $("studio").hidden = !isEditor;
     root.hidden = isEditor;
     document.body.dataset.page = page;
     syncTheme();
     if (isEditor) {
+      root.replaceChildren();
       canResume = true;
       api.update();
       return;
@@ -392,24 +259,22 @@ export function createLibrary(api) {
       (page === "home" ? home() : page === "gallery" ? gallery() : collections()) +
       "</div>" +
       nav();
+    for (const cv of root.querySelectorAll("[data-local] canvas"))
+      thumbs.attach(cv, photos[Number(cv.parentElement.dataset.local)]);
     if (page === "home") {
-      const carousel = root.querySelector(".carousel");
-      const index = () => Math.round(carousel.scrollLeft / Math.max(1, carousel.clientWidth));
-      carousel.scrollLeft = slide * carousel.clientWidth;
-      carousel.onscroll = () => {
-        slide = Math.max(0, Math.min(2, index()));
-        for (const b of root.querySelectorAll("[data-slide]"))
-          b.setAttribute("aria-pressed", String(+b.dataset.slide === slide));
-      };
       const cv = root.querySelector(".resume canvas");
       if (cv) {
-        cv.width = $("preview").width;
-        cv.height = $("preview").height;
-        cv.getContext("2d").drawImage($("preview"), 0, 0);
+        const preview = $("preview");
+        const scale = Math.min(1, 256 / Math.max(preview.width,preview.height));
+        cv.width = Math.max(1, Math.round(scale * preview.width));
+        cv.height = Math.max(1, Math.round(scale * preview.height));
+        cv.getContext("2d").drawImage(preview, 0, 0, cv.width, cv.height);
       }
     }
-    if (page === "mine")
-      for (const cv of root.querySelectorAll("[data-paint]")) api.preview(cv, +cv.dataset.paint);
+    if (page === "mine" || page === "packs") {
+      const cards = api.presets().filter((entry) => entry.id.startsWith("pack") !== (page === "mine"));
+      for (const cv of root.querySelectorAll("[data-paint]")) api.preview(cv, cards[+cv.dataset.paint]);
+    }
   }
   let depth = 0;
   function visit(next, opts = {}, push = true) {
@@ -418,7 +283,6 @@ export function createLibrary(api) {
     if (page === "studio" && next !== "studio") api.pause();
     page = next;
     settings = opts;
-    if (page === "gallery") album = "all";
     if (push) {
       const url = new URL(location.href);
       url.searchParams.delete("try");
@@ -446,10 +310,9 @@ export function createLibrary(api) {
   async function enter(opts = {}) {
     const id = ++selection;
     // Keep the gallery, switch and current draft intact until the image opens.
-    const chosenSample = page === "gallery" && settings.preset && opts.sample !== undefined;
-    if (opts.url || chosenSample) {
+    if (opts.url) {
       const image = new Image();
-      image.src = opts.url || "assets/" + api.samples[opts.sample] + ".webp";
+      image.src = opts.url;
       try {
         await image.decode();
       } catch {
@@ -466,6 +329,7 @@ export function createLibrary(api) {
     }
     if (page === "gallery" && !opts.camera) {
       opts.tool = settings.tool;
+      opts.detail = settings.detail;
       if (settings.preset) {
         // Read the switch after decoding. Failed imports keep the choice,
         // and Back must never replay it over a user's subsequent edits.
@@ -475,7 +339,7 @@ export function createLibrary(api) {
       }
     }
     if (page !== "studio") visit("studio");
-    api.enter(opts);
+    await api.enter(opts);
   }
   function menu(action) {
     const row = (id, sym, label, note = "") =>
@@ -592,28 +456,14 @@ export function createLibrary(api) {
   root.onclick = (e) => {
     const el = e.target.closest("button");
     if (!el) return;
-    const { go: act, fast, slide: s, feature, pick, local, collection } = el.dataset;
-    if (fast) return visit("gallery", { tool: fast });
-    if (collection) {
-      album = collection;
-      drawPage();
+    const { go: act, fast, feature, local } = el.dataset;
+    if (fast) {
+      visit("gallery", { tool: fast });
+      if (!photos.length) $("photoFile").click();
       return;
     }
-    if (s !== undefined) {
-      const c = root.querySelector(".carousel");
-      c.scrollTo({
-        left: c.clientWidth * +s,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
-      return;
-    }
-    if (feature !== undefined) {
-      const id = /^\d$/.test(feature) ? "pack" + feature : feature;
-      const sample = [0, 2, 1, 4, 3, 2][+id.slice(4)] ?? 0;
-      return enter({ sample, preset: id });
-    }
-    if (pick !== undefined || local !== undefined)
-      return enter(local !== undefined ? { url: photos[+local] } : { sample: +pick });
+    if (feature !== undefined) return visit("gallery", { preset: feature, apply: true });
+    if (local !== undefined) return enter({ url: photos[+local] });
     if (act === "back") return back();
     if (act === "clearIntent") {
       setIntent({});
@@ -638,7 +488,7 @@ export function createLibrary(api) {
         "<p>" +
           t("기기 원본은 유지됩니다.") +
           " " +
-          t("현재 사진은 편집기에 남아요.") +
+          t("저장하지 않은 편집은 사라집니다.") +
           '</p><button class="wide pink" id="clearFiles">' +
           t("사진 비우기") +
           "</button>",
@@ -658,41 +508,73 @@ export function createLibrary(api) {
     depth = e.state?.depth || 0;
     visit(e.state?.page || "home", e.state?.settings || {}, false);
   });
-  $("photoFile").onchange = (e) => {
-    const files = [...e.target.files].filter((f) =>
+  function importPhotos(input) {
+    const files = [...input].filter((f) =>
       /^image\/(jpeg|jpg|png|webp|avif|gif|heic|heif|bmp)$/i.test(f.type),
     );
-    e.target.value = "";
     if (!files.length) return api.toast("JPG, PNG 등 사진 파일을 선택해 주세요.");
     for (const f of files.reverse()) addPhoto(URL.createObjectURL(f));
     if (page === "studio") enter({ url: photos[0], preserve: true });
     else if (files.length === 1) enter({ url: photos[0] });
     else {
       if (page !== "gallery") visit("gallery");
-      album = "local";
       drawPage();
     }
+  }
+  $("photoFile").onchange = (e) => {
+    const files = [...e.target.files];
+    e.target.value = "";
+    if (files.length) importPhotos(files);
   };
+  document.addEventListener("paste", (e) => {
+    if ($("dialog").open || e.target.matches("input:not([type=range]), textarea, [contenteditable]")) return;
+    if (e.clipboardData?.files.length) {
+      e.preventDefault();
+      importPhotos(e.clipboardData.files);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!$("dialog").open && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "o") {
+      e.preventDefault();
+      $("photoFile").click();
+    }
+  });
+  document.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    if (!$("dialog").open) document.body.classList.add("draggingPhoto");
+  });
+  document.addEventListener("dragleave", (e) => {
+    if (!e.relatedTarget) document.body.classList.remove("draggingPhoto");
+  });
+  document.addEventListener("drop", (e) => {
+    e.preventDefault();
+    document.body.classList.remove("draggingPhoto");
+    if (!$("dialog").open && e.dataTransfer?.files.length) importPhotos(e.dataTransfer.files);
+  });
   return {
     keep,
-    latest: () => photos[0],
+    album(el) {
+      if (!el.querySelector("svg")) el.innerHTML = icon("gallery");
+      if (photos[0]) thumbs.album(el, photos[0]);
+    },
     back,
     menu,
-    open(preset, fromSample) {
+    open(preset, fromPreview = false) {
       const entry = presetById(preset);
-      // Continue a sample preview on a fresh photo. Transferring a preset
+      // Continue an imported preset on a fresh photo. Transferring a preset
       // from a personal photo or one with manual positions is opt-in.
       if (!entry) return visit("gallery");
-      const newOnly = fromSample && !hasPins(entry);
+      const newOnly = fromPreview && !hasPins(entry);
       visit("gallery", { preset, apply: newOnly, newOnly });
     },
     get active() {
       return page === "studio";
     },
-    start(which) {
+    start(which, opts = {}) {
       document.documentElement.lang = lang;
-      history.replaceState({ depth: 0, page: which }, "");
-      visit(which, {}, false);
+      history.replaceState({ depth: 0, page: which, settings: opts }, "");
+      visit(which, opts, false);
     },
   };
 }

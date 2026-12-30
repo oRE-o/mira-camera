@@ -1,7 +1,7 @@
-import { poseEyes, matchEyes } from "./eyes.js?v=801";
-import { neededModels, visibleWarp } from "./regions.js?v=801";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=801";
-import { draw } from "./renderer.js?v=801";
+import { poseEyes, matchEyes } from "./eyes.js?v=900";
+import { neededModels, visibleWarp } from "./regions.js?v=900";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=900";
+import { draw } from "./renderer.js?v=900";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {
@@ -101,7 +101,7 @@ export function createTracker(refresh) {
     return results;
   }
   function start() {
-    worker = new Worker(new URL("./detect.worker.js?v=801", import.meta.url));
+    worker = new Worker(new URL("./detect.worker.js?v=900", import.meta.url));
     worker.onerror = fail;
     worker.onmessage = ({ data }) => {
       const { id } = data;
@@ -160,7 +160,7 @@ export function createTracker(refresh) {
       (group && !stillPlan) || // Keep tracking live groups and refresh a new capture.
       edits.some(
         (s) =>
-          s.blush ||
+          s.iris || s.blush ||
           s.glitter ||
           s.soft ||
           s.glow ||

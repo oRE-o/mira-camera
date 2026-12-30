@@ -1,3 +1,4 @@
+import { testMedia, chooseFile } from "./fixtures.js";
 // Functional verification with a private test profile. No real camera, clipboard or user photos.
 import { checkMediaExport, webShareProbe, verifySharedFile } from "./check-media.js";
 import { chromium } from "playwright";
@@ -18,6 +19,7 @@ const setup = async () => {
     errors.push(err.message);
     console.error(err.message);
   });
+  await testMedia(p);
   await p.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: {
@@ -72,6 +74,7 @@ try {
   };
   const twoLegs = () => p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await p.waitForSelector(".look");
   await go("body");
   await p.waitForSelector("#regions i", { state: "attached" });
@@ -86,9 +89,8 @@ try {
   await set("glitter", 92);
   await set("blush", 58);
   await shot("beauty");
-  await click("#album");
-  await click('[data-pick="3"]');
-  await p.waitForSelector('body[data-sample="3"][data-page=studio]', { state: "attached" });
+  await click("#pickAgain");
+  await chooseFile(p,"royal");
   await go("body");
   for (const [k, v] of [
     ["face", -20],
@@ -144,9 +146,8 @@ try {
   await next.waitForSelector("#keepSet");
   assert.equal(await next.inputValue("#setName"), item.name);
   await next.click("#keepSet");
-  await next.click("#album");
-  await next.click('[data-pick="3"]');
-  await next.waitForSelector('body[data-sample="3"][data-page=studio]', { state: "attached" });
+  await next.waitForSelector(".nextPreset");
+  await chooseFile(next,"royal");
   await next.click("button[data-tool=body]");
   await next.click("[data-region=thighs]");
   await next.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
@@ -156,6 +157,7 @@ try {
   assert.ok(expected === actual, "full JPEG equality on two independent profiles");
   await next.close();
   await p.goto(base + "?try=camera");
+  await chooseFile(p, "rose");
   await p.waitForSelector(".look");
   await go("mix");
   await click("#library");
@@ -175,7 +177,7 @@ try {
   await go("body");
   await pick("chest");
   assert.equal(await p.inputValue("[data-key=width]"), "0");
-  await click("#live");
+  await click("[data-mode=camera]");
   await p.waitForSelector("#liveTools");
   await p.waitForFunction(() => document.querySelector("#tracking").textContent === "추적 중");
   await set("width", 20);
@@ -259,11 +261,13 @@ try {
   await click("#snap");
   assert.equal(await p.locator("#video").evaluate((el) => el.srcObject), null);
   await p.goto(base + "?try=face");
+  await chooseFile(p, "rose");
+  await go("beauty");
   await p.waitForFunction(() => document.querySelector("#faceStatus")?.textContent === "얼굴 감지됨");
   await p.evaluate(() => {
     window.closeup = true;
   });
-  await click("#live");
+  await click("[data-mode=camera]");
   await p.waitForSelector("#liveTools");
   await go("body");
   await pick("face");
@@ -277,12 +281,18 @@ try {
   console.log("Face tracking x%", oldFace, await center());
   await click("#off");
   await p.goto(base + "?try=body");
+  await chooseFile(p, "royal");
+  await go("mix");
+  await click("[data-preset=pack4]");
+  await go("body");
+  await pick("thighs");
   await twoLegs();
   assert.equal(await p.inputValue("[data-key=width]"), "-10");
   await p.close();
   const manual = await setup();
   await manual.addInitScript(() => Object.defineProperty(window, "Worker", { value: undefined }));
   await manual.goto(base + "?try=body");
+  await chooseFile(manual, "royal");
   await manual.waitForSelector("#tracking");
   await manual.waitForFunction(() => document.querySelector("#tracking").textContent === "수동 모드");
   await manual.click("#preview", { position: { x: 135, y: 190 } });

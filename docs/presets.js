@@ -1,6 +1,8 @@
-import { detailFields } from "./sculpt.js?v=801";
-import { safeName, parseLook, blank, builtins } from "./color.js?v=75";
-import { parts, visibleWarp, shapeDefault } from "./regions.js?v=801";
+import { stocks } from "./stocks.js?v=900";
+import { lenses } from "./lenses.js?v=900";
+import { detailFields } from "./sculpt.js?v=900";
+import { safeName, parseLook, blank, builtins } from "./color.js?v=900";
+import { parts, visibleWarp, shapeDefault } from "./regions.js?v=900";
 
 export const effectLabels = {
   none: "없음",
@@ -8,8 +10,10 @@ export const effectLabels = {
   bubbles: "버블",
   light: "빛샘",
   vignette: "비네트",
+  bloom: "빛 번짐",
+  grain: "입자",
 };
-export const beautyFields = { soft: "부드러움", glow: "광채", blush: "블러셔", glitter: "눈밑 펄" };
+export const beautyFields = { soft: "부드러움", glow: "광채", blush: "블러셔", glitter: "눈밑 펄", iris: "컬러 렌즈" };
 export const cleanBeauty = () => Object.fromEntries(Object.keys(beautyFields).map((key) => [key, 0]));
 function requireValid(check) {
   if (!check) throw Error("미라 v2 프리셋의 구성이나 값이 올바르지 않아요.");
@@ -70,16 +74,22 @@ function parseShapes(shapes) {
 }
 // The tracker never enters this allowlist. Only manually placed pins may travel.
 export function makePreset(name, state, base, includeShape = true) {
-  const color = base.table
+  const color = base.stock ? { stock: base.stock } : base.table
     ? {
         size: base.size,
-        rgb: encode(new Uint8Array(base.table.buffer, base.table.byteOffset, base.table.byteLength)),
+        rgb: encode(new Uint8Array(Float32Array.from(base.table).buffer)),
+        ...(base.sampling ? { sampling: base.sampling } : {}),
+        ...(base.offset ? { offset: base.offset, nominal: base.strength } : {}),
       }
     : { values: [...base.values] };
   const shapes = includeShape
     ? Object.fromEntries(Object.entries(state.shapes).filter(([, s]) => visibleWarp(s)))
     : {};
-  const beauty = Object.fromEntries(Object.keys(beautyFields).map((key) => [key, state[key]]));
+  const beauty = { soft: state.soft, glow: state.glow, blush: state.blush, glitter: state.glitter };
+  if (state.iris && Object.hasOwn(lenses, state.lens)) {
+    beauty.iris = state.iris;
+    beauty.lens = state.lens;
+  }
   return {
     format: "mira.look",
     version: 2,
@@ -97,11 +107,18 @@ export function parsePreset(item) {
   requireValid(item.format === "mira.look" && item.version === 2);
   const name = safeName(item.name);
   let base;
-  if (item.color?.values) {
+  if (item.color?.stock) {
+    fields(item.color,["stock"]);
+    const match = stocks.find((look) => look.id === item.color.stock);
+    requireValid(match);
+    base = { stock: match.stock, table: match.table, size: match.size };
+  } else if (item.color?.values) {
     fields(item.color, ["values"]);
     base = { values: six(item.color.values) };
   } else {
-    fields(item.color, ["size", "rgb"]);
+    const mode = Object.hasOwn(item.color || {}, "sampling");
+    const bias = Object.hasOwn(item.color || {}, "offset");
+    fields(item.color, ["size", "rgb", ...(mode ? ["sampling"] : []), ...(bias ? ["offset", "nominal"] : [])]);
     const { size, rgb } = item.color;
     number(size, 2, 65);
     requireValid(typeof rgb === "string" && rgb.length === size ** 3 * 16 && /^[A-Za-z0-9+/]+$/.test(rgb));
@@ -110,9 +127,19 @@ export function parsePreset(item) {
       table.length === size ** 3 * 3 && table.every((v) => Number.isFinite(v) && v >= 0 && v <= 255),
     );
     base = { size, table };
+    if (mode) {
+      requireValid(["spark", "step"].includes(item.color.sampling));
+      base.sampling = item.color.sampling;
+    }
+    if (bias) {
+      base.offset = number(item.color.offset, -1000, 1000);
+      base.strength = number(item.color.nominal, 1, 100);
+    }
   }
-  fields(item.beauty, Object.keys(beautyFields));
-  for (const n of Object.values(item.beauty)) number(n);
+  const contact = Object.hasOwn(item.beauty || {}, "iris");
+  fields(item.beauty, ["soft", "glow", "blush", "glitter", ...(contact ? ["iris","lens"] : [])]);
+  if (contact) requireValid(typeof item.beauty.lens === "string" && Object.hasOwn(lenses, item.beauty.lens));
+  for (const [key,n] of Object.entries(item.beauty)) if (key !== "lens") number(n);
   requireValid(item.effects && typeof item.effects === "object" && !Array.isArray(item.effects));
   for (const [fx, n] of Object.entries(item.effects)) {
     requireValid(fx !== "none" && Object.hasOwn(effectLabels, fx));
@@ -121,6 +148,7 @@ export function parsePreset(item) {
   const settings = {
     strength: number(item.strength),
     adjust: six(item.adjust),
+    iris: 0, lens: "frost",
     ...item.beauty,
     shapes: parseShapes(item.shapes),
     effects: { ...item.effects },
@@ -190,5 +218,19 @@ export const starterPresets = [
     builtins[i],
   );
   if (idx === 4) item.effects.light = 28;
-  return { ...parsePreset(item), id: "pack" + idx, cover: builtins[i].cover };
+  return { ...parsePreset(item), id: "pack" + idx };
 });
+
+
+// Additional packs retain stable ids and short links across releases.
+// The optional contacts are selected and rendered per person.
+for (const [name, index, strength, soft, glow, blush, lens, iris, effects] of [
+  ["유리빛", 1, 78, 27, 25, 18, "frost", 48, { bloom: 42 }],
+  ["네온 아케이드", 2, 85, 16, 10, 25, "violet", 72, { vignette: 33, bloom: 54, grain: 18 }],
+  ["루비 문", 3, 91, 11, 9, 13, "ruby", 66, { vignette: 39, grain: 19 }],
+  ["오후 네 시", 5, 82, 18, 15, 12, "amber", 0, { bloom: 25, grain: 26 }],
+]) {
+  const settings = { strength, adjust:blank, soft, glow, blush, lens, iris, glitter:0, shapes:{}, effects };
+  const item = makePreset(name, settings, stocks[index]);
+  starterPresets.push({ ...parsePreset(item), id: "pack" + starterPresets.length });
+}

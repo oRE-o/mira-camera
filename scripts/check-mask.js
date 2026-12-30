@@ -1,3 +1,4 @@
+import { testMedia } from "./fixtures.js";
 // Synthetic motion test. The image is bundled. No camera access or stored frames.
 // Run the real worker once per frame, then withhold alternate face results to
 // compare both fallback paths to the same uninterrupted detections.
@@ -11,11 +12,12 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await testMedia(page);
   await page.goto(base);
   const result = await page.evaluate(async () => {
     const { draw } = await import("./renderer.js");
     const { pairPeople, palette, createRoster, projectPeople } = await import("./people.js");
-    const worker = new Worker("./detect.worker.js?v=801");
+    const worker = new Worker("./detect.worker.js?v=900");
     const image = new Image();
     image.src = "assets/masked.webp";
     await image.decode();

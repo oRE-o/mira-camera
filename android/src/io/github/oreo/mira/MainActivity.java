@@ -119,8 +119,8 @@ public final class MainActivity extends Activity {
                 if (pendingPick != null) pendingPick.onReceiveValue(null);
                 pendingPick = reply;
                 boolean images = false;
-                for (String type : params.getAcceptTypes()) if (type.startsWith("image/")) images = true;
-                pickMany = images && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+                for (String type : params.getAcceptTypes()) if ("image/*".equals(type)) images = true;
+                pickMany = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType(images ? "image/*" : "*/*");
