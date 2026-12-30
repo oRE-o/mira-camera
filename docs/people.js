@@ -220,7 +220,8 @@ export function projectPerson(person, aspect, ratio, mirror, maskAssist = false)
 // the same undo snapshot, outside the preset's explicit export allowlist.
 export function personal(state) {
   const { shapes, soft, glow, blush, glitter, pack, maskAssist, iris = 0, lens = "frost" } = state;
-  return { shapes, soft, glow, blush, glitter, pack, iris, lens, ...(maskAssist === undefined ? {} : { maskAssist }) };
+  const {paint = null, lashes = 0, lipTint = 0} = state;
+  return { shapes, soft, glow, blush, glitter, pack, iris, lens, paint, lashes, lipTint, ...(maskAssist === undefined ? {} : { maskAssist }) };
 }
 export function focus(state, id) {
   if (state.target === id) return;
@@ -234,7 +235,7 @@ export function focus(state, id) {
       glow: 0,
       blush: 0,
       glitter: 0,
-      iris: 0, lens: "frost",
+      iris: 0, lens: "frost", paint: null, lashes: 0, lipTint: 0,
       pack: null,
     },
   );

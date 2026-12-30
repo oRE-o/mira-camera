@@ -1,3 +1,4 @@
+import { lipMesh } from "./cosmetics.js?v=900";
 import { hasDetail } from "./sculpt.js?v=900";
 import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=900";
 
@@ -149,7 +150,7 @@ export function locate(
     put("face", mix(top, chin), w * 0.9, h * 0.78, a, { outline });
     put("jaw", mix(mix(l, r), chin, 0.66), w * 0.68, h * 0.36, a, { outline });
     put("nose", nose, w * 0.205, w * 0.205, a);
-    put("lips", mouth, w * 0.3, w * 0.14, a);
+    put("lips", mouth, w * 0.3, w * 0.14, a, {contour: lipMesh(f,aspect)});
     eyePair(eyes, w, a);
   }
   // A cloth or medical mask can obscure the lower landmarks. Use only

@@ -53,7 +53,9 @@ function readTar(bytes) {
     if (size > bytes.length - p) fail();
     if (
       (kind === 0 || kind === 48) &&
-      /^AmazingFeature\/(main\.scene|texture\/[\w.-]+\.(png|jpe?g))$/i.test(name)
+      /^AmazingFeature\/(main\.scene|material\/[\w.-]+\.material|texture\/[\w.-]+\.(png|jpe?g))$/i.test(
+        name,
+      )
     ) {
       if (files.has(name)) fail();
       files.set(name, bytes.subarray(p, p + size));
@@ -102,4 +104,59 @@ export function sceneLut(bytes, lens = false) {
   const color = field("colorCorrEnabled");
   const offset = color >= 0 && scene[color + 24] === 1 ? Math.round(1000 * read("brightness", 0)) : 0;
   return { bytes: image.slice(), strength, offset };
+}
+
+// Older Face Mask projects link each bitmap through a material in the scene.
+// Accept just the known dual-eye and lip layout, never an arbitrary face atlas.
+export function sceneCosmetics(bytes) {
+  const files = readTar(bytes);
+  const scene = files.get("AmazingFeature/main.scene");
+  if (!scene || scene.length > 2 ** 20) fail();
+  const source = text.decode(scene);
+  if (!source.includes("FaceMakeupController") || source.includes("lutTexture")) fail();
+  const layers = {};
+  for (const [key, mat] of files) {
+    if (!key.endsWith(".material") || mat.length > 65536 || !source.includes(key.slice(15))) continue;
+    const body = text.decode(mat);
+    const lips = body.includes("FaceMaskLips.");
+    if (!lips && !body.includes("FaceMaskWhole.")) continue;
+    const slot = lips ? "lipTint" : "lashes";
+    if (layers[slot]) fail();
+    const view = new DataView(mat.buffer, mat.byteOffset, mat.byteLength);
+    const seek = (tag) => {
+      const index = body.indexOf(tag);
+      if (index < 0 || index !== body.lastIndexOf(tag)) fail();
+      return index + tag.length;
+    };
+    function png(tag) {
+      const p = seek(tag);
+      const n = view.getUint32(p + 20, true);
+      if (n > 76) fail();
+      const path = body.slice(p + 24, p + 24 + n);
+      if (!/^texture\/[\w.-]+\.png$/.test(path)) fail();
+      const data = files.get("AmazingFeature/" + path);
+      if (!data || data.length < 33 || data.length > 524288) fail();
+      const header = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      if (
+        header.getUint32(0) !== 0x89504e47 ||
+        header.getUint32(4) !== 0x0d0a1a0a ||
+        header.getUint32(12) !== 0x49484452 ||
+        header.getUint32(16) !== (lips ? 230 : 400) ||
+        header.getUint32(20) !== (lips ? 115 : 200)
+      )
+        fail();
+      return data.slice();
+    }
+    const pos = seek("_Intensity");
+    const strength = Math.round(view.getFloat64(pos + 8, true) * 100);
+    if (view.getUint32(pos + 4, true) !== 5 || !(strength > 0 && strength <= 100)) fail();
+    layers[slot] = {
+      strength,
+      image: png("_BaseTexture"),
+      opacity: png("_OpacityTexture"),
+      mask: lips ? png("_MaskTexture") : undefined,
+    };
+  }
+  if (!layers.lashes || !layers.lipTint) fail();
+  return layers;
 }

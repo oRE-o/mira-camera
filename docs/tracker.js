@@ -136,7 +136,9 @@ export function createTracker(refresh) {
         }
         observe(result);
       }
-      refresh();
+      // Live video will use the new geometry on its next frame. An immediate
+      // refresh here used to paint the same input twice on 10–12 fps cameras.
+      if (!live) refresh();
     };
   }
   function update(source, state, focused, isLive, selectable = false) {
@@ -160,7 +162,7 @@ export function createTracker(refresh) {
       (group && !stillPlan) || // Keep tracking live groups and refresh a new capture.
       edits.some(
         (s) =>
-          s.iris || s.blush ||
+          s.iris || s.lashes || s.lipTint || s.blush ||
           s.glitter ||
           s.soft ||
           s.glow ||

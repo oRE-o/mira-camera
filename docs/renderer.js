@@ -1,3 +1,4 @@
+import { applyMakeup } from "./cosmetics.js?v=900";
 import { grain, bloom } from "./film.js?v=900";
 import { drawContacts } from "./lenses.js?v=900";
 import { skinPatch, retouch } from "./retouch.js?v=900";
@@ -191,6 +192,9 @@ export function draw(
   // all active people, mesh edits and the final color pass.
   let frame;
   const pixels = () => (frame ??= ctx.getImageData(0, 0, w, h));
+  if (group) {
+    for (const who of group) applyMakeup(pixels, who.map, who.settings);
+  } else applyMakeup(pixels, map, state);
   const matte = mask ? matteAt(mask, w, h, state.mirror) : null;
   const locks = projectLocks(state, sw / sh);
   const apply = (region, block = null) =>

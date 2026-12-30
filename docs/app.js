@@ -1,3 +1,5 @@
+import { previewLoop } from "./frame-loop.js?v=900";
+import { registerMakeup, activeMakeup, forgetMakeup } from "./cosmetics.js?v=900";
 import { stocks } from "./stocks.js?v=900";
 import { lenses, localLenses, forgetLenses, lensTexture, importLens } from "./lenses.js?v=900";
 import { imageLut, effectLut } from "./lut.js?v=900";
@@ -112,6 +114,7 @@ function initial() {
     adjust: [...blank],
     ...cleanBeauty(),
     lens: "frost",
+    paint: null, lashes: 0, lipTint: 0,
     shapes: {},
     target: 1,
     others: {},
@@ -280,20 +283,30 @@ function render(quality) {
     if (!source || $("studio").hidden || switchingLens()) return;
     const visible = mode === "lab" ? labState() : state;
     tracker.update(source, visible, regionChoice(), !!stream, canSelect());
+    // While dragging on a phone, do not read back a full tablet-sized canvas
+    // on each pointer move. Zoomed retouching and live video keep their scale.
+    const dragging = quality === "drag" && !stream && !detail.zoomed();
+    let limit = 1220;
+    if (stream) limit = 720;
+    else if (quality === "detail" && detail.zoomed()) limit = 2048;
+    else if (dragging) {
+      limit = Math.max(576, Math.min(832, Math.round(Math.max(frame.clientWidth, frame.clientHeight) / 16) * 16));
+    }
     draw(
       canvas,
       source,
       visible,
       active(),
       comparing,
-      stream ? 720 : quality === "detail" && detail.zoomed() ? 2048 : 1220,
+      limit,
       tracker.map,
       groupLayers(),
       activeMatte(),
     );
     fit();
     detail.sync(source, state.ratio + "/" + state.mirror);
-    if (detail.zoomed() && quality !== "detail" &&
+    if (dragging) refineTimer = setTimeout(() => render(), 190);
+    else if (detail.zoomed() && quality !== "detail" &&
         Math.max(source.naturalWidth || source.width, source.naturalHeight || source.height) > 1220)
       refineTimer = setTimeout(() => render("detail"), 320);
     refreshPeople();
@@ -302,7 +315,11 @@ function render(quality) {
     if (lensHint) lensHint.hidden = !state.iris || selectedDial.beauty !== "iris" ||
       !!tracker.map.eyes?.some((eye) => eye.rig?.iris?.lid && eye.rig.iris.openness > 0.17);
     const faceStatus = $("faceStatus");
-    if (faceStatus)
+    if (faceStatus && selectedDial.beauty === "lipTint" && state.maskAssist)
+      setText(faceStatus, t("마스크 모드에서는 립 컬러가 꺼져요."));
+    else if (faceStatus && ["lipTint","lashes"].includes(selectedDial.beauty) && tracker.map.face)
+      setText(faceStatus, t("가져온 메이크업 · 현재 탭에서만"));
+    else if (faceStatus)
       setText(
         faceStatus,
         tracker.group
@@ -365,7 +382,7 @@ function choosePerson(id) {
 }
 $("clearPerson").onclick = () =>
   change(() => {
-    Object.assign(state, cleanBeauty(), { shapes: {}, pack: null });
+    Object.assign(state, cleanBeauty(), { shapes: {}, pack: null, paint: null, lashes: 0, lipTint: 0 });
   });
 function refreshPeople() {
   const people = tracker.people.filter((p) => p.anchor);
@@ -557,7 +574,10 @@ function parkPhoto() {
   // Live sliders, mirrors and pin removal must not mutate the parked photo.
   state = JSON.parse(snapshot());
 }
+let cancelPreview;
 function releaseFeed() {
+  cancelPreview?.();
+  cancelPreview = undefined;
   if (!video.srcObject) return;
   video.srcObject.getTracks().forEach((track) => {
     track.stop();
@@ -661,16 +681,9 @@ async function camera() {
     future = [];
     comparing = false;
     update();
-    let last = 0;
-    function loop(t) {
-      if (id !== streamID || !stream) return;
-      if (t - last >= 40) {
-        last = t;
-        render();
-      }
-      requestAnimationFrame(loop);
-    }
-    requestAnimationFrame(loop);
+    cancelPreview = previewLoop(video, () => {
+      if (id === streamID && stream) render();
+    });
   } catch {
     if (id === streamID) {
       stopVideo();
@@ -990,6 +1003,10 @@ function bindRanges() {
         document.querySelector("[data-region=" + part + "]").classList.toggle("modified", !!nonzero(s));
       } else {
         state[key] = +el.value;
+        if (key === "lashes" || key === "lipTint") {
+          state.paint ||= activeMakeup();
+          state.pack = null;
+        }
         if (key === "strength") {
           $("favorite").disabled = !state.strength;
           setText(document.querySelector(".lookName strong"), state.strength ? localName(current()) : t("원본"));
@@ -1000,11 +1017,12 @@ function bindRanges() {
         press(button, !!state.iris && state.lens === button.dataset.lens);
       fill(el);
       comparing = false;
-      render();
+      render("drag");
     };
     el.onchange = () => {
       record(before);
       before = undefined;
+      render();
     };
   }
 }
@@ -1380,7 +1398,7 @@ function controls() {
     html += labels.map((name, i) => slider(name, "a" + i, state.adjust[i], i === 5 ? 0 : -100)).join("");
   if (tool === "beauty")
     html +=
-      Object.entries(beautyFields)
+      Object.entries(activeMakeup() ? {...beautyFields, lashes: "속눈썹", lipTint: "립 컬러"} : beautyFields)
         .map(([key, title]) => slider(title, key, state[key], 0))
         .join("") + '<div id="faceStatus" role="status"></div><div id="lensBar" hidden></div>';
   if (tool === "stars") {
@@ -1441,7 +1459,7 @@ function controls() {
   $("clearTool").onclick = () =>
     change(() => {
       const fields = {
-        beauty: [...Object.keys(beautyFields), "lens"],
+        beauty: [...Object.keys(beautyFields), "lens", "paint", "lashes", "lipTint"],
         adjust: ["adjust"],
         stars: ["effects"],
       };
@@ -1573,8 +1591,9 @@ $("lookFile").onchange = async (e) => {
   if (batch.length > 1 && batch.some((file) => /\.json$/i.test(file.name)))
     return toast("프리셋 JSON은 하나씩 열어 주세요.");
   const photo = source;
+  const who = state.target;
   const accepted = [], additions = [];
-  let error, firstContact;
+  let error, firstContact, makeup;
   importing = true;
   try {
     await restoreLuts();
@@ -1583,6 +1602,12 @@ $("lookFile").onchange = async (e) => {
     for (const file of batch) {
       try {
         const { contact, ...look } = await readFilter(file);
+        if (look.cosmetics) {
+          if (makeup || photo !== source || who !== state.target || !shell.active || clip.active) continue;
+          const paint = await registerMakeup(look.cosmetics);
+          if (paint && photo === source && who === state.target) makeup = {paint, lashes: look.cosmetics.lashes.strength, lipTint: look.cosmetics.lipTint.strength};
+          continue;
+        }
         if (!look.table) {
           if (photo !== source || !shell.active) return;
           if (look.version === 2) openStudio(look);
@@ -1615,7 +1640,8 @@ $("lookFile").onchange = async (e) => {
       custom.unshift(...additions.reverse());
     }
     const first = accepted[0];
-    if (!first) return toast(error);
+    if (makeup && who !== state.target) makeup = null;
+    if (!first && !makeup) return toast(error || "이 메이크업을 열 수 없어요.");
     // Only decode the first selection. Raw lens files never reach IndexedDB.
     if (firstContact && photo === source && shell.active && !packageContacts.has(first.id)) {
       try {
@@ -1626,21 +1652,26 @@ $("lookFile").onchange = async (e) => {
       }
     }
     if (photo === source && shell.active && !clip.active) {
-      category = "내 필터";
+      if (first) category = "내 필터";
       if (mode === "lab") mode = "edit";
-      tool = "filters";
+      tool = makeup ? "beauty" : "filters";
+      if (makeup) selectedDial.beauty = "lashes";
       change(() => {
-        state.look = first.id;
-        delete state.sampling;
-        state.strength = first.strength || 100;
+        if (makeup) Object.assign(state, makeup, { pack: null });
+        if (first) {
+          state.look = first.id;
+          delete state.sampling;
+          state.strength = first.strength || 100;
+        }
       });
       document.querySelector('.look[aria-pressed=true]')?.scrollIntoView({block:"nearest", inline:"nearest"});
     }
-    const skipped = batch.length - accepted.length;
+    const skipped = batch.length - accepted.length - Number(!!makeup);
     const notes = [];
-    if (packageContacts.has(first.id)) notes.push(t("렌즈는 하트 옆에서 켤 수 있어요."));
+    if (makeup) notes.push(t("속눈썹과 립 컬러를 가져왔어요."));
+    if (packageContacts.has(first?.id)) notes.push(t("렌즈는 하트 옆에서 켤 수 있어요."));
     else if (accepted.some((row) => row.sampling === "step")) notes.push(t("색상만 가져왔어요. 얼굴 효과는 포함되지 않아요."));
-    else notes.push(t("필터 {n}개를 가져왔어요.", accepted.length));
+    else if (accepted.length) notes.push(t("필터 {n}개를 가져왔어요.", accepted.length));
     if (skipped) notes.push(t("{n}개 건너뜀", skipped));
     if (accepted.some((row) => row.temporary)) notes.push(t("이 탭에서만 저장됩니다."));
     toast(notes.join(" · "));
@@ -1832,7 +1863,7 @@ function selectedPreset() {
 }
 function restoreSettings(entry) {
   const s = settingsFor(entry);
-  state = { ...state, ...s, look: entry.id, pack: entry.id };
+  state = { ...state, paint:null, lashes:0, lipTint:0, ...s, look: entry.id, pack: entry.id };
   delete state.sampling;
 }
 function applySet(entry, localShapes = null, localLens = null) {
@@ -1989,6 +2020,8 @@ function openStudio(incoming = null) {
   const fromLab = mode === "lab";
   const localLens = !incoming && state.iris && !Object.hasOwn(lenses, state.lens)
     ? { iris: state.iris, lens: state.lens } : null;
+  const localPaint = !incoming && state.paint && (state.lashes || state.lipTint)
+    ? {paint:state.paint, lashes:state.lashes, lipTint:state.lipTint} : null;
   const hiddenPins = !incoming && Object.values(state.shapes).some(outsideCrop);
   const defaultName = incoming?.name ?? suggestedPresetName();
   // Snapshot once. Editing the name or inclusion setting should not rebuild a 3D LUT.
@@ -2054,6 +2087,7 @@ function openStudio(incoming = null) {
       t("사진과 자동 추적 좌표는 공유되지 않아요.") +
       (pinNote ? " " + pinNote : "") +
       (localLens ? " " + t("가져온 렌즈는 프리셋에 포함되지 않아요.") : "") +
+      (localPaint ? " " + t("가져온 메이크업은 프리셋에 포함되지 않아요.") : "") +
       (item.color.rgb ? " " + fileNote : "");
     $("copySet").disabled = !!item.color.rgb;
     $("smallShot").hidden = !source || !shell.active;
@@ -2072,7 +2106,7 @@ function openStudio(incoming = null) {
   };
   bindPresetEditor($("presetEditor"), initial, {
     preview: show,
-    save: (item) => storeSet(item, hiddenPins && $("withShape").checked ? state.shapes : null, localLens),
+    save: (item) => storeSet(item, hiddenPins && $("withShape").checked ? state.shapes : null, {...localLens, ...localPaint}),
     download,
   });
 }
@@ -2148,7 +2182,7 @@ $("save").onclick = () => {
   if (
     tracker.pending &&
     [state, ...Object.values(state.others)].some(
-      (s) => s.iris || s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(visibleWarp),
+      (s) => s.iris || s.lashes || s.lipTint || s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(visibleWarp),
     )
   ) {
     if (stream || mode !== "edit") return toast("보정 위치를 찾은 다음 저장해 주세요.");
@@ -2190,6 +2224,8 @@ const shell = createLibrary({
     session.clear();
     forgetLenses();
     packageContacts.clear();
+    forgetMakeup();
+    category = "추천";
     for (const id of archive.keys()) if (id.startsWith("lut")) archive.delete(id);
     previews.clear();
     stopVideo(false);

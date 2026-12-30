@@ -1,11 +1,18 @@
 import { decompress } from "./vendor/fzstd/index.js";
-import { frameSize, sceneLut } from "./effect-package.js?v=900";
+import { frameSize, sceneLut, sceneCosmetics } from "./effect-package.js?v=900";
 
 self.onmessage = ({ data: { data, lens } }) => {
   try {
     const output = new Uint8Array(frameSize(data));
     decompress(data, output);
-    const result = sceneLut(output, lens);
+    let result;
+    try {
+      result = sceneLut(output, lens);
+    } catch (error) {
+      if (lens) throw error;
+      self.postMessage({ cosmetics: sceneCosmetics(output) });
+      return;
+    }
     const transfer = [result.bytes.buffer];
     if (!lens) {
       try {

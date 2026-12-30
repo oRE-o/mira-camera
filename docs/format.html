@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>필터 파일을 여는 법 · Mira</title><link rel="icon" href="assets/mira.svg"><link rel="stylesheet" href="reading.css?v=900"></head><body><header><a href="index.html" class="logo"><img src="assets/mira.svg" alt="">Mira</a><nav><a href="plan.html" >기획서</a><a href="research.html" >비교 조사</a><a href="format.html" aria-current="page">필터 규격</a><a href="mesh.html" >메쉬</a></nav><a href="index.html" class="action">데모 열기 ↗</a></header><main><div class="hero"><div><small>MIRA &nbsp; / &nbsp; 0.9 &nbsp; &nbsp; 필터 규격</small><h1>필터 파일을 여는 법</h1>
 <p>여러 보정은 프리셋에서 함께 저장한다. 색만 내보낼 때는 필터 랩에서 JSON 또는 CUBE를 고른다. 파일은 프리셋이나 필터 오른쪽 위의 위쪽 화살표에서 연다.</p>
-</div><div class="art"><img alt="" src="shots/collection.jpg"><img alt="" src="shots/home.jpg"><img alt="" src="shots/dark.jpg"></div></div><div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">내 필터와 컬러 렌즈 가져오기</a><a href="#s1">전체 프리셋 · v2</a><a href="#s2">미라 JSON · v1</a><a href="#s3">계산 기준</a><a href="#s4">3D CUBE · 지원 범위</a><a href="#s5">0.9에서 추가한 선택 필드</a></div></aside><article><section id="s0"><h2>내 필터와 컬러 렌즈 가져오기</h2>
+</div><div class="art"><img alt="" src="shots/collection.jpg"><img alt="" src="shots/home.jpg"><img alt="" src="shots/dark.jpg"></div></div><div class="resources"><a href="Mira.pdf" download>기획서와 조사 보고서 PDF ↓</a><a href="https://github.com/oRE-o/mira-camera">GitHub ↗</a></div><div class="reading"><aside><div><a href="#s0">내 필터와 메이크업 가져오기</a><a href="#s1">전체 프리셋 · v2</a><a href="#s2">미라 JSON · v1</a><a href="#s3">계산 기준</a><a href="#s4">3D CUBE · 지원 범위</a><a href="#s5">0.9에서 추가한 선택 필드</a></div></aside><article><section id="s0"><h2>내 필터와 메이크업 가져오기</h2>
 <p><a href="index.html?try=filters">사진 열기</a>에서 내 사진을 고른다. 필터 오른쪽 위 **↑**에서 파일을 선택한다. 여러 개를 한꺼번에 고르면 첫 번째로 읽을 수 있는 색을 적용한다. 강도를 0으로 내리면 해당 색 변환이 사라진다. 다른 보정값은 유지된다.</p>
 <table>
 <thead>
@@ -29,6 +29,11 @@
 <td>렌즈 PNG</td>
 <td>뷰티 → 컬러 렌즈 → ＋</td>
 <td>한쪽 눈을 위한 정사각형 투명 그림을 양쪽 홍채에 적용한다. 한 변 32–1024픽셀.</td>
+</tr>
+<tr>
+<td>호환되는 Face Mask .tar.zst</td>
+<td>필터 → ↑</td>
+<td>두 눈이 한 그림에 든 400×200 속눈썹과 230×115 입술 이미지, 투명도와 마스크가 지정된 구형 자료 한 종류를 지원한다. 뷰티에서 강도를 따로 조절한다.</td>
 </tr>
 <tr>
 <td>EyeColor가 있는 .tar.zst</td>

@@ -3,6 +3,14 @@ export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
 컬러 렌즈|Contacts|カラコン
+속눈썹|Lashes|まつげ
+립 컬러|Lip tint|リップ
+속눈썹과 립 컬러를 가져왔어요.|Lashes and lip tint imported.|まつげとリップを読み込みました。
+이 메이크업을 열 수 없어요.|Couldn’t load this makeup.|このメイクは開けません。
+메이크업은 한 번에 8개까지 열 수 있어요.|Open up to 8 makeup sets at once.|メイクは一度に8セットまで開けます。
+마스크 모드에서는 립 컬러가 꺼져요.|Lip tint is off in mask mode.|マスクモード中はリップがオフになります。
+가져온 메이크업 · 현재 탭에서만|Imported makeup · This tab only|読み込んだメイク · このタブのみ
+가져온 메이크업은 프리셋에 포함되지 않아요.|Imported makeup stays out of presets.|読み込んだメイクはプリセットに含まれません。
 이 필터의 렌즈|Toggle contacts for this filter|このフィルターのカラコン
 렌즈는 하트 옆에서 켤 수 있어요.|Tap the lens beside the heart to try it.|ハートの横のレンズをタップして試せます。
 유리빛|Glass|グラス

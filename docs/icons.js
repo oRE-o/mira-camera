@@ -1,4 +1,6 @@
 const paths = {
+  lashes: '<path d="M3 15q9-9 18 0M5 13l-2-3m6 1L8 7m4 3V5m3 6 1-4m3 6 2-3M8 16q4 4 8 0"/>',
+  lipTint: '<path d="M2 12c5-2 6-7 10-4 4-3 5 2 10 4-4 9-16 9-20 0Zm0 0q4 2 10 0 6 2 10 0"/>',
   bloom: '<circle cx="12" cy="12" r="3.5"/><path d="M8 3.5Q13 1 17 4m4 5q2 5-1.5 9M16 21q-5 2-9-1.5M3 15Q1 10 4.5 6M18 1v5m-2.5-2.5h5"/>',
   grain: '<g fill="currentColor" stroke="none"><circle cx="5" cy="6" r="1.5"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="6" r="1.7"/><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.2"/><circle cx="5" cy="18" r="1.1"/><circle cx="12" cy="19" r="1.1"/><circle cx="19" cy="18" r="1.1"/></g>',
   iris: '<circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="12" r="4.4"/><path d="M12 3v2m0 14v2m-9-9h2m14 0h2m-3-6-1.5 1.5M7.5 16.5 6 18M6 6l1.5 1.5m9 9L18 18"/><circle cx="10.4" cy="10.3" r="1" fill="currentColor"/>',

@@ -145,6 +145,7 @@ export async function effectLut(file, lens = false) {
     worker.onmessage = (event) => finish(event.data);
     worker.postMessage({ data, lens }, [data.buffer]);
   });
+  if (item.cosmetics) return {cosmetics: item.cosmetics};
   const name = file.name.replace(/(\.tar)?\.zst$/i, "") + ".png";
   const texture = new File([item.bytes], name);
   if (lens) return texture;
