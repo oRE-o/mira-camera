@@ -95,6 +95,28 @@ def check_chooser(kind):
     time.sleep(2)
     find("Share","공유","共有")
 
+def check_filter_package():
+    from effect_fixture import make_effect
+
+    fixture = Path("tmp/Mira-Prism.tar.zst")
+    fixture.write_bytes(make_effect())
+    adb("push",str(fixture),"/sdcard/Download/"+fixture.name)
+    screen("08-filter")
+    find("Filters","필터","フィルター",tap=True)
+    find("Import filter","필터 가져오기","フィルターを読み込む",tap=True)
+    screen("08-files")
+    names = (fixture.name,fixture.stem,"Mira-Prism")
+    if not find(*names,tap=True,attempts=2,optional=True):
+        find("Show roots",tap=True)
+        find("Downloads",tap=True)
+        screen("08-downloads")
+        find(*names,tap=True)
+    screen("08-prism")
+    find("Delete LUT","색상표 삭제","LUTを削除")
+    find("Toggle contacts for this filter","이 필터의 렌즈","このフィルターのカラコン",tap=True)
+    print("Imported a .tar.zst color table and switched on its embedded test lens")
+
+
 def check_preset_file():
     # Seed the disposable device with a 33^3 identity LUT. This forces an
     # actual multi-chunk file share instead of a text link.
@@ -275,6 +297,7 @@ try:
     find("Save","저장","保存")
     screen("08-imported")
     print("Opened the saved photo via the system document picker")
+    check_filter_package()
     check_preset_file()
     check_video()
 except Exception:
