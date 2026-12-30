@@ -20,6 +20,12 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.addInitScript(() => {
     window.feeds = [];
+    window.stillPasses = 0;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, ...rest) {
+      if (message?.kinds && message.live === false) window.stillPasses++;
+      return post.call(this, message, ...rest);
+    };
     navigator.mediaDevices.getUserMedia = async () => {
       if (window.hold) {
         window.hold = false;
@@ -102,6 +108,7 @@ try {
   await p.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const preview = document.querySelector("#preview");
+    window.parkedPasses = window.stillPasses;
     window.edited = preview.toDataURL();
     window.still = preview.cloneNode();
     window.still.getContext("2d", { alpha: false, willReadFrequently: true }).drawImage(preview, 0, 0);
@@ -119,6 +126,8 @@ try {
   assert.equal(await p.locator("#people").isVisible(), false);
   await p.evaluate(() => window.feeds.at(-1).getVideoTracks()[0].dispatchEvent(new Event("ended")));
   await restored();
+  assert.ok(await p.evaluate(() => window.parkedPasses > 0 && window.stillPasses === window.parkedPasses),
+    "the stationary photo was unnecessarily tracked again");
   console.log("A new lens discarded the old group. Losing the stream restored the photo, pin and history.");
 
   await camera();

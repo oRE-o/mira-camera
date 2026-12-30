@@ -211,6 +211,17 @@ export function createTracker(refresh) {
   }
   return {
     reset: () => reset(),
+    // Leave the settled geometry in memory only for the life of one camera
+    // interruption. Do not redetect an unchanged still after switching lenses.
+    // The function is never part of the serializable draft or a preset.
+    parkStill(still) {
+      if (!still || live || failed || busy || previous !== still) return;
+      const parked = [result, roster, visible, confirmed, group, stillPlan, requested];
+      return () => {
+        if (live || previous !== still) return;
+        [result, roster, visible, confirmed, group, stillPlan, requested] = parked;
+      };
+    },
     // Only the detector choices belong in the in-memory draft, never their outputs.
     groupPlan(source) {
       return previous === source && !live && group ? stillPlan : null;

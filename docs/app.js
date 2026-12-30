@@ -570,7 +570,7 @@ function parkPhoto() {
   thumb.width = Math.max(1, Math.round(canvas.width * scale));
   thumb.height = Math.max(1, Math.round(canvas.height * scale));
   thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
-  beforeCamera = { source, state, past, future, panel, thumb };
+  beforeCamera = { source, state, past, future, panel, thumb, resume: tracker.parkStill(source) };
   // Live sliders, mirrors and pin removal must not mutate the parked photo.
   state = JSON.parse(snapshot());
 }
@@ -604,6 +604,7 @@ function stopVideo(restore = true) {
   if (!draft || !restore) return;
   source = draft.source;
   restoreEdits(draft);
+  draft.resume?.();
   comparing = false;
   $("faces").replaceChildren();
   $("portraits").replaceChildren();
