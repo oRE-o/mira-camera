@@ -76,6 +76,7 @@ try {
   await p.goto(base + "?try=mesh&lang=ko");
   await p.waitForSelector('#bgProtect[data-status="ready"]');
   await p.waitForSelector("#meshView");
+  await tap("meshView");
   const rect = await p.locator("#preview").boundingBox();
   await p.touchscreen.tap(rect.x + rect.width * 0.5, rect.y + rect.height * 0.44);
   await p.waitForFunction(() => document.querySelector("#tracking").textContent === "직접 지정");

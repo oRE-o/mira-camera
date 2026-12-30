@@ -87,6 +87,7 @@ try {
   await click("#tools [data-tool=body]");
   await wait('#bgProtect[data-status="ready"]');
   await click("#portraits [data-person='2']");
+  await click("#meshView");
   const rect = await p.locator("#preview").boundingBox();
   await p.touchscreen.tap(rect.x + 0.72 * rect.width, rect.y + 0.36 * rect.height);
   await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "직접 지정");
@@ -187,6 +188,7 @@ try {
 
   await click("#tools [data-tool=body]");
   await click("[data-region=waist]");
+  await click("#meshView");
   const frame = await p.locator("#preview").boundingBox();
   await p.touchscreen.tap(frame.x + 0.9 * frame.width, frame.y + 0.65 * frame.height);
   await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "직접 지정");
