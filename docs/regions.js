@@ -1,4 +1,5 @@
-import { faceEyes, poseEyes } from "./eyes.js?v=74";
+import { hasDetail } from "./sculpt.js?v=800";
+import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=800";
 
 // Centers use frame fractions. Both radii use fractions of frame width.
 // The axes follow the line of the eyes, shoulders or the individual limb.
@@ -19,7 +20,7 @@ export const parts = {
 };
 export const faceParts = Object.keys(parts).slice(0, 5);
 export const shapeDefault = () => ({ width: 0, height: 0, radius: 100 });
-export const nonzero = (s) => s && (s.width !== 0 || s.height !== 0);
+export const nonzero = (s) => s && (s.width !== 0 || s.height !== 0 || hasDetail(s));
 // Only well-formed, projected pins may be suspended. Malformed coordinates
 // still have to fail validation when building a preset.
 export function outsideCrop(shape) {
@@ -125,6 +126,14 @@ export function locate(
     map[key] ??= [];
     map[key].push({ x, y: y * aspect, rx, ry, angle, rig: { key, ...rig } });
   }
+  function eyePair([left, right], w, a) {
+    // Face and pose detectors can return opposite orders after a mirror.
+    const sign = left[0] < right[0] ? -1 : 1;
+    for (const [eye, outward] of [[left, sign], [right, -sign]]) {
+      const iris = eyeProfile(f, aspect, eye, a, w);
+      put("eyes", eye, w * 0.21, w * 0.155, a, { outward, iris });
+    }
+  }
   function facePoints(l, r, top, chin, eyes, nose, mouth) {
     const w = distance(l, r),
       h = distance(top, chin),
@@ -141,7 +150,7 @@ export function locate(
     put("jaw", mix(mix(l, r), chin, 0.66), w * 0.68, h * 0.36, a, { outline });
     put("nose", nose, w * 0.205, w * 0.205, a);
     put("lips", mouth, w * 0.3, w * 0.14, a);
-    for (const e of eyes) put("eyes", e, w * 0.21, w * 0.155, a);
+    eyePair(eyes, w, a);
   }
   // A cloth or medical mask can obscure the lower landmarks. Use only
   // upper-face geometry for the face ellipse; never infer hidden lip/nose edits.
@@ -150,7 +159,7 @@ export function locate(
     const c = mix(left, right);
     const offset = (d) => [c[0] - Math.sin(a) * w * d, c[1] + Math.cos(a) * w * d];
     put("face", offset(0.13), w * 0.95, w * 1.1, a);
-    for (const e of [left, right]) put("eyes", e, w * 0.21, w * 0.155, a);
+    eyePair([left, right], w, a);
   }
   if (f && maskAssist) {
     const eyes = faceEyes(f, aspect);
@@ -257,6 +266,7 @@ export function regionsFor(key, shape, map) {
       : map[key] || [];
   return centers.map((c) => ({
     ...c,
+    ...(shape && hasDetail(shape) ? { detail: shape } : {}),
     radius,
     rx: (c.rx * radius) / 100,
     ry: (c.ry * radius) / 100,

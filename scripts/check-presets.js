@@ -74,7 +74,7 @@ try {
   await p.goto(base + "?try=camera");
   await p.waitForSelector(".look");
   await go("body");
-  await p.waitForSelector("#regions i");
+  await p.waitForSelector("#regions i", { state: "attached" });
   const neutral = await photo();
   await set("width", -23);
   await wait();
@@ -97,7 +97,7 @@ try {
     ["thighs", -17],
   ]) {
     await pick(k);
-    await p.waitForSelector("#regions i");
+    await p.waitForSelector("#regions i", { state: "attached" });
     if (k === "thighs") await twoLegs();
     await wait();
     const before = await photo();
@@ -286,7 +286,7 @@ try {
   await manual.waitForSelector("#tracking");
   await manual.waitForFunction(() => document.querySelector("#tracking").textContent === "수동 모드");
   await manual.click("#preview", { position: { x: 135, y: 190 } });
-  await manual.waitForSelector("#regions i");
+  await manual.waitForSelector("#regions i", { state: "attached" });
   assert.equal(await manual.innerText("#tracking"), "직접 지정");
   await manual.close();
   await checkMediaExport(setup, base);

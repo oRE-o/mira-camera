@@ -29,6 +29,11 @@ try {
   const ready = async () => {
     await wait('#bgProtect[data-status="ready"]');
     await wait("#meshView");
+    if (await p.getAttribute("#meshView", "aria-pressed") === "false") {
+      assert.equal(await p.isVisible("#meshGuide"), false);
+      await click("#meshView");
+    }
+    await wait("#meshGuide");
     await p.waitForFunction(() => document.querySelector("#meshGuide path")?.getAttribute("d")?.length > 80);
     await p.waitForTimeout(320);
   };

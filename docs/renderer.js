@@ -1,10 +1,11 @@
+import { sculpt } from "./sculpt.js?v=800";
 import { tileSampler } from "./resample.js?v=72";
 import { projectLocks, protectLocks } from "./anchors.js?v=713";
-import { buildMesh, warpMesh } from "./mesh.js?v=715";
-import { matteAt } from "./smart.js";
+import { buildMesh, warpMesh } from "./mesh.js?v=800";
+import { matteAt } from "./smart.js?v=800";
 import { needsColor, recolor } from "./color.js?v=75";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=715";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=800";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.
@@ -37,8 +38,8 @@ export function reshape(frame, region, protect, matte) {
   return warpManual(frame, region, protect, matte);
 }
 // User-placed regions have no tracked anatomy. Retain the free-form brush.
-export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protect, matte) {
-  if (!width && !height) return;
+export function warpManual(frame, { x, y, rx, ry, angle, width, height, detail }, protect, matte) {
+  if (!width && !height && !detail) return;
   const { width: w, height: h } = frame;
   rx *= w;
   ry *= w;
@@ -54,6 +55,7 @@ export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protec
     bottom = Math.min(h, Math.ceil(cy + by) + 2);
   if (right <= left || bottom <= top) return;
   const sample = tileSampler(frame, left, top, right, bottom, matte);
+  const offset = { x: 0, y: 0 };
   for (let j = top; j < bottom; j++) {
     for (let i = left; i < right; i++) {
       const dx = (i - cx) * co + (j - cy) * sn,
@@ -62,8 +64,15 @@ export function warpManual(frame, { x, y, rx, ry, angle, width, height }, protec
       if (weight <= 0) continue;
       const k = weight * weight * 0.0042 * (protect ? protect(i - cx, j - cy) : 1);
       if (!k) continue;
-      const xx = Math.min(right - 1, Math.max(left, i - k * (dx * width * co - dy * height * sn)));
-      const yy = Math.min(bottom - 1, Math.max(top, j - k * (dx * width * sn + dy * height * co)));
+      let sx = dx * width, sy = dy * height;
+      if (detail) {
+        // A single manual center has no reliable left/right anatomy.
+        sculpt(detail, dx / (rx * 0.56), dy / ry, rx * 0.56, ry, 0, offset);
+        sx += offset.x / 0.0042;
+        sy += offset.y / 0.0042;
+      }
+      const xx = Math.min(right - 1, Math.max(left, i - k * (sx * co - sy * sn)));
+      const yy = Math.min(bottom - 1, Math.max(top, j - k * (sx * sn + sy * co)));
       sample(i, j, xx, yy);
     }
   }

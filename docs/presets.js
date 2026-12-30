@@ -1,5 +1,6 @@
+import { detailFields } from "./sculpt.js?v=800";
 import { safeName, parseLook, blank, builtins } from "./color.js?v=75";
-import { parts, visibleWarp, shapeDefault } from "./regions.js?v=715";
+import { parts, visibleWarp, shapeDefault } from "./regions.js?v=800";
 
 export const effectLabels = {
   none: "없음",
@@ -44,12 +45,18 @@ function parseShapes(shapes) {
   const out = {};
   for (const [key, s] of Object.entries(shapes)) {
     requireValid(Object.hasOwn(parts, key));
-    fields(s, ["width", "height", "radius", ...(s.pin ? ["pin"] : [])]);
+    requireValid(s && typeof s === "object");
+    const extra = detailFields(key, s);
+    fields(s, ["width", "height", "radius", ...extra, ...(s.pin ? ["pin"] : [])]);
     out[key] = {
       width: number(s.width, -100),
       height: number(s.height, -100),
       radius: number(s.radius, 35, 200),
     };
+    for (const field of extra) {
+      const value = number(s[field], -100);
+      if (value) out[key][field] = value;
+    }
     if (s.pin) {
       requireValid(
         Array.isArray(s.pin) &&

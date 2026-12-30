@@ -77,7 +77,7 @@ try {
   await shot("ja-gallery");
   await click("[data-pick='3']");
   await wait("body[data-sample='3'][data-tool=body]");
-  await p.waitForSelector("#regions i");
+  await p.waitForSelector("#regions i", { state: "attached" });
   await click("[data-dial=height]");
   await click(".range:not([hidden]) .stepUp");
   assert.equal(await p.inputValue("[data-key=height]"), "1");

@@ -1,3 +1,4 @@
+import { sculpt } from "./sculpt.js?v=800";
 import { tileSampler } from "./resample.js?v=72";
 // A cage is local to one projected feature. Source positions (x,y) and
 // deformed positions (u,v) are in pixels, including for non-square crops.
@@ -166,7 +167,7 @@ function safeGain(vertices) {
 }
 
 export function buildMesh(region, w, h, matte = null, guard = null) {
-  const { rig, x, y, width, height } = region;
+  const { rig, x, y, width, height, detail } = region;
   if (!rig) return null;
   const { key, axis, limb, neighbor } = rig;
   const factor = region.radius / 100 || 1;
@@ -225,6 +226,7 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
     arms = arms.filter((arm) => guardDistance(cx / w, cy / w, arm) <= (reach + 1) / w + arm.span * fade(arm));
   }
   const vertices = [];
+  const offset = { x: 0, y: 0 };
   for (let r = 0; r <= sections; r++) {
     const { t, dy, centerX, centerY, spans } = rows[r];
     const ends = spans.map(
@@ -250,10 +252,24 @@ export function buildMesh(region, w, h, matte = null, guard = null) {
       if (guard) weight *= guard(px - cx, py - cy);
       const support = clamp(0.86 + 0.72 * factor, 1.08, 1.86);
       const lateral = 1 - ramp(Math.min(0.88, 0.55 + 0.3 * factor), support, k);
-      // An anchored centerline preserves the pose. The outer two rails
-      // taper the displacement back into untouched texture.
-      const sx = clamp(q, -1, 1) * side * width * 0.0036 * lateral * weight;
-      const sy = dy * height * 0.0046 * lateral * weight;
+      // Width and length preserve the center. The outer rails taper
+      // both these edits and deliberate feature shifts into the original.
+      let sx = clamp(q, -1, 1) * side * width * 0.0036 * lateral * weight;
+      let sy = dy * height * 0.0046 * lateral * weight;
+      // Directional edits should move the lids and corners much more than
+      // the iris. Uniform magnification and position still move the whole eye.
+      if (rig.iris) {
+        const iris = rig.iris;
+        const u = Math.abs(dx / w - iris.x) / iris.radius;
+        const v = Math.abs(dy / w - iris.y) / iris.radius;
+        sx *= 0.14 + 0.86 * ramp(0.55, 1.85, u);
+        sy *= (0.22 + 0.78 * ramp(0.28, 1.2, v)) * (0.15 + 0.85 * iris.openness);
+      }
+      if (detail) {
+        sculpt(detail, q, t, side, t < 0 ? upper : lower, rig.outward, offset);
+        sx += offset.x * lateral * weight;
+        sy += offset.y * lateral * weight;
+      }
       const edge = r === 0 || r === sections || k === rail[cols - 1];
       vertices.push({ x: px, y: py, dx: edge ? 0 : co * sx - sn * sy, dy: edge ? 0 : sn * sx + co * sy });
     }

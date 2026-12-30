@@ -53,11 +53,12 @@ async function detect(kind, input, live) {
       ? [
           1, 10, 33, 133, 152, 234, 263, 362, 454, 61, 291, 172, 397, 13, 14, 109, 67, 103, 127, 93, 132, 136,
           150, 176, 148, 338, 297, 332, 356, 323, 361, 365, 379, 400, 377,
+          159, 145, 386, 374, 469, 470, 471, 472, 474, 475, 476, 477,
         ]
       : [0, 2, 5, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28];
   return people.map((points) =>
     Object.fromEntries(
-      required.map((i) => {
+      required.filter((i) => points[i]).map((i) => {
         const p = points[i];
         return [i, [p.x, p.y, p.visibility ?? 1]];
       }),

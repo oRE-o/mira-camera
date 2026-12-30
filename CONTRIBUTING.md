@@ -25,6 +25,7 @@ npm run check:people
 npm run check:camera
 npm run check:ui
 npm run check:smart
+npm run check:sculpt
 npm run check:workflow
 npm run check:picker
 MIRA_SHOTS_DIR=docs/shots npm run check:mesh

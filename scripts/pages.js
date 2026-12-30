@@ -1,5 +1,6 @@
 import { marked } from "marked";
 import { readFileSync, writeFileSync } from "node:fs";
+const release = JSON.parse(readFileSync("package.json", "utf8")).version.split(".").slice(0, 2).join(".");
 const pages = { plan: "기획서", research: "비교 조사", format: "필터 규격", mesh: "메쉬" };
 const screens = [
   ["camera", "필터를 고르며 촬영"],
@@ -85,7 +86,7 @@ for (const [name, label] of Object.entries(pages)) {
   const title = top.match(/<h1>(.*?)<\/h1>/)[1];
   const hero =
     '<div class="hero"><div><small>MIRA &nbsp; / &nbsp; ' +
-    (name === "mesh" ? "0.7" : "0.6") +
+    release +
     " &nbsp; &nbsp; " +
     label +
     "</small><h1>" +
@@ -98,6 +99,11 @@ for (const [name, label] of Object.entries(pages)) {
   const sections = parts.map((part, i) => {
     const content = ("<h2>" + part)
       .replace("<!-- SCREENS -->", '<div class="gallery">' + gallery + "</div>")
+      .replace("<!-- EYES -->", strip(27, [
+        ["eyes", "눈꼬리 조절"],
+        ["area", "범위 보기 켜기"],
+        ["smile", "입꼬리 조절"],
+      ]))
       .replace("<!-- GROUP -->", groupGallery)
       .replace("<!-- HOME -->", homeGallery)
       .replace("<!-- SMART -->", smartGallery)

@@ -15,7 +15,7 @@ try {
   const result = await page.evaluate(async () => {
     const { draw } = await import("./renderer.js");
     const { pairPeople, palette, createRoster, projectPeople } = await import("./people.js");
-    const worker = new Worker("./detect.worker.js?v=712");
+    const worker = new Worker("./detect.worker.js?v=800");
     const image = new Image();
     image.src = "assets/masked.webp";
     await image.decode();

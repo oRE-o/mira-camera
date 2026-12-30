@@ -2,7 +2,60 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
-메쉬 보기|Show mesh|メッシュを表示
+범위 보기|Show area|範囲表示
+범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요.|Turn on Show area to place one eye.|範囲表示をオンにすると片目を指定できます。
+한쪽 눈 · 조준점으로 복귀|One eye · Tap target to reset|片目・照準で戻す
+적용 범위|Radius|補正範囲
+{n} 초기화|Reset {n}|{n}をリセット
+얼굴 크기|Face size|顔の大きさ
+얼굴 폭|Face width|顔の幅
+얼굴 길이|Face length|顔の長さ
+광대 폭|Cheekbones|頬骨幅
+눈 크기|Eye size|目の大きさ
+눈 폭|Eye width|目の横幅
+눈 뜨임|Eye opening|目の縦幅
+눈꼬리|Eye tilt|目尻
+눈 간격|Eye spacing|目の間隔
+눈 높이|Eye level|目の位置
+턱 너비|Jaw width|あご幅
+턱 길이|Chin length|あごの長さ
+턱끝 폭|Chin width|あご先の幅
+코 크기|Nose size|鼻の大きさ
+코 폭|Nose width|鼻の幅
+콧대 폭|Bridge width|鼻筋の幅
+코 길이|Nose length|鼻の長さ
+코끝 높이|Tip lift|鼻先の位置
+입 크기|Mouth size|口の大きさ
+입 너비|Mouth width|口の幅
+입술 두께|Fullness|唇の厚さ
+입꼬리|Smile|口角
+윗입술|Upper lip|上唇
+아랫입술|Lower lip|下唇
+입 위치|Mouth level|口の位置
+어깨 너비|Shoulder width|肩幅
+어깨 각도|Shoulder slope|肩の傾き
+어깨 두께|Shoulder depth|肩の厚み
+가슴 볼륨|Bust volume|バストサイズ
+가슴 위치|Bust lift|バスト位置
+가슴 폭|Bust width|バスト幅
+가슴 높이|Bust height|バストの縦幅
+허리 폭|Waist width|ウエスト幅
+허리 굴곡|Waist curve|くびれ
+허리 길이|Torso length|胴の長さ
+골반 너비|Hip width|腰幅
+힙업|Hip lift|ヒップアップ
+골반 높이|Hip height|腰の縦幅
+팔 굵기|Arm width|腕の太さ
+팔꿈치 위|Above elbow|ひじ上
+팔 길이|Arm length|腕の長さ
+허벅지 굵기|Thigh width|太ももの太さ
+무릎 위|Above knee|ひざ上
+허벅지 길이|Thigh length|太ももの長さ
+종아리 굵기|Calf width|ふくらはぎ幅
+발목 위|Above ankle|足首の上
+종아리 길이|Calf length|すねの長さ
+가로 확대|Horizontal|横方向
+세로 확대|Vertical|縦方向
 고정점|Pin|固定点
 고정점 모두 지우기|Clear all pins|固定点をすべて消す
 사진을 눌러 고정 · 다시 눌러 해제|Tap to pin or unpin|タップで固定・解除

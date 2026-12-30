@@ -466,7 +466,13 @@ try {
                   reachable(el)
                 );
               }),
-            markers: [...document.querySelectorAll("#faces [aria-pressed=false] b")].every(reachable),
+            // Reshape hides number badges on the image. The actual face
+            // underneath each hidden badge must still be selectable.
+            markers: [...document.querySelectorAll("#faces [aria-pressed=false] b")].every((badge) =>
+              document.body.dataset.tool === "body"
+                ? !badge.offsetWidth && reachable(badge.parentElement)
+                : reachable(badge),
+            ),
           };
         });
         assert.deepEqual(result, { preview: true, targets: true, markers: true }, lang + width + tool);

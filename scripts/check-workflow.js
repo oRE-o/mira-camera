@@ -59,7 +59,7 @@ try {
   assert.equal(await val("a1"), "7");
   await tab("body");
   await click("[data-region=face]");
-  await wait("#regions i");
+  await p.waitForSelector("#regions i", { state: "attached" });
   await set("size", -19);
   await menu("copyColors");
   await click("#leave");
@@ -130,7 +130,7 @@ try {
   assert.equal(await p.locator('.mixCard[aria-pressed="true"]').count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
-    const { writeFile } = await import("./export.js?v=717");
+    const { writeFile } = await import("./export.js?v=800");
     const calls = [];
     const sink = {
       begin: (ext, n) => {

@@ -58,7 +58,7 @@ try {
   await shot("gallery-dark");
   await click("[data-pick='6']");
   await wait("#bgProtect[data-status=ready]");
-  await wait("#regions i");
+  await p.waitForSelector("#regions i", { state: "attached" });
   assert.equal(await p.getAttribute("#maskAssist", "aria-pressed"), "true");
   const face = await p
     .locator("#regions i")
@@ -75,7 +75,7 @@ try {
   assert.equal(await val("size"), "-20");
   await click("#clearTool");
   await click("[data-region=waist]");
-  await wait("#regions i");
+  await p.waitForSelector("#regions i", { state: "attached" });
   await click("#autoEdit");
   assert.equal(await val("width"), "-23");
   await shot("protected");
@@ -177,7 +177,7 @@ try {
   await recovery.context().route("**/face.task", (r) => r.abort());
   await recovery.goto(base + "?try=mask");
   await recovery.waitForSelector("#bgProtect[data-status=ready]");
-  await recovery.waitForSelector("#regions i");
+  await recovery.waitForSelector("#regions i", { state: "attached" });
   assert.equal(await recovery.innerText("#tracking"), "자동 감지");
   assert.ok(
     Math.abs((await recovery.locator("#regions i").evaluate((i) => parseFloat(i.style.left))) - 50) < 8,

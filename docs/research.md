@@ -14,6 +14,8 @@
 
 [Google Play 기능 설명](https://play.google.com/store/apps/details?id=com.mt.mtxx.mtxx)은 체형·다리 길이·허리, 얼굴 설정 재사용, 지우개를 안내한다. [BEAUTY321의 실제 편집 예](https://www.beauty321.com/post/67993)에서는 같은 사진에 필터를 고른 뒤 빛 조절로 넘어가 플래시 강도를 손본다. 이 흐름은 **룩 선택 → 부족한 부분만 조정 → 원본 확인 → 사본 저장**으로 옮길 수 있다. 가발 끝이나 검집처럼 곧은 물체가 있는 사진은 자동 보정의 실패를 확인하기 좋은 시험 자료다.
 
+**눈매 조절을 나누는 기준**도 살펴봤다. [메이투 커뮤니티의 편집 예시](https://show.meitu.com/detail-static/6697367569991485152?feed_id=6697367569991485152)에서는 눈 전체 크기, 세로·가로 길이, 위치, 기울기를 나누어 조절한다. [YouCam Makeup의 공식 설명](https://www.perfectcorp.com/consumer/blog/selfie-editing/make-eyes-bigger-on-photo)에는 두 눈 사이 간격도 따로 나온다. 공개 자료로 확인한 범위는 조절 항목과 사용 순서까지다. 미라에서는 [눈 크기와 눈 폭을 따로 저장](index.html?try=eyes&lang=ko)하고, 눈을 덮는 정점은 숨겼다. 홍채 주변에서 변형을 줄이는 방식은 미라에서 구현해 시험했다.
+
 ## 2. 같은 셀카, 다른 출발점
 
 |공식 화면|관찰한 동작과 배치|미라에서 시험할 결정|

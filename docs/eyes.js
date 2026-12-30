@@ -22,6 +22,31 @@ export function faceEyes(f, aspect) {
   return line(middle(pt(33), pt(133)), middle(pt(263), pt(362)), width);
 }
 
+// Only use the iris when it has a plausible span and lies inside the
+// eye. Coordinates are local to the same oriented cage as the eyelids.
+export function eyeProfile(f, aspect, center, angle, headWidth) {
+  if (!f) return;
+  const co = Math.cos(angle), sn = Math.sin(angle);
+  for (const [start, upper, lower] of [[469, 159, 145], [474, 386, 374]]) {
+    if (![start, start + 1, start + 2, start + 3, upper, lower].every((i) => finite(f, i))) continue;
+    const p = (i) => point(f, i, aspect);
+    const horizontal = middle(p(start), p(start + 2));
+    const vertical = middle(p(start + 1), p(start + 3));
+    const iris = middle(horizontal, vertical);
+    const radius = (distance(p(start), p(start + 2)) + distance(p(start + 1), p(start + 3))) / 4;
+    if (radius < headWidth * 0.019 || radius > headWidth * 0.085 ||
+        distance(center, iris) > headWidth * 0.092 || distance(horizontal, vertical) > radius * 0.6) continue;
+    const dx = iris[0] - center[0], dy = iris[1] - center[1];
+    const gap = distance(p(upper), p(lower));
+    return {
+      x: dx * co + dy * sn,
+      y: dy * co - dx * sn,
+      radius,
+      openness: Math.min(1, gap / (1.1 * radius)),
+    };
+  }
+}
+
 function poseLine(p, aspect) {
   const seen = (i) => p && finite(p, i) && p[i][2] > 0.35;
   if (!seen(2) || !seen(5)) return;

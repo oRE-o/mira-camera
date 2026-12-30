@@ -70,7 +70,7 @@ export function meter(pixels) {
 export function autoPart(part, shape) {
   const [width, height] = {
     face: [-20, -20],
-    eyes: [16, 16],
+    eyes: [0, 0],
     jaw: [-19, -6],
     nose: [-10, 0],
     lips: [6, 9],
@@ -83,5 +83,8 @@ export function autoPart(part, shape) {
     calves: [-12, 0],
     free: [-12, -12],
   }[part];
-  return { ...shape, width, height };
+  const next = { radius: shape.radius, width, height };
+  if (shape.pin) next.pin = shape.pin;
+  if (part === "eyes") next.scale = 21;
+  return next;
 }

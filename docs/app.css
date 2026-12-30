@@ -1375,21 +1375,9 @@ body.zoom #stage {
 }
 #regions i {
   position: absolute;
-  display: grid;
-  place-items: center;
   border-radius: 50%;
-  border: 1.5px dashed #fff;
-  background: #ffadc91a;
-  box-shadow: 0 0 0 1px #25203844;
-}
-#regions i::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: var(--pink);
-  border: 2px solid #fff;
-  border-radius: 100%;
-  box-shadow: 0 1px 8px #524552aa;
+  border: 1.25px dashed #ffffffe0;
+  box-shadow: 0 0 0 1px #25203855;
 }
 body.zoom #regions {
   display: none;

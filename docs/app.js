@@ -1,20 +1,21 @@
+import { controls as partDials, firstDial } from "./sculpt.js?v=800";
 import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
-import { drawGuide } from "./mesh-guide.js?v=715";
+import { drawGuide } from "./mesh-guide.js?v=800";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, showClip, showExport, writeFile } from "./export.js?v=717";
-import { meter, autoPart } from "./smart.js";
-import { t, lang } from "./locale.js?v=714";
-import { createLibrary } from "./library.js?v=714";
+import { androidFiles, showClip, showExport, writeFile } from "./export.js?v=800";
+import { meter, autoPart } from "./smart.js?v=800";
+import { t, lang } from "./locale.js?v=800";
+import { createLibrary } from "./library.js?v=800";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
-import { draw } from "./renderer.js?v=715";
-import { icon } from "./icons.js?v=7";
+import { draw } from "./renderer.js?v=800";
+import { icon } from "./icons.js?v=800";
 
-import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=717";
-import { createPresetStore } from "./preset-store.js?v=715";
-import { clipRecorder } from "./clip.js?v=718";
-import { createTracker } from "./tracker.js?v=715";
-import { focus, personal, portraitLayers } from "./people.js?v=715";
-import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=715";
+import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=800";
+import { createPresetStore } from "./preset-store.js?v=800";
+import { clipRecorder } from "./clip.js?v=800";
+import { createTracker } from "./tracker.js?v=800";
+import { focus, personal, portraitLayers } from "./people.js?v=800";
+import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=800";
 import {
   starterPresets,
   makePreset,
@@ -25,7 +26,7 @@ import {
   cleanBeauty,
   effectLabels,
   settingsFor,
-} from "./presets.js?v=715";
+} from "./presets.js?v=800";
 
 const tracker = createTracker(render);
 let part = "face",
@@ -450,6 +451,7 @@ function rememberPhoto(panel = photoPanel()) {
   session.remember(photoKey, state, past, future, panel);
 }
 function restoreEdits(draft) {
+  showArea = false;
   tracker.restoreGroup(source, draft.panel.groupPlan);
   state = draft.state;
   past = draft.past;
@@ -463,6 +465,7 @@ function restoreEdits(draft) {
 function replaceSource(image, index) {
   $("withColor").checked = false;
   placingLocks = false;
+  showArea = false;
   source = image;
   photoKey = index === -1 && image.src.startsWith("blob:") ? image.src : null;
   sample = index;
@@ -639,6 +642,7 @@ async function camera() {
     loadId++;
     stream = result;
     source = video;
+    showArea = false;
     syncCapture();
     before = undefined;
     state = { ...state, mirror: front, target: 1, others: {}, locks: [] };
@@ -821,7 +825,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // One full-width slider per active control. Tool changes keep the last control.
-const selectedDial = { beauty: "soft", body: "width", adjust: "a0", lab: "a0" };
+const selectedDial = { beauty: "soft", body: "size", adjust: "a0", lab: "a0" };
 function setupDials() {
   const key = mode === "lab" ? "lab" : tool;
   const group = $("panel").querySelector(".controls");
@@ -837,6 +841,9 @@ function setupDials() {
       press(button, on);
       range.hidden = !on;
       if (on && scroll) {
+        // Keep the row still when moving between adjacent, fully visible dials.
+        const left = button.offsetLeft - switches.scrollLeft;
+        if (key === "body" && left >= 0 && left + button.offsetWidth <= switches.clientWidth) continue;
         switches.scrollTo({
           left: button.offsetLeft - (switches.clientWidth - button.offsetWidth) / 2,
           behavior: "auto",
@@ -848,10 +855,12 @@ function setupDials() {
     const input = range.querySelector("input");
     const dial = input.dataset.key;
     const button = document.createElement("button");
+    const eyeDial = key === "body" && part === "eyes" &&
+      { scale: "eyeSize", width: "eyeWidth", height: "eyeOpen" }[dial];
     button.dataset.dial = dial;
     button.innerHTML =
       "<i>" +
-      icon(dial === "a0" ? "sun" : dial) +
+      icon(eyeDial || (dial === "a0" ? "sun" : dial === "scale" ? "size" : dial)) +
       "</i><span>" +
       input.getAttribute("aria-label") +
       "</span>";
@@ -915,7 +924,17 @@ function bindRanges() {
     el.previousElementSibling.onclick = () => adjustOne(el, -1);
     el.nextElementSibling.onclick = () => adjustOne(el, 1);
     el.ondblclick = () => adjustOne(el, 0);
-    el.parentElement.querySelector("output").onclick = () => adjustOne(el, 0);
+    const reset = el.parentElement.querySelector("output");
+    reset.setAttribute("role", "button");
+    reset.tabIndex = 0;
+    reset.title = t("{n} 초기화", el.getAttribute("aria-label"));
+    reset.setAttribute("aria-label", reset.title);
+    reset.onclick = () => adjustOne(el, 0);
+    reset.onkeydown = (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      adjustOne(el, 0);
+    };
     el.oninput = () => {
       if (!before) before = snapshot();
       const key = el.dataset.key;
@@ -925,12 +944,13 @@ function bindRanges() {
         state.shapes[part] ??= shapeDefault();
         const s = state.shapes[part];
         if (key === "size") s.width = s.height = +el.value;
-        else s[key] = +el.value;
+        else if (+el.value || key === "width" || key === "height" || key === "radius") s[key] = +el.value;
+        else delete s[key];
         if (part === "face") {
           for (const pair of $all(".partControls input")) {
             if (pair === el) continue;
             pair.value =
-              pair.dataset.key === "size" ? Math.round((s.width + s.height) / 2) : s[pair.dataset.key];
+              pair.dataset.key === "size" ? Math.round((s.width + s.height) / 2) : s[pair.dataset.key] ?? 0;
             fill(pair);
           }
         }
@@ -985,13 +1005,18 @@ function showLocks() {
   frame.classList.toggle("placing", visible && placingLocks);
   const markers = $("fixedPoints");
   if (!visible) {
-    markers.replaceChildren();
+    if (markers.childElementCount) markers.replaceChildren();
     return;
   }
   press($("holdSpot"), placingLocks);
   const pins = photoLocks();
   $("releaseSpots").hidden = !pins.length;
-  $("holdLabel").textContent = t(placingLocks ? "완료" : "고정점") + (pins.length ? " " + pins.length : "");
+  setText($("holdLabel"), t(placingLocks ? "완료" : "고정점") + (pins.length ? " " + pins.length : ""));
+  markers.hidden = !placingLocks && !showArea;
+  if (markers.hidden) {
+    if (markers.childElementCount) markers.replaceChildren();
+    return;
+  }
   markers.innerHTML = pins
     .map(([x, y, r]) => '<i style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + r * 200 + '%"></i>')
     .join("");
@@ -1001,15 +1026,19 @@ function place(e) {
   const r = canvas.getBoundingClientRect();
   state.shapes[part] ??= shapeDefault();
   const s = state.shapes[part];
+  const singleEye = part === "eyes" && !s.pin;
   s.pin = [
     Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
     Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
   ];
-  render();
+  if (singleEye) update();
+  else render();
 }
 canvas.onpointerdown = (e) => {
   if (tool !== "body" || mode === "lab" || comparing) return;
   if (placingLocks && mode === "edit" && !stream) return toggleLock(e);
+  if (part === "eyes" && !showArea && (currentRegion().pin || tracker.map.eyes?.length))
+    return toast("범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요.");
   canvas.setPointerCapture(e.pointerId);
   dragging = true;
   before = snapshot();
@@ -1175,9 +1204,11 @@ function autoEdit() {
   const current = currentRegion();
   if (!regionsFor(part, current, tracker.map).length) return toast("보정할 위치를 사진에서 눌러 주세요.");
   change(() => {
-    state.shapes[part] = autoPart(part, current);
+    const tuned = autoPart(part, current);
+    state.shapes[part] = tuned;
     state.pack = null;
-    selectedDial.body = part === "face" ? "size" : "width";
+    const first = firstDial(part);
+    selectedDial.body = first === "size" || tuned[first] ? first : "width";
   });
 }
 function controls() {
@@ -1369,32 +1400,25 @@ function regionChoice() {
 function currentRegion() {
   return state.shapes[part] || shapeDefault();
 }
-let showMesh = false;
-$("meshView").onclick = () => {
-  showMesh = !showMesh;
-  press($("meshView"), showMesh);
-  refreshRegions();
-};
+let showArea = false;
 function refreshRegions() {
   showLocks();
   const overlay = $("regions");
   const net = $("meshGuide");
-  net.style.display = "none";
-  $("meshView").hidden = true;
   if (!regionChoice() || comparing) {
-    overlay.replaceChildren();
+    net.style.display = "none";
+    overlay.hidden = true;
+    if (overlay.childElementCount) overlay.replaceChildren();
     return;
   }
   const s = currentRegion();
   const boxes = regionsFor(part, s, tracker.map);
   const rigged = !!boxes[0]?.rig;
-  $("meshView").hidden = !rigged;
-  overlay.classList.toggle("rigged", rigged);
-  if (rigged) {
-    net.style.display = "block";
-    net.classList.toggle("details", showMesh);
+  const visible = showArea && !placingLocks;
+  overlay.hidden = !visible || rigged;
+  net.style.display = visible && rigged ? "block" : "none";
+  if (visible && rigged)
     drawGuide(net, boxes, canvas, activeMatte(), state.mirror, groupLayers(), state.target, photoLocks());
-  }
   while (overlay.children.length > boxes.length) overlay.lastElementChild.remove();
   while (overlay.children.length < boxes.length) overlay.append(document.createElement("i"));
   boxes.forEach(({ x, y, rx, ry, angle }, i) => {
@@ -1444,9 +1468,15 @@ function refreshRegions() {
   else if (tracker.maskStatus === "failed") note = t("배경 보호를 사용할 수 없어요.");
   else if (tracker.maskStatus === "loading") note = t("배경 분리 중…");
   else if (!boxes.length && !tracker.pending) note = t("보정할 위치를 사진에서 눌러 주세요.");
+  else if (part === "eyes" && s.pin) note = t("한쪽 눈 · 조준점으로 복귀");
   else if (state.maskAssist && part === "face" && !s.pin) note = t("눈 기준");
   setText($("placeNote"), note);
-  $("rescan").title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
+  const rescan = $("rescan");
+  const title = s.pin ? t("자동 위치로 돌아가기") : t("위치 다시 찾기");
+  if (rescan.title !== title) {
+    rescan.title = title;
+    rescan.setAttribute("aria-label", title);
+  }
 }
 function regionPanel() {
   const s = currentRegion();
@@ -1472,16 +1502,19 @@ function regionPanel() {
     smartControl("autoEdit", "wand", "자동") +
     smartControl("bgProtect", "shield", "배경 보호", state.protect) +
     smartControl("maskAssist", "mask", "마스크", state.maskAssist) +
+    smartControl("meshView", "area", "범위 보기", showArea) +
     button("rescan", "target", "자동 위치 찾기") +
     button("clearTool", "reset", "선택한 부위 초기화") +
     "</div>" +
     '<div class="partTabs">' +
     chips +
     '</div><div class="controls partControls">' +
-    (part === "face" ? slider("크기", "size", Math.round((s.width + s.height) / 2)) : "") +
-    slider("폭", "width", s.width) +
-    slider("길이", "height", s.height) +
-    slider("범위", "radius", s.radius, 35, 200) +
+    Object.entries(partDials[part])
+      .filter(([key]) => !(part === "eyes" && s.pin && (key === "tilt" || key === "spacing")))
+      .map(([key, label]) =>
+        slider(label, key, key === "size" ? Math.round((s.width + s.height) / 2) : s[key] ?? 0),
+      ).join("") +
+    slider("적용 범위", "radius", s.radius, 35, 200) +
     '<div class="shapeInfo"><span id="tracking" role="status" aria-describedby="placeNote"></span><span id="placeNote"></span><button id="wipeBody">' +
     t("전체 초기화") +
     "</button></div></div>" +
@@ -1490,6 +1523,15 @@ function regionPanel() {
     " " +
     t("전체 프리셋 저장") +
     "</button></div>";
+  $("meshView").onclick = () => {
+    placingLocks = false;
+    showArea = !showArea;
+    press($("meshView"), showArea);
+    if (comparing) {
+      comparing = false;
+      render();
+    } else refreshRegions();
+  };
   $("bgProtect").onclick = () =>
     change(() => {
       state.protect = !state.protect;
@@ -1507,7 +1549,7 @@ function regionPanel() {
   for (const el of $all("[data-region]"))
     el.onclick = () => {
       part = el.dataset.region;
-      if (part === "face") selectedDial.body = "size";
+      selectedDial.body = firstDial(part);
       comparing = false;
       update();
     };
@@ -1807,6 +1849,7 @@ function update() {
   const rail = document.querySelector(".looks"),
     scroll = rail?.scrollLeft || 0,
     top = rail?.scrollTop || 0;
+  if (!regionChoice() || body.dataset.mode !== mode) showArea = false;
   body.dataset.mode = mode;
   body.dataset.tool = tool;
   for (const el of $all("nav [data-mode]")) press(el, el.dataset.mode === mode);
@@ -1933,6 +1976,7 @@ const shell = createLibrary({
       }
       if (choice === "face" || choice === "body") {
         part = choice === "face" ? "face" : "waist";
+        selectedDial.body = firstDial(part);
         tool = "body";
       }
       if (choice === "lab") {
@@ -1988,13 +2032,18 @@ const firstPhoto = chooseSample(
 ).then(
   (loaded) => {
     if (!loaded) return;
+    if (demo === "eyes") {
+      state.strength = 0;
+      mode = "edit";
+      tool = "body";
+      part = "eyes";
+      selectedDial.body = "scale";
+    }
     if (demo === "mesh") {
       mode = "edit";
       tool = "body";
       part = "waist";
       selectedDial.body = "width";
-      showMesh = true;
-      press($("meshView"), true);
       state.shapes.waist = { ...shapeDefault(), width: -32 };
     }
     if (demo === "mask") {
@@ -2012,6 +2061,7 @@ const firstPhoto = chooseSample(
     if (demo === "face" || demo === "body") {
       const isFace = demo === "face";
       part = isFace ? "eyes" : "thighs";
+      selectedDial.body = firstDial(part);
       tool = isFace ? "beauty" : "body";
       mode = isFace ? "camera" : "edit";
       restoreSettings(starterPresets[isFace ? 0 : 4]);
