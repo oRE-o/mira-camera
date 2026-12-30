@@ -33,7 +33,17 @@ def scan():
     global checkpoint
     # On a cold emulator WebView may still be loading or resizing the window.
     target = "/data/local/tmp/mira-window.xml"
-    message = shell("uiautomator", "dump", target)
+    # UIAutomation can die during an accessibility service restart on a
+    # cold emulator. Never read a previous XML dump or replay the tap.
+    for attempt in range(3):
+        try:
+            message = shell("uiautomator", "dump", target)
+            break
+        except subprocess.CalledProcessError as exc:
+            if exc.returncode != 137 or attempt == 2:
+                raise
+            print("Retrying interrupted accessibility scan", attempt + 1)
+            time.sleep(2)
     if "dumped to" not in message:
         print("Waiting for the active window", message[:180])
         return []
