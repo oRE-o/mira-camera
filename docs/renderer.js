@@ -1,11 +1,11 @@
-import { sculpt } from "./sculpt.js?v=800";
+import { sculpt } from "./sculpt.js?v=801";
 import { tileSampler } from "./resample.js?v=72";
 import { projectLocks, protectLocks } from "./anchors.js?v=713";
-import { buildMesh, warpMesh } from "./mesh.js?v=800";
-import { matteAt } from "./smart.js?v=800";
+import { buildMesh, warpMesh } from "./mesh.js?v=801";
+import { matteAt } from "./smart.js?v=801";
 import { needsColor, recolor } from "./color.js?v=75";
 
-import { regionsForState, regionsFor, nonzero } from "./regions.js?v=800";
+import { regionsForState, regionsFor, nonzero } from "./regions.js?v=801";
 
 // Fade out a local edit as it approaches the midpoint to another person's
 // corresponding feature. This is a proximity guard, not a segmentation mask.

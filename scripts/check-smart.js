@@ -69,8 +69,8 @@ try {
   assert.equal(await val("size"), "-20");
   await shot("mask");
   await set("size", 25);
-  assert.equal(await val("height"), "25");
-  assert.equal(await val("width"), "25");
+  assert.equal(await val("height"), "0");
+  assert.equal(await val("width"), "0");
   await click("#undo");
   assert.equal(await val("size"), "-20");
   await click("#clearTool");

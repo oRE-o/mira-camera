@@ -2,6 +2,7 @@
 export const languages = { ko: "한국어", en: "English", ja: "日本語" };
 const strings = `
 홈|Home|ホーム
+이미 보정한 값은 그대로 두었어요.|Kept your existing adjustments.|調整済みの値をそのまま残しました。
 범위 보기|Show area|範囲表示
 범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요.|Turn on Show area to place one eye.|範囲表示をオンにすると片目を指定できます。
 한쪽 눈 · 조준점으로 복귀|One eye · Tap target to reset|片目・照準で戻す
@@ -229,6 +230,10 @@ const strings = `
 다시 실행|Redo|やり直す
 원본 비교|Compare original|元の写真と比較
 사진 크게 보기|Full screen|全画面表示
+선택 부위 확대|Zoom to selection|選択部分を拡大
+사진 전체 보기|Fit photo|写真全体を表示
+편집으로 돌아가기|Back to editing|編集に戻る
+범위 보기를 켜면 보정 위치를 옮길 수 있어요.|Turn on Show area to move the adjustment.|範囲表示をオンにすると補正位置を移動できます。
 색·효과 포함|Color & FX|色・効果も適用
 선택한 인물의 보정만 초기화|Reset this person|選択中の人物だけリセット
 인물 {n} 선택됨|Person {n} selected|人物{n}を選択中

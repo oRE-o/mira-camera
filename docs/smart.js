@@ -69,7 +69,7 @@ export function meter(pixels) {
 // Only the active part changes. Keep radius and a manually placed center.
 export function autoPart(part, shape) {
   const [width, height] = {
-    face: [-20, -20],
+    face: [0, 0],
     eyes: [0, 0],
     jaw: [-19, -6],
     nose: [-10, 0],
@@ -83,8 +83,8 @@ export function autoPart(part, shape) {
     calves: [-12, 0],
     free: [-12, -12],
   }[part];
-  const next = { radius: shape.radius, width, height };
-  if (shape.pin) next.pin = shape.pin;
-  if (part === "eyes") next.scale = 21;
+  const next = { ...shape, width: shape.width || width, height: shape.height || height };
+  if (part === "face" && !next.size && !(next.width && next.width === next.height)) next.size = -20;
+  if (part === "eyes" && !next.scale) next.scale = 21;
   return next;
 }

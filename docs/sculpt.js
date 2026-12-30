@@ -1,6 +1,6 @@
 // Keep recipe keys independent of the language and order of the controls.
-// 'size' is the original linked face dial. 'scale' is a separate uniform
-// adjustment, so resetting it never erases an eye width or a lip shape.
+// Face size contributes equally to the two legacy axes in regionsFor.
+// Eye and lip scale use a local deformation in sculpt instead.
 export const controls = {
   face: { size: "얼굴 크기", width: "얼굴 폭", height: "얼굴 길이", cheek: "광대 폭" },
   eyes: {
@@ -35,7 +35,7 @@ export const firstDial = (part) => Object.keys(controls[part])[0];
 const details = Object.fromEntries(
   Object.entries(controls).map(([part, dials]) => [
     part,
-    Object.keys(dials).filter((name) => !["size", "width", "height"].includes(name)),
+    Object.keys(dials).filter((name) => !["width", "height"].includes(name)),
   ]),
 );
 const detailKeys = [...new Set(Object.values(details).flat())];

@@ -1,4 +1,6 @@
 const paths = {
+  magnify: '<circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>',
+  fit: '<path d="M3 8h5V3m8 0v5h5m0 8h-5v5m-8 0v-5H3"/>',
   pin: '<path d="m10 3 11 11-3.7.2-4.8 4.9-1.8-4.5-1.3-1.3-4.5-1.8 4.9-4.8L10 3ZM3 21l6.5-6.5"/>',
   area: '<path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3"/><ellipse cx="12" cy="12" rx="6" ry="4.5" stroke-dasharray="2 3"/>',
   mesh: '<path d="M4 3Q8 12 4 21Q12 18 20 21Q16 12 20 3Q12 6 4 3ZM12 5V19M6 12H18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',

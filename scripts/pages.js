@@ -101,7 +101,7 @@ for (const [name, label] of Object.entries(pages)) {
       .replace("<!-- SCREENS -->", '<div class="gallery">' + gallery + "</div>")
       .replace("<!-- EYES -->", strip(27, [
         ["eyes", "눈꼬리 조절"],
-        ["area", "범위 보기 켜기"],
+        ["area", "확대해서 범위 보기"],
         ["smile", "입꼬리 조절"],
       ]))
       .replace("<!-- GROUP -->", groupGallery)

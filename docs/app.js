@@ -1,21 +1,22 @@
-import { controls as partDials, firstDial } from "./sculpt.js?v=800";
+import { detailView } from "./detail-view.js?v=801";
+import { controls as partDials, firstDial } from "./sculpt.js?v=801";
 import { sourcePoint, projectLocks, maxLocks, reframe } from "./anchors.js?v=713";
-import { drawGuide } from "./mesh-guide.js?v=800";
+import { drawGuide } from "./mesh-guide.js?v=801";
 import { editSession } from "./session.js?v=710";
-import { androidFiles, showClip, showExport, writeFile } from "./export.js?v=800";
-import { meter, autoPart } from "./smart.js?v=800";
-import { t, lang } from "./locale.js?v=800";
-import { createLibrary } from "./library.js?v=800";
+import { androidFiles, showClip, showExport, writeFile } from "./export.js?v=801";
+import { meter, autoPart } from "./smart.js?v=801";
+import { t, lang } from "./locale.js?v=801";
+import { createLibrary } from "./library.js?v=801";
 import { builtins, blank, recipe, parseLook, parseCube, toCube, recolor } from "./color.js?v=75";
-import { draw } from "./renderer.js?v=800";
-import { icon } from "./icons.js?v=800";
+import { draw } from "./renderer.js?v=801";
+import { icon } from "./icons.js?v=801";
 
-import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=800";
-import { createPresetStore } from "./preset-store.js?v=800";
-import { clipRecorder } from "./clip.js?v=800";
-import { createTracker } from "./tracker.js?v=800";
-import { focus, personal, portraitLayers } from "./people.js?v=800";
-import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=800";
+import { bindPresetEditor, canSharePresetFile } from "./preset-share.js?v=801";
+import { createPresetStore } from "./preset-store.js?v=801";
+import { clipRecorder } from "./clip.js?v=801";
+import { createTracker } from "./tracker.js?v=801";
+import { focus, personal, portraitLayers } from "./people.js?v=801";
+import { parts, regionsFor, nonzero, outsideCrop, visibleWarp, shapeDefault } from "./regions.js?v=801";
 import {
   starterPresets,
   makePreset,
@@ -26,7 +27,7 @@ import {
   cleanBeauty,
   effectLabels,
   settingsFor,
-} from "./presets.js?v=800";
+} from "./presets.js?v=801";
 
 const tracker = createTracker(render);
 let part = "face",
@@ -170,6 +171,7 @@ function translate() {
     $(key).textContent = t({ save: "저장", original: "원본", clip: "무음 녹화" }[key]);
   }
   $("applyColor").lastChild.nodeValue = " " + t("색·효과 포함");
+  if (detail.zoomed()) viewLabel($("detail"), true, "fit", "사진 전체 보기");
 }
 const localName = (entry) => (entry.id?.startsWith("pack") ? t(entry.name) : entry.name);
 function toast(text) {
@@ -251,7 +253,11 @@ function fit() {
   $("workspace").classList.toggle("short", h - ww / ratio > 96);
 }
 new ResizeObserver(fit).observe($("workspace"));
-function render() {
+// Keep the slider responsive. Once a magnified photo settles, redraw from
+// the original at higher resolution instead of enlarging the small preview.
+let refineTimer;
+function render(quality) {
+  clearTimeout(refineTimer);
   cancelAnimationFrame(paint);
   paint = requestAnimationFrame(() => {
     if (!source || $("studio").hidden || switchingLens()) return;
@@ -263,12 +269,16 @@ function render() {
       visible,
       active(),
       comparing,
-      stream ? 720 : 1220,
+      stream ? 720 : quality === "detail" && detail.zoomed() ? 2048 : 1220,
       tracker.map,
       groupLayers(),
       activeMatte(),
     );
     fit();
+    detail.sync(source, state.ratio + "/" + state.mirror);
+    if (detail.zoomed() && quality !== "detail" &&
+        Math.max(source.naturalWidth || source.width, source.naturalHeight || source.height) > 1220)
+      refineTimer = setTimeout(() => render("detail"), 320);
     refreshPeople();
     refreshRegions();
     const faceStatus = $("faceStatus");
@@ -324,6 +334,7 @@ function choosePerson(id) {
     return;
   }
   if (id === state.target) return;
+  placingLocks = false;
   focus(state, id);
   comparing = false;
   before = undefined;
@@ -466,6 +477,8 @@ function replaceSource(image, index) {
   $("withColor").checked = false;
   placingLocks = false;
   showArea = false;
+  selectedDial = { ...defaultDials, body: firstDial(part) };
+  detail.reset();
   source = image;
   photoKey = index === -1 && image.src.startsWith("blob:") ? image.src : null;
   sample = index;
@@ -474,10 +487,9 @@ function replaceSource(image, index) {
   before = undefined;
   past = [];
   future = [];
-  // A standalone color filter can stay selected. A preset, including its
-  // color, belongs to the previous photo until chosen in the picker.
+  // Local files start neutral. Explicit presets and session drafts are applied after import.
   const filter = current().settings ? {} : { look: state.look, strength: state.strength };
-  state = { ...initial(), ...filter };
+  state = { ...initial(), ...(photoKey ? { strength: 0 } : filter) };
   if (index === 6) state.maskAssist = true;
   update();
 }
@@ -764,8 +776,7 @@ compare.onclick = (e) => {
 };
 $("full").onclick = () => {
   const zoom = body.classList.toggle("zoom");
-  press($("full"), zoom);
-  $("full").innerHTML = icon(zoom ? "close" : "full");
+  viewLabel($("full"), zoom, zoom ? "close" : "full", zoom ? "편집으로 돌아가기" : "사진 크게 보기");
   fit();
 };
 
@@ -812,10 +823,10 @@ for (const b of $all("nav [data-tool]"))
     update();
   };
 document.addEventListener("keydown", (e) => {
-  if (e.target.tagName === "INPUT" || $("dialog").open) return;
+  if ((e.target.tagName === "INPUT" && e.target.type !== "range") || $("dialog").open) return;
   if (!shell.active) return;
   if (e.key === "Escape") {
-    shell.back();
+    if (!backToEditor()) shell.back();
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
@@ -825,7 +836,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 // One full-width slider per active control. Tool changes keep the last control.
-const selectedDial = { beauty: "soft", body: "size", adjust: "a0", lab: "a0" };
+const defaultDials = { beauty: "soft", body: "size", adjust: "a0", lab: "a0" };
+let selectedDial = { ...defaultDials };
 function setupDials() {
   const key = mode === "lab" ? "lab" : tool;
   const group = $("panel").querySelector(".controls");
@@ -836,6 +848,7 @@ function setupDials() {
   const controls = [];
   function select(dial, scroll) {
     selectedDial[key] = dial;
+    if (key === "body") selectedDial["part-" + part] = dial;
     for (const { button, range, input } of controls) {
       const on = input.dataset.key === dial;
       press(button, on);
@@ -878,11 +891,39 @@ function setupDials() {
     );
   }
 }
-function adjustOne(input, step) {
+function adjustOne(input, step, commit = true) {
   const reset = input.dataset.key === "radius" ? 100 : 0;
   input.value = step ? +input.value + step : reset;
   input.dispatchEvent(new Event("input"));
-  input.dispatchEvent(new Event("change"));
+  if (commit) input.dispatchEvent(new Event("change"));
+}
+
+// A sustained press is one edit, even if it spans many frames.
+function stepButton(button, input, step) {
+  let repeat, repeated = false;
+  function tick() {
+    if (!button.isConnected) return stop();
+    repeated = true;
+    adjustOne(input, step, false);
+    repeat = setTimeout(tick, 90);
+  }
+  function stop() {
+    if (!repeat) return;
+    clearTimeout(repeat);
+    repeat = 0;
+    if (repeated) input.dispatchEvent(new Event("change"));
+  }
+  button.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    repeated = false;
+    button.setPointerCapture(e.pointerId);
+    repeat = setTimeout(tick, 360);
+  };
+  button.onlostpointercapture = button.onpointerup = button.onpointercancel = stop;
+  button.onclick = (e) => {
+    if (!repeated || !e.detail) adjustOne(input, step);
+    repeated = false;
+  };
 }
 
 function slider(label, key, value, min = -100, max = 100) {
@@ -921,8 +962,8 @@ function fill(input) {
 function bindRanges() {
   for (const el of $all('input[type="range"]')) {
     fill(el);
-    el.previousElementSibling.onclick = () => adjustOne(el, -1);
-    el.nextElementSibling.onclick = () => adjustOne(el, 1);
+    stepButton(el.previousElementSibling, el, -1);
+    stepButton(el.nextElementSibling, el, 1);
     el.ondblclick = () => adjustOne(el, 0);
     const reset = el.parentElement.querySelector("output");
     reset.setAttribute("role", "button");
@@ -943,19 +984,17 @@ function bindRanges() {
       else if (regionChoice()) {
         state.shapes[part] ??= shapeDefault();
         const s = state.shapes[part];
-        if (key === "size") s.width = s.height = +el.value;
-        else if (+el.value || key === "width" || key === "height" || key === "radius") s[key] = +el.value;
+        if (+el.value || key === "width" || key === "height" || key === "radius") s[key] = +el.value;
         else delete s[key];
-        if (part === "face") {
-          for (const pair of $all(".partControls input")) {
-            if (pair === el) continue;
-            pair.value =
-              pair.dataset.key === "size" ? Math.round((s.width + s.height) / 2) : s[pair.dataset.key] ?? 0;
-            fill(pair);
-          }
-        }
         document.querySelector("[data-region=" + part + "]").classList.toggle("modified", !!nonzero(s));
-      } else state[key] = +el.value;
+      } else {
+        state[key] = +el.value;
+        if (key === "strength") {
+          $("favorite").disabled = !state.strength;
+          setText(document.querySelector(".lookName strong"), state.strength ? localName(current()) : t("원본"));
+          for (const tile of $all("[data-look]")) press(tile, !!state.strength && tile.dataset.look === state.look);
+        }
+      }
       fill(el);
       comparing = false;
       render();
@@ -966,8 +1005,7 @@ function bindRanges() {
     };
   }
 }
-let dragging = false,
-  placingLocks = false;
+let placingLocks = false;
 const sourceAspect = () =>
   (source.videoWidth || source.naturalWidth || source.width) /
   (source.videoHeight || source.naturalHeight || source.height);
@@ -1021,37 +1059,57 @@ function showLocks() {
     .map(([x, y, r]) => '<i style="left:' + x * 100 + "%;top:" + y * 100 + "%;width:" + r * 200 + '%"></i>')
     .join("");
 }
-function place(e) {
-  if (!dragging) return;
-  const r = canvas.getBoundingClientRect();
-  state.shapes[part] ??= shapeDefault();
-  const s = state.shapes[part];
-  const singleEye = part === "eyes" && !s.pin;
-  s.pin = [
-    Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-    Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
-  ];
-  if (singleEye) update();
-  else render();
+function placement() {
+  if (!regionChoice() || comparing || body.classList.contains("zoom")) return null;
+  if (placingLocks && mode === "edit" && !stream) return "lock";
+  if (showArea || part === "free" || outsideCrop(currentRegion())) return "pin";
+  if (!currentRegion().pin && !tracker.pending && !tracker.map[part]?.length && !tracker.needsChoice)
+    return "pin";
+  return detail.zoomed() ? null : "hint";
 }
-canvas.onpointerdown = (e) => {
-  if (tool !== "body" || mode === "lab" || comparing) return;
-  if (placingLocks && mode === "edit" && !stream) return toggleLock(e);
-  if (part === "eyes" && !showArea && (currentRegion().pin || tracker.map.eyes?.length))
-    return toast("범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요.");
-  canvas.setPointerCapture(e.pointerId);
-  dragging = true;
-  before = snapshot();
-  place(e);
-};
-canvas.onpointermove = place;
-canvas.onlostpointercapture = () => {
-  if (dragging) {
-    dragging = false;
-    record(before);
-    before = undefined;
-  }
-};
+function place(action, e) {
+  if (action === "lock") return toggleLock(e);
+  if (action === "hint") return toast(part === "eyes"
+    ? "범위 보기를 켜면 눈 위치를 직접 지정할 수 있어요."
+    : "범위 보기를 켜면 보정 위치를 옮길 수 있어요.");
+  const r = canvas.getBoundingClientRect();
+  const singleEye = part === "eyes" && !currentRegion().pin;
+  change(() => {
+    state.shapes[part] ??= shapeDefault();
+    state.shapes[part].pin = [
+      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+    ];
+  }, singleEye);
+}
+function viewLabel(el, active, glyph, label) {
+  press(el, active);
+  el.title = t(label);
+  el.setAttribute("aria-label", el.title);
+  el.innerHTML = icon(glyph);
+}
+const detail = detailView({
+  frame, canvas, plane: $("imagePlane"),
+  enabled: () => mode === "edit" && !stream,
+  focus() {
+    const key = regionChoice() || "face";
+    const boxes = regionsFor(key, state.shapes[key], tracker.map);
+    const fallback = boxes.length ? boxes : tracker.map.face || [];
+    return { key: [state.target, key, state.maskAssist, boxes.length, fallback.length].join("/"), boxes: fallback };
+  },
+  label(on) {
+    viewLabel($("detail"), on, on ? "fit" : "magnify", on ? "사진 전체 보기" : "선택 부위 확대");
+    render();
+  },
+  placement, place,
+});
+$("detail").onclick = detail.toggle;
+function backToEditor() {
+  if (body.classList.contains("zoom")) $("full").click();
+  else if (detail.zoomed()) detail.reset();
+  else return false;
+  return true;
+}
 const heading = (title, actions = "") =>
   '<div class="panelTop"><h2>' + t(title) + "</h2>" + actions + "</div>";
 const groups = ["추천", "셀피", "코스튬", "필름", "내 필터"];
@@ -1077,7 +1135,7 @@ function filters() {
     '<div class="looks">' +
     list
       .map((look) => {
-        const selected = look.id === state.look;
+        const selected = look.id === state.look && !!state.strength;
         return (
           '<div class="tile"><button class="look" data-look="' +
           look.id +
@@ -1102,13 +1160,14 @@ function filters() {
       : "") +
     "</div>" +
     '<div class="strength"><div class="lookName"><strong>' +
-    escapeText(localName(current())) +
+    escapeText(state.strength ? localName(current()) : t("원본")) +
     "</strong>" +
     button("favorite", "heart", "이 필터 즐겨찾기") +
     "</div>" +
     slider("강도", "strength", state.strength, 0) +
     "</div>";
   press($("favorites"), category === "♥");
+  $("favorite").disabled = !state.strength;
   press($("favorite"), favorites.includes(state.look));
   press($("previewType"), showOwn);
   $("favorites").onclick = () => {
@@ -1184,7 +1243,7 @@ function autoEdit() {
     if (!cv.width || !cv.height) return;
     const values = meter(cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data);
     change(() => {
-      state.adjust = values;
+      state.adjust = values.map((v, i) => state.adjust[i] || v);
     });
     return;
   }
@@ -1192,10 +1251,10 @@ function autoEdit() {
     if (!tracker.map.face) return toast("얼굴을 찾지 못했어요.");
     change(() =>
       Object.assign(state, {
-        soft: 26,
-        glow: 19,
-        blush: state.maskAssist ? 0 : 15,
-        glitter: 18,
+        soft: state.soft || 26,
+        glow: state.glow || 19,
+        blush: state.blush || (state.maskAssist ? 0 : 15),
+        glitter: state.glitter || 18,
         pack: null,
       }),
     );
@@ -1203,12 +1262,11 @@ function autoEdit() {
   }
   const current = currentRegion();
   if (!regionsFor(part, current, tracker.map).length) return toast("보정할 위치를 사진에서 눌러 주세요.");
+  const tuned = autoPart(part, current);
+  if (JSON.stringify(tuned) === JSON.stringify(current)) return toast("이미 보정한 값은 그대로 두었어요.");
   change(() => {
-    const tuned = autoPart(part, current);
     state.shapes[part] = tuned;
     state.pack = null;
-    const first = firstDial(part);
-    selectedDial.body = first === "size" || tuned[first] ? first : "width";
   });
 }
 function controls() {
@@ -1512,7 +1570,7 @@ function regionPanel() {
     Object.entries(partDials[part])
       .filter(([key]) => !(part === "eyes" && s.pin && (key === "tilt" || key === "spacing")))
       .map(([key, label]) =>
-        slider(label, key, key === "size" ? Math.round((s.width + s.height) / 2) : s[key] ?? 0),
+        slider(label, key, s[key] ?? 0),
       ).join("") +
     slider("적용 범위", "radius", s.radius, 35, 200) +
     '<div class="shapeInfo"><span id="tracking" role="status" aria-describedby="placeNote"></span><span id="placeNote"></span><button id="wipeBody">' +
@@ -1548,8 +1606,9 @@ function regionPanel() {
     });
   for (const el of $all("[data-region]"))
     el.onclick = () => {
+      placingLocks = false;
       part = el.dataset.region;
-      selectedDial.body = firstDial(part);
+      selectedDial.body = selectedDial["part-" + part] || firstDial(part);
       comparing = false;
       update();
     };
@@ -1946,6 +2005,7 @@ const shell = createLibrary({
     loadId++;
     stopVideo();
     rememberPhoto();
+    detail.reset();
     if (body.classList.contains("zoom")) $("full").click();
   },
   preview(cv, index) {
@@ -2012,6 +2072,7 @@ if (androidFiles()) {
       return true;
     }
     if (body.dataset.page === "home") return false;
+    if (shell.active && backToEditor()) return true;
     shell.back();
     return true;
   };
@@ -2072,6 +2133,10 @@ const firstPhoto = chooseSample(
     }
     if (demo === "lab") changeMode("lab");
     update();
+    if (demo === "eyes" && params.get("detail") === "1")
+      requestAnimationFrame(() => {
+        if (sample === 0 && regionChoice() === "eyes" && !detail.zoomed() && shell.active) detail.toggle();
+      });
     receiveLink();
   },
 );

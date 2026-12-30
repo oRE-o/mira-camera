@@ -1292,7 +1292,7 @@ body.zoom main {
   grid-template-rows: 100%;
   grid-template-areas: "photo";
 }
-body.zoom :is(header, #tools, #panel, #strip, #history, #compare, .onphoto, #capture, #liveTools, #grid) {
+body.zoom :is(header, #tools, #panel, #strip, #history, .onphoto, #capture, #liveTools, #grid) {
   display: none !important;
 }
 body.zoom #stage {

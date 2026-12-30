@@ -26,7 +26,7 @@ test("all semantic dials have translations, icons and a working mesh displacemen
     for (const [key, label] of Object.entries(dials)) {
       assert.ok(catalog.has(label), label);
       assert.doesNotMatch(icon(key === "scale" ? "size" : key), /undefined/);
-      if (key === "size" || part === "free") continue;
+      if (part === "free") continue;
       const fields = { [key]: 56 };
       assert.ok(visibleWarp(shape(fields)), label);
       const [mesh] = meshes(part, fields, map);
@@ -121,6 +121,7 @@ test("combined extremes keep the boundary welded and the area of each triangle p
 
 test("detail-only edits trigger the right models and survive strict v2 link and file validation", () => {
   const shapes = {
+    face: shape({ size: -8, width: -14, height: 5 }),
     eyes: shape({ tilt: -22, spacing: 9, scale: 7 }),
     lips: shape({ smile: 16 }),
     waist: shape({ curve: 8 }),

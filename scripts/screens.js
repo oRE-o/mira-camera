@@ -81,9 +81,12 @@ try {
   await click("[data-dial=tilt]");
   await set("tilt", 23);
   await shot("eyes");
+  await click("#detail");
   await click("#meshView");
+  await p.waitForTimeout(400);
   await shot("area");
   await click("#meshView");
+  await click("#detail");
   await click("[data-region=lips]");
   await click("[data-dial=smile]");
   await set("smile", 16);

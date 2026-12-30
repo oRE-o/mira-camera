@@ -1,5 +1,5 @@
-import { hasDetail } from "./sculpt.js?v=800";
-import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=800";
+import { hasDetail } from "./sculpt.js?v=801";
+import { eyeProfile, faceEyes, poseEyes } from "./eyes.js?v=801";
 
 // Centers use frame fractions. Both radii use fractions of frame width.
 // The axes follow the line of the eyes, shoulders or the individual limb.
@@ -247,6 +247,7 @@ export function locate(
 export function regionsFor(key, shape, map) {
   if (outsideCrop(shape)) return [];
   const { radius = 100, width = 0, height = 0, pin } = shape || {};
+  const size = key === "face" ? shape?.size || 0 : 0;
   const sizes = {
     face: [0.38, 0.43],
     eyes: [0.11, 0.075],
@@ -270,8 +271,8 @@ export function regionsFor(key, shape, map) {
     radius,
     rx: (c.rx * radius) / 100,
     ry: (c.ry * radius) / 100,
-    width,
-    height,
+    width: Math.max(-100, Math.min(100, width + size)),
+    height: Math.max(-100, Math.min(100, height + size)),
   }));
 }
 export function regionsForState(shapes, map) {

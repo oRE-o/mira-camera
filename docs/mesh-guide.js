@@ -1,8 +1,8 @@
 // Editor-only outlines. Use deformed coordinates, never paint on the canvas.
-import { buildMesh } from "./mesh.js?v=800";
-import { matteAt } from "./smart.js?v=800";
+import { buildMesh } from "./mesh.js?v=801";
+import { matteAt } from "./smart.js?v=801";
 import { protectLocks } from "./anchors.js?v=713";
-import { guard } from "./renderer.js?v=800";
+import { guard } from "./renderer.js?v=801";
 
 const coord = (p) => p.u.toFixed(1) + " " + p.v.toFixed(1);
 export function drawGuide(el, boxes, canvas, mask, mirror, group, target, locks) {

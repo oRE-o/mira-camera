@@ -1,5 +1,5 @@
-import { t } from "./locale.js?v=800";
-import { icon } from "./icons.js?v=800";
+import { t } from "./locale.js?v=801";
+import { icon } from "./icons.js?v=801";
 
 export function androidFiles() {
   if (location.origin !== "https://appassets.androidplatform.net") return null;

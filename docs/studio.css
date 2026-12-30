@@ -901,31 +901,30 @@ body.zoom #pickAgain {
     margin: 0;
   }
 }
-/* On short previews dock controls to the workspace edges. The image, pins and
-   face frames still share a single clipped coordinate system. */
+/* Keep the middle free for faces near the top of a full-length photo. */
+body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #viewfinder {
+  position: static;
+}
+body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto {
+  top: 5px;
+  left: 4px;
+  transform: none;
+  height: auto;
+  flex-direction: column;
+  padding: 1px;
+}
+body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto button {
+  width: 35px;
+  height: 32px;
+  font-size: 10px;
+}
+body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto #ratio {
+  min-width: 0;
+  font-size: 9px;
+  width: 40px;
+  padding: 0;
+}
 @container preview (max-height: 310px) {
-  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #viewfinder {
-    position: static;
-  }
-  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto {
-    top: 5px;
-    left: 4px;
-    transform: none;
-    height: auto;
-    flex-direction: column;
-    padding: 1px;
-  }
-  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto button {
-    width: 35px;
-    height: 32px;
-    font-size: 10px;
-  }
-  body:is(.groupEdit, [data-mode="edit"][data-tool="body"]) #studio .onphoto #ratio {
-    min-width: 0;
-    font-size: 9px;
-    width: 40px;
-    padding: 0;
-  }
   #workspace #inspect {
     top: 5px;
     right: 4px;
@@ -1381,4 +1380,47 @@ body[data-tool="body"] #faces:has([aria-pressed="true"]) button:not(:focus-visib
 }
 #studio:has(.partControls input:not([data-key="radius"]):active) :is(#meshGuide, #regions, #fixedPoints) {
   opacity: 0.28;
+}
+
+/* Keep inspection tools stationary while the photo and its guides move. */
+#imagePlane {
+  position: absolute;
+  inset: 0;
+}
+body[data-mode="edit"] #preview { touch-action: none; }
+body:not([data-mode="edit"]) #detail,
+#frame.detail #faces,
+#studio #frame.detail ~ .onphoto { display: none; }
+#frame.detail #preview { cursor: grab; }
+#frame.panning #preview { cursor: grabbing; }
+#frame.aiming::after {
+  content: "";
+  position: absolute;
+  left: var(--aim-x);
+  top: var(--aim-y);
+  transform: translate(-50%,-50%);
+  width: 32px;
+  height: 32px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0007, inset 0 0 0 1px #0007;
+  pointer-events: none;
+}
+@container preview (max-height: 171px) {
+  #workspace #inspect {gap: 1px; top: 2px;}
+  #workspace #inspect button {width: 34px; height: 32px;}
+}
+@container preview (max-height: 133px) {
+  #workspace #inspect {display:grid;grid-template-columns:repeat(2,34px);}
+}
+
+.range :is(.stepUp,.stepDown) {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.range :is(.stepUp,.stepDown):active {
+  color: var(--pink);
+  background: #f890b21a;
+  border-radius: 50%;
 }

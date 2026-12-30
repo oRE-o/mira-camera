@@ -1,6 +1,7 @@
-import { neededModels, visibleWarp } from "./regions.js?v=800";
-import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=800";
-import { draw } from "./renderer.js?v=800";
+import { poseEyes, matchEyes } from "./eyes.js?v=801";
+import { neededModels, visibleWarp } from "./regions.js?v=801";
+import { createRoster, pairPeople, palette, projectPeople, needsSubjectChoice } from "./people.js?v=801";
+import { draw } from "./renderer.js?v=801";
 
 // Only one frame in flight, even when both detectors are needed.
 export function createTracker(refresh) {
@@ -23,12 +24,13 @@ export function createTracker(refresh) {
     group = false,
     stillPlan = null,
     aspect = 1;
-  let confirmed = null;
+  let confirmed = null, retry = null;
   const needsChoice = () =>
     !live && !group && needsSubjectChoice(visible, aspect) && confirmed !== visible[0].id;
   const unavailable = new Set();
   function reset(clear = false) {
     generation++;
+    retry = null;
     confirmed = null;
     result = {};
     lastSample = 0;
@@ -56,6 +58,7 @@ export function createTracker(refresh) {
   }
   function fail() {
     failed = true;
+    retry = null;
     busy = false;
     clearTimeout(watchdog);
     worker?.terminate();
@@ -64,10 +67,55 @@ export function createTracker(refresh) {
     people = [];
     refresh();
   }
+  // In a full-length photo the 512px pass can miss a small face. Retry
+  // once from original pixels, only for a single unambiguous pose. Keep the
+  // first pass untouched until the detailed eyes agree with the pose.
+  function retryFace(results, id) {
+    if (live || results.pose?.length !== 1 || (results.face ?? result.face)?.length !== 0) return false;
+    if (needsSubjectChoice(pairPeople(results, aspect), aspect)) return false;
+    const eyes = poseEyes(results.pose[0], aspect);
+    if (!eyes || eyes.span > 0.14) return false;
+    const width = previous.naturalWidth || previous.width;
+    const height = previous.naturalHeight || previous.height;
+    const side = eyes.span * width * 4.8;
+    const x = eyes.x * width - side * 0.5, y = eyes.y * width - side * 0.43;
+    const crop = new OffscreenCanvas(320, 320);
+    crop.getContext("2d").drawImage(previous, x, y, side, side, 0, 0, 320, 320);
+    const bitmap = crop.transferToImageBitmap();
+    worker.postMessage({ id, input: bitmap, kinds: ["face"], live: false }, [bitmap]);
+    retry = { results, width, height, side, x, y };
+    return true;
+  }
+  function finishRetry(faces) {
+    const { results, width, height, side, x, y } = retry;
+    retry = null;
+    if (faces?.length !== 1) return results;
+    const face = faces[0], pose = results.pose[0];
+    for (const point of Object.values(face)) {
+      point[0] = (x + point[0] * side) / width;
+      point[1] = (y + point[1] * side) / height;
+    }
+    const pair = pairPeople({ face: [face], pose: [pose] }, aspect);
+    if (pair.length === 1 && pair[0].pose && matchEyes({ face, pose }, null, aspect, lastSample))
+      results.face = [face];
+    return results;
+  }
   function start() {
-    worker = new Worker(new URL("./detect.worker.js?v=800", import.meta.url));
+    worker = new Worker(new URL("./detect.worker.js?v=801", import.meta.url));
     worker.onerror = fail;
-    worker.onmessage = ({ data: { id, results } }) => {
+    worker.onmessage = ({ data }) => {
+      const { id } = data;
+      let { results } = data;
+      if (id === generation) {
+        if (retry) results = finishRetry(results.face);
+        else {
+          try {
+            if (retryFace(results, id)) return;
+          } catch {
+            // A failed optional crop must not discard the original pose.
+          }
+        }
+      }
       clearTimeout(watchdog);
       busy = false;
       if (id === generation) {

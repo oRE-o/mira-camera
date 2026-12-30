@@ -82,7 +82,8 @@ try {
   await wait("[data-local='1'] .draftMark");
   await photo(0);
   await wait("[data-key=size]");
-  assert.equal(await val("width"), "-19");
+  assert.equal(await val("size"), "-19");
+  assert.equal(await val("width"), "0");
   await click("#undo");
   assert.equal(await val("width"), "0");
   await tab("adjust");
@@ -130,7 +131,7 @@ try {
   assert.equal(await p.locator('.mixCard[aria-pressed="true"]').count(), 0);
   // A fake, write-only sink tests bounded video chunks and cancellation.
   const chunks = await p.evaluate(async () => {
-    const { writeFile } = await import("./export.js?v=800");
+    const { writeFile } = await import("./export.js?v=801");
     const calls = [];
     const sink = {
       begin: (ext, n) => {
@@ -233,6 +234,7 @@ try {
   await click("[data-region=face]");
   await wait("#portraits [data-person='2']");
   await wait('#bgProtect[data-status="ready"]');
+  await click("#meshView");
   const rect = await p.locator("#preview").boundingBox();
   await p.touchscreen.tap(rect.x + rect.width * 0.26, rect.y + rect.height * 0.36);
   await p.waitForFunction(() => document.querySelector("#tracking")?.textContent === "직접 지정");
@@ -272,6 +274,7 @@ try {
   const cropped = await jpeg();
   await ratio(2);
   const original = await jpeg();
+  await click("#meshView");
   await place(0.1);
   await set("width", -44);
   await select(2);

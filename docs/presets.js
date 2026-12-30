@@ -1,6 +1,6 @@
-import { detailFields } from "./sculpt.js?v=800";
+import { detailFields } from "./sculpt.js?v=801";
 import { safeName, parseLook, blank, builtins } from "./color.js?v=75";
-import { parts, visibleWarp, shapeDefault } from "./regions.js?v=800";
+import { parts, visibleWarp, shapeDefault } from "./regions.js?v=801";
 
 export const effectLabels = {
   none: "없음",
