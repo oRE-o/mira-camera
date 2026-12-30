@@ -335,6 +335,7 @@ CUBE가 포함되어 파일로만 공유할 수 있어요.|CUBE presets require 
 링크를 길게 눌러 복사하세요.|Press and hold to copy the link.|長押しでリンクをコピーしてください。
 파일을 저장한 뒤 전송해 주세요.|Save the file to share it.|ファイルを保存して送ってください。
 유효한 미라 프리셋 링크인지 확인해 주세요.|Check the Mira preset link.|Miraのプリセットリンクを確認してください。
+보정 위치를 확인하고 있어요…|Checking adjustment positions…|補正位置を確認しています…
 보정 위치를 찾은 다음 저장해 주세요.|Wait for tracking before saving.|位置の検出後に保存してください。
 사본을 만들 수 없어요.|Unable to create a copy.|コピーを作成できません。
 사진 저장|Save photo|写真を保存

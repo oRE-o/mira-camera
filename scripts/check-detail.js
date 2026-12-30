@@ -161,11 +161,33 @@ try {
     await tap("#detail");
     assert.equal(await transform(), "");
   }
+  // Hold the pose pass after the eyes have appeared. A cancelled request
+  // must not reopen the sheet, and a single Save must suffice on retry.
+  await p.setViewportSize({ width: 390, height: 844 });
+  let releasePose;
+  const gate = new Promise((resolve) => { releasePose = resolve; });
+  await p.route("**/pose.task", async (route) => {
+    await gate;
+    await route.continue();
+  });
   await p.goto(base + "?try=eyes&detail=1&lang=ko");
   await p.waitForSelector("#frame.detail");
   await p.waitForFunction(() => document.querySelectorAll("#regions i").length === 2);
+  await set("tilt", 12);
+  await tap("#maskAssist");
+  await tap("#save");
+  await p.waitForSelector("#preparingPhoto");
+  await tap("#close");
+  assert.equal(await p.locator("dialog").isVisible(), false);
+  await tap("#save");
+  await p.waitForSelector("#preparingPhoto");
+  releasePose();
+  await p.waitForSelector("#download:visible");
+  await tap("#close");
+  await tap("[data-region=eyes]");
+  assert.equal(await value("tilt"), "12");
   assert.deepEqual(errors, []);
-  console.log("Neutral import, independent edits, hold/undo, pinch, pins, group zoom, full screen and identical JPEG passed.");
+  console.log("Neutral import, independent edits, hold/undo, pinch, pins, group zoom, full screen, delayed save and identical JPEG passed.");
 } finally {
   await browser.close();
 }

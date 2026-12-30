@@ -200,6 +200,7 @@ function popup(title, html) {
 $("close").onclick = () => $("dialog").close();
 $("dialog").onclose = () => {
   if (!$("dialog").open) {
+    waitingForSave = null;
     $("presetEditor")?.remove();
     $("removePreset")?.remove();
   }
@@ -302,6 +303,11 @@ function render(quality) {
     press($("compare"), comparing);
     $("original").hidden = !comparing;
     $("grid").classList.toggle("on", grid && !comparing);
+    if (waitingForSave && !tracker.pending) {
+      const requested = waitingForSave;
+      waitingForSave = null;
+      if (requested === source && $("dialog").open && $("preparingPhoto")) exportPhoto();
+    }
   });
 }
 function activeMatte() {
@@ -1945,6 +1951,9 @@ function update() {
   syncHistory();
   render();
 }
+// Tracking can still be finishing the pose pass after eyes have appeared.
+// Keep the sheet cancellable and prepare only this photo on the final draw.
+let waitingForSave = null;
 $("save").onclick = () => {
   if (!source) return;
   tracker.update(source, state, regionChoice(), !!stream, canSelect());
@@ -1953,8 +1962,15 @@ $("save").onclick = () => {
     [state, ...Object.values(state.others)].some(
       (s) => s.blush || s.glitter || s.glow || s.soft || Object.values(s.shapes).some(visibleWarp),
     )
-  )
-    return toast("보정 위치를 찾은 다음 저장해 주세요.");
+  ) {
+    if (stream || mode !== "edit") return toast("보정 위치를 찾은 다음 저장해 주세요.");
+    waitingForSave = source;
+    popup("사진 저장", '<p id="preparingPhoto" role="status">' + t("보정 위치를 확인하고 있어요…") + "</p>");
+    return;
+  }
+  exportPhoto();
+};
+function exportPhoto() {
   const exportMatte = activeMatte(),
     exportLayers = groupLayers(),
     exportMap = tracker.map;
@@ -1972,7 +1988,7 @@ $("save").onclick = () => {
     exportMatte,
   );
   showExport(result, { popup, keep: shell.keep, notify: toast });
-};
+}
 const shell = createLibrary({
   samples,
   labels: sampleLabels,
